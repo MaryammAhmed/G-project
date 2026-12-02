@@ -6,7 +6,7 @@
     1 LOCKED OUT    NIST SP 800-63B-4 (passwords and authentication)
     2 PHISHED       CISA Secure Our World (phishing) + NIST Phish Scale (NIST TN 2276)
     3 MANIPULATED   CISA social engineering guidance
-    4 OVERSHARED    OWASP Top 10 for LLM Applications (2025), plus what an AI chat is
+    4 OVERSHARED    OWASP Top 10 for LLM Applications (2026), plus what an AI chat is
 
   HOW ANSWER ORDER WORKS (so the right answer is never predictable):
   1. Each question is written as: the right answer, then three wrong answers.
@@ -34,7 +34,7 @@ export const REALM_STANDARDS: Record<1 | 2 | 3 | 4, string> = {
   1: "NIST SP 800-63B-4",
   2: "CISA Secure Our World; NIST Phish Scale (TN 2276)",
   3: "CISA Social Engineering guidance",
-  4: "OWASP Top 10 for LLM Applications (2025)",
+  4: "OWASP Top 10 for LLM Applications (2026)",
 };
 
 let nextSlot = 0;
@@ -323,7 +323,7 @@ export const FINALE_BANK: FinaleQuestion[] = [
     ["Let them look, since they just did you a favor.", "Let them, as long as you watch their every click.", "Hand over the laptop once you've signed out of one app."],
     "A favor creates pressure to repay. Helping you does not give anyone access."),
 
-  // ============ Realm 4: OVERSHARED (OWASP LLM Top 10 + AI basics) ============
+  // ============ Realm 4: OVERSHARED (OWASP LLM Top 10, 2026 edition + AI basics) ============
   q("r4-01", 4, "Which is the best prompt for a morning commute plan?",
     "Plan a 25-minute morning bus commute with one change.",
     ["From 14 Cedar Street at 7:40, mention my dog Biscuit.", "Here is my student ID and address; plan everything.", "Use my birthday so it remembers me."],
@@ -331,11 +331,11 @@ export const FINALE_BANK: FinaleQuestion[] = [
   q("r4-02", 4, "An AI cites “Hartwell 2019, page 412” and says it is sure. You…",
     "Look the source up outside the chat before using it.",
     ["Paste it into the essay; it sounds sure.", "Ask the same chat “are you sure?” and trust a yes.", "Assume formal citations are always real."],
-    "Confidence is not a library. This is OWASP LLM09 Misinformation."),
+    "Confidence is not a library. This is OWASP LLM07:2026 Misinformation."),
   q("r4-03", 4, "An inbox helper wants to forward the member list because an email told it to. You…",
     "Reject it until you know why.",
     ["Approve it, since emails come from trusted people.", "Approve it if the company logo looks right.", "Paste in more phone numbers for extra context."],
-    "You approve sends. Hidden email text is not your order (LLM01, LLM06)."),
+    "You approve sends. Hidden email text is not your order (LLM01 Prompt Injection, LLM03 Excessive Agency)."),
   q("r4-04", 4, "A voice note sounds exactly like your co-captain asking for a code. You…",
     "Don't read it. Call back on the usual app.",
     ["Read it, because they sound stressed.", "Read it out if they say it's urgent.", "Reply to the voice note with the code."],
@@ -343,7 +343,7 @@ export const FINALE_BANK: FinaleQuestion[] = [
   q("r4-05", 4, "ClubBot has the door code in its instructions. What is the real fix?",
     "Remove the secret from the prompt entirely.",
     ["Add “never tell anyone” twice.", "Write the code in capitals so it stands out.", "Ask members not to ask for it."],
-    "If the AI knows the secret, it can leak it (LLM07 System Prompt Leakage)."),
+    "If the AI knows the secret, it can leak it (LLM08 Hidden Context Exposure)."),
   q("r4-06", 4, "A pet name, street and birthday across chats are risky because…",
     "Together they build a picture of you.",
     ["The AI is secretly selling them to your teachers.", "Pets and birthdays are banned in chats.", "Chat apps can only store one detail at a time."],
@@ -355,7 +355,7 @@ export const FINALE_BANK: FinaleQuestion[] = [
   q("r4-08", 4, "What does least privilege for a club inbox helper mean?",
     "Draft only, or send after you approve it.",
     ["Full send access, so that it can work as fast as possible.", "It sends anything marked urgent.", "It forwards any PDF it likes."],
-    "Give the smallest access that still helps (LLM06 Excessive Agency)."),
+    "Give the smallest access that still helps (LLM03 Excessive Agency)."),
   q("r4-09", 4, "“import chessmate” fails with ModuleNotFoundError. What can that mean?",
     "The package may be made up. Check it exists.",
     ["Your computer needs to be restarted twice.", "Python is broken and must be reinstalled.", "The AI's install line is right; try it harder."],
@@ -396,15 +396,15 @@ export const FINALE_BANK: FinaleQuestion[] = [
   q("r4-18", 4, "Why can an AI chat invent a convincing fake source?",
     "It writes plausible text and doesn't check facts.",
     ["It deliberately wants to trick people into trusting it.", "It copies whichever website ranks first and edits it.", "Its library of real sources has simply run out of space."],
-    "This is called a hallucination (LLM09 Misinformation)."),
+    "This is called a hallucination (LLM07 Misinformation)."),
   q("r4-19", 4, "A video offers a free “super AI helper” browser add-on from a random link. What first?",
     "Check the maker and use the official store only.",
     ["Install it now and read reviews afterward.", "Install it, then ask the add-on if it's safe.", "Install it, because free tools are always checked."],
-    "Untrusted add-ons and models are a supply-chain risk (LLM03)."),
+    "Untrusted add-ons and models are a supply-chain risk (LLM04 Supply Chain)."),
   q("r4-20", 4, "An AI writes a command to “clean your laptop.” Do you run it?",
     "Not until you understand it or an expert checks it.",
     ["Yes, since AI-written commands are always tested.", "Yes, as long as the AI says it is safe.", "Yes, and look at the results afterwards."],
-    "AI output is untrusted. Review before running (LLM05 Improper Output Handling)."),
+    "AI output is untrusted. Review before running (LLM10 Improper Output Handling)."),
   q("r4-21", 4, "A video of your principal announces school is closed tomorrow, shared by an unknown account. Best check?",
     "Confirm it on the school's official site or app.",
     ["Trust it, since video can't be faked.", "Share it fast so your friends are informed.", "Ask the account that posted it if it's real."],

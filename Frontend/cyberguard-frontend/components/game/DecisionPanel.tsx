@@ -39,6 +39,17 @@ export interface DecisionFeedback {
   source: "ai" | "fallback";
 }
 
+// FIX: turns the feedback string ("- a\n- b\n- c") into a clean list of lines.
+// It splits on new lines, removes the leading "-", "*" or "•", and drops empty lines.
+// If nothing is left (odd input), it falls back to showing the whole text as one line.
+function feedbackLines(text: string): string[] {
+  const lines = (text || "")
+    .split("\n")
+    .map((l) => l.replace(/^\s*[-*•]\s*/, "").trim())
+    .filter(Boolean);
+  return lines.length > 0 ? lines : [text];
+}
+
 // Props: the parent (MissionPlayer) supplies the choices, the points, the feedback loader and the callbacks.
 export interface DecisionPanelProps {
   choices: Choice[];                                         // 3 to 4 options (extras beyond 4 are ignored)
@@ -47,6 +58,7 @@ export interface DecisionPanelProps {
   fetchFeedback: (choice: Choice) => Promise<DecisionFeedback>; // explains the result of the picked choice
   onChoice: (choice: Choice, awarded: number) => void;       // fires once, immediately on click
   onContinue: () => void;                                    // fires from the Continue button
+  onSpeak?: (text: string) => void;   // reads the feedback aloud (parent decides if voice is on)
 }
 
 // DecisionPanel: shows the answer buttons, locks after the first click, shows the verdict at once and then the explanation.
@@ -57,6 +69,7 @@ export default function DecisionPanel({
   fetchFeedback,
   onChoice,
   onContinue,
+  onSpeak,
 }: DecisionPanelProps) {
   const [picked, setPicked] = useState<Choice | null>(null);  // the choice the player clicked (null = nothing yet)
   const [feedback, setFeedback] = useState<DecisionFeedback | null>(null);  // the explanation text, once it has loaded (null while loading)
@@ -94,7 +107,11 @@ export default function DecisionPanel({
       };
     }
     // Show the explanation only if the player is still here.
-    if (mounted.current) setFeedback(result);
+    if (mounted.current) {
+      setFeedback(result);
+      // Piper's endpoint accepts at most 500 characters, so cut the text to fit.
+      onSpeak?.(feedbackLines(result.text).join(" ").slice(0, 500));
+    }
   }
 
   return (
@@ -151,7 +168,14 @@ export default function DecisionPanel({
           >
             {picked.correct ? `Safe move  +${points} XP` : "Shield lost"}
           </p>
-          <p className="text-[#f5f3ff]">{feedback.text}</p>
+          {/* FIX: each feedback bullet is its own list item, so it shows on its own line */}
+          <ul className="list-disc space-y-2 ps-5 marker:text-[var(--c)]">
+            {feedbackLines(feedback.text).map((line, i) => (
+              <li key={i} className="leading-relaxed text-[#f5f3ff]">
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
           <p className="text-[10px] uppercase tracking-widest text-[#77748c]" style={MONO}>
             {feedback.source === "ai" ? "AI mentor feedback" : "Quick note (AI mentor offline)"}
             {framework ? `  |  ${framework}` : ""}
