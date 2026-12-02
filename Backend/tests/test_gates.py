@@ -282,21 +282,26 @@ def _override_db_with_user(monkeypatch, user):
 
 def test_database_url_preserves_strict_ssl_modes():
     import database
+    # Test that libpq sslmode/channel_binding query parameters are cleanly stripped from the URL
+    # so asyncpg doesn't receive conflicting query parameters, while SSL configuration is handled
+    # via engine connect_args (ssl.create_default_context() with check_hostname=True and verify_mode=CERT_REQUIRED).
     cases = [
-        ("postgres://u:p@host/db?sslmode=verify-full", "ssl=verify-full"),
-        ("postgres://u:p@host/db?sslmode=verify-ca", "ssl=verify-ca"),
-        ("postgres://u:p@host/db?sslmode=require", "ssl=require"),
+        "postgres://u:p@host/db?sslmode=verify-full",
+        "postgres://u:p@host/db?sslmode=verify-ca",
+        "postgres://u:p@host/db?sslmode=require",
     ]
-    for url, want in cases:
+    for url in cases:
         got = database.to_async_url(url)
-        assert want in got, got
-    # disable and missing sslmode must not force ssl on
+        assert "ssl=" not in got, got
+        assert "sslmode=" not in got, got
+    # disable and missing sslmode must not force ssl on in query
     assert "ssl=" not in database.to_async_url("postgres://u:p@host/db?sslmode=disable")
     assert "ssl=" not in database.to_async_url("postgres://u:p@host/db")
     # channel_binding is a libpq concept asyncpg does not take
     assert "channel_binding" not in database.to_async_url(
         "postgres://u:p@host/db?sslmode=require&channel_binding=require"
     )
+
 
 
 def test_otp_resend_does_not_reset_failed_guess_budget(client, monkeypatch):

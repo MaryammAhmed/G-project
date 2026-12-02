@@ -554,16 +554,26 @@ function AttachTask({ onComplete, onMood }: TaskCallbacks) {
 }
 
 /* ======================================================================
-   TASK 3: SMISHING SIMULATOR  (V6, now uses the REAL NIST Phish Scale tables)
+   TASK 3: SMISHING SIMULATOR  (V7, plain-English version)
    ----------------------------------------------------------------------
    SMISHING = SMS + phishing: scam texts that push you to tap, pay or log in.
+
+   WHAT CHANGED IN V7 (wording only, no rules changed)
+     - Every red flag now shows a FRIENDLY NAME first (for example "Asks for private info"),
+       then the official NIST cue name in small print. Players learn the idea, and the
+       report still matches NIST TN 2276.
+     - Every explanation was rewritten in short, everyday English.
+     - A "WORD HELP" box explains names and terms a beginner may not know (USPS, Prime, IT...).
+     - The Phish Scale panel uses plain labels, with the NIST term kept in brackets.
+     - The cue lists, the element scores, the tables and the scoring are EXACTLY the same as V6,
+       so every Phish Scale result is unchanged.
 
    HOW IT PLAYS (one question per message):
      1. A phone shows "typing..." dots, then the text arrives (buzz).
      2. The player taps SMISHING or LEGITIMATE.
      3. Their answer appears as a reply bubble. Then the REVEAL:
           - red flags light up inside the message
-          - each flag is named with the NIST cue it counts as (one of the 23 cues in NIST TN 2276, Table 1)
+          - each flag is named in plain English AND with the NIST cue it counts as (one of the 23 cues in NIST TN 2276, Table 1)
           - for scams, the PHISH SCALE result is worked out with NIST's own numbers
 
    NIST PHISH SCALE (NIST TN 2276, Nov 2023). The guide is written for EMAILS. CyberGuard applies the same
@@ -597,11 +607,39 @@ const NIST_CUES = [
 ] as const;
 type CueName = (typeof NIST_CUES)[number];
 
+/* ---------- plain-English names for the 23 cues ----------
+   The player sees this friendly name first. The official NIST name is shown in small print under it. */
+const PLAIN_CUE: Record<CueName, string> = {
+  "Spelling and grammar irregularities": "Spelling or grammar mistakes",
+  "Inconsistency": "Things that don't match",
+  "Attachment type": "Odd file attached",
+  "Sender display name and email address": "Fake or odd sender",
+  "URL hyperlinking": "Link that hides where it goes",
+  "Domain spoofing": "Lookalike website address",
+  "No/minimal branding and logos": "Missing logo",
+  "Logo imitation or out-of-date branding/logos": "Copied or old logo",
+  "Unprofessional looking design or formatting": "Sloppy design",
+  "Security indicators and icons": "Fake security badge",
+  "Legal language/copyright info/disclaimers": "Official-sounding small print",
+  "Distracting detail": "Extra detail to distract you",
+  "Requests for sensitive information": "Asks for private info",
+  "Sense of urgency": "Rushes you",
+  "Threatening language": "Scary threat",
+  "Generic greeting": "Doesn't use your name",
+  "Lack of signer details": "No real person to contact",
+  "Humanitarian appeals": "Plays on your kindness",
+  "Too good to be true offers": "Prize that's too good to be true",
+  "You're special": "Says you were picked",
+  "Limited time offer": "Countdown deal",
+  "Mimics a work or business process": "Looks like a normal routine",
+  "Poses as friend, colleague, supervisor, authority figure": "Pretends to be someone you trust",
+};
+
 /* ---------- data model ---------- */
 /* A red flag. `t` is the exact phrase to highlight in the text (optional; if it is missing or not found it is still
    listed, just not highlighted). `cue` is the NIST cue it counts as. A flag WITHOUT a cue is an extra clue that the
    Phish Scale does not count, so it is shown but never added to the cue total. */
-// A red flag inside a scam text, the NIST cue it counts as, and why it is a flag.
+// A red flag inside a scam text, the NIST cue it counts as, and why it is a flag (in simple English).
 interface Flag { t?: string; cue?: CueName; why: string }
 
 // The five premise alignment elements, each scored 0, 2, 4, 6 or 8 for the audience (element 5 = training, subtracted).
@@ -615,6 +653,7 @@ interface Sms {
   text: string;        // the message
   isPhish: boolean;
   week: string;        // "YOUR WEEK": the audience context that the premise elements are scored against
+  words: string[];     // "WORD HELP": short meanings of names and terms a beginner may not know
   elements?: Elements; // premise alignment element scores (scams only)
   flags: Flag[];       // red flags (scams)
   signals: string[];   // safe signals (real texts)
@@ -628,89 +667,111 @@ const SMS: Sms[] = [
     text: "USPS: Your package is waiting for pickup. Confirm delivery address and pay $3.99 redelivery fee: http://bit.ly/usps-pkge-24h",
     isPhish: true,
     week: "You ordered sneakers online 4 days ago. Tracking says 'in transit'.",
+    words: [
+      "USPS = the United States Postal Service, the national mail and package delivery service.",
+      "Redelivery fee = money you would pay for the carrier to try delivering again.",
+    ],
     elements: [6, 6, 4, 4, 2], // 6+6+4+4-2 = 18 = Strong
     flags: [
-      { t: "USPS:", cue: "Sender display name and email address", why: "The text says USPS, but it comes from a random number. USPS does not text from ordinary numbers." },
-      { t: "Your package is waiting for pickup.", cue: "Mimics a work or business process", why: "Package delivery is an everyday process, so it feels normal." },
-      { cue: "Poses as friend, colleague, supervisor, authority figure", why: "It pretends to be a real organisation you trust." },
-      { t: "Confirm delivery address", cue: "Requests for sensitive information", why: "It asks you to confirm your home address." },
-      { t: "pay $3.99 redelivery fee", cue: "Requests for sensitive information", why: "A tiny fee is bait: the page steals card details. Real redelivery is free." },
-      { cue: "Generic greeting", why: "No name and no greeting, so it could be sent to anyone." },
-      { cue: "Lack of signer details", why: "No person, phone number or office is named." },
-      { t: "http://bit.ly/usps-pkge-24h", why: "A shortened link hides who really owns the page." },
+      { t: "USPS:", cue: "Sender display name and email address", why: "It says it's from the post office, but it came from a random phone number. Anyone can type 'USPS' at the start of a text." },
+      { t: "Your package is waiting for pickup.", cue: "Mimics a work or business process", why: "You are waiting for a package, so this feels normal. Scammers pick everyday things like this on purpose." },
+      { cue: "Poses as friend, colleague, supervisor, authority figure", why: "It pretends to be the post office, a service you already trust." },
+      { t: "Confirm delivery address", cue: "Requests for sensitive information", why: "It asks you to type your home address. A real delivery company already has it." },
+      { t: "pay $3.99 redelivery fee", cue: "Requests for sensitive information", why: "It wants your card details. The small fee is bait: the fake page steals your card number." },
+      { cue: "Generic greeting", why: "It never uses your name, so it was probably sent to thousands of people." },
+      { cue: "Lack of signer details", why: "No real person, office or phone number you can contact." },
+      { t: "http://bit.ly/usps-pkge-24h", why: "A short link hides the real website. You can't see where it goes, so don't tap it." },
     ],
     signals: [],
-    tip: "Open the courier's real app or type its address, then check the tracking number from your order email.",
+    tip: "Don't tap the link. Open the delivery company's real app or type its website yourself, then check the tracking number from your order email.",
   },
   {
     name: "Wells Fargo (saved)", number: "+1 (866) 234-7890", time: "10:15 AM",
     text: "Wells Fargo Alert: We blocked a suspicious charge of $892.34. To verify your account, reply YES or NO.",
     isPhish: false,
     week: "Your banking app ALSO shows a blocked $892.34 charge that you didn't make.",
+    words: [
+      "Wells Fargo = a bank.",
+      "Blocked charge = the bank stopped a payment it thought was suspicious.",
+    ],
     flags: [],
     signals: [
-      "It comes from a saved contact.",
-      "It matches what your bank app shows, so you can verify it yourself.",
-      "No link, and a YES/NO reply asks for no passwords or card numbers.",
+      "It comes from a contact you already saved.",
+      "It matches your bank app, which shows the same blocked charge. You can check it yourself.",
+      "There is no link, and a YES or NO reply doesn't ask for a password or card number.",
     ],
-    tip: "Still check in your bank's app, or call the number on your card. Never use a number from the text.",
+    tip: "Still check in your bank's own app, or call the number on the back of your card. Never call a number from the text.",
   },
   {
     name: "Unknown", number: "+1 (323) 555-8472", time: "11:03 AM",
     text: "Congratulations! You've been selected as a Walmart gift card winner! Claim your $500 reward now: walmart-rewards-center.com/claim?id=849273",
     isPhish: true,
     week: "You never entered any contest or giveaway.",
+    words: [
+      "Walmart = a large store chain.",
+      "Gift card = a card loaded with money you can spend at one store.",
+    ],
     elements: [0, 0, 2, 2, 2], // 0+0+2+2-2 = 2 = Weak
     flags: [
-      { cue: "Sender display name and email address", why: "A random number, not Walmart." },
-      { t: "You've been selected", cue: "You're special", why: "It says you were picked for something you never entered." },
-      { t: "$500 reward", cue: "Too good to be true offers", why: "A big prize for nothing is too good to be true." },
-      { t: "now", cue: "Sense of urgency", why: "It rushes you to act right away." },
-      { t: "walmart-rewards-center.com", cue: "Domain spoofing", why: "The owner is walmart-rewards-center.com, not walmart.com." },
-      { t: "Walmart", cue: "Poses as friend, colleague, supervisor, authority figure", why: "It borrows the name of a brand you know." },
-      { cue: "Generic greeting", why: "No name and no greeting." },
-      { cue: "Lack of signer details", why: "No contact details for any real person or store." },
+      { cue: "Sender display name and email address", why: "It came from a random phone number, not from Walmart." },
+      { t: "You've been selected", cue: "You're special", why: "It says you were picked for a prize you never entered. Feeling special makes you relax and trust it." },
+      { t: "$500 reward", cue: "Too good to be true offers", why: "$500 for doing nothing is too good to be true." },
+      { t: "now", cue: "Sense of urgency", why: "'Now' pushes you to act fast, before you have time to think." },
+      { t: "walmart-rewards-center.com", cue: "Domain spoofing", why: "The address has Walmart's name in it, but it isn't walmart.com. Anyone can buy a lookalike address." },
+      { t: "Walmart", cue: "Poses as friend, colleague, supervisor, authority figure", why: "It borrows the name of a store you know so you will trust it." },
+      { cue: "Generic greeting", why: "It doesn't use your name, so it went to lots of people." },
+      { cue: "Lack of signer details", why: "No store, person or phone number you can contact." },
     ],
     signals: [],
-    tip: "If you didn't enter, you didn't win. Delete it and report it. Never claim prizes through a text link.",
+    tip: "If you didn't enter a contest, you didn't win. Delete the text and report it. Never claim a prize through a link in a text.",
   },
   {
     name: "Unknown", number: "+1 (650) 555-3091", time: "12:37 PM",
     text: "ALERT: Your Amazon Prime account has been suspended due to billing failure. Update payment method immediately to restore service: amzn-account-services.com/verify",
     isPhish: true,
     week: "You have Amazon Prime, and your bank sent you a new card last month.",
+    words: [
+      "Amazon Prime = a paid Amazon membership (fast shipping, video and more).",
+      "Billing failure = a problem when taking payment from your card.",
+      "Suspended = switched off for now.",
+    ],
     elements: [6, 6, 6, 6, 2], // 6+6+6+6-2 = 22 = Strong
     flags: [
-      { cue: "Sender display name and email address", why: "A random number, not Amazon." },
-      { t: "Amazon Prime", cue: "Poses as friend, colleague, supervisor, authority figure", why: "It uses the name of a company you really use." },
-      { t: "has been suspended", cue: "Threatening language", why: "A scary status (an implied threat) meant to make you panic." },
-      { t: "billing failure", cue: "Mimics a work or business process", why: "A billing problem looks like a normal business notice." },
-      { t: "Update payment method", cue: "Requests for sensitive information", why: "It asks for your payment details." },
+      { cue: "Sender display name and email address", why: "It came from a random phone number, not from Amazon." },
+      { t: "Amazon Prime", cue: "Poses as friend, colleague, supervisor, authority figure", why: "It uses the name of a company you really use, so you trust it." },
+      { t: "has been suspended", cue: "Threatening language", why: "A scary warning (your account is shut off) meant to make you panic." },
+      { t: "billing failure", cue: "Mimics a work or business process", why: "A payment problem looks like a normal business notice, and you did just get a new card." },
+      { t: "Update payment method", cue: "Requests for sensitive information", why: "It asks for your card or payment details." },
       { t: "immediately", cue: "Sense of urgency", why: "It rushes you so you don't stop to check." },
-      { t: "amzn-account-services.com", cue: "Domain spoofing", why: "A look-alike name. The owner is not amazon.com." },
-      { cue: "Generic greeting", why: "No name and no greeting." },
-      { cue: "Lack of signer details", why: "No contact details or support team named." },
+      { t: "amzn-account-services.com", cue: "Domain spoofing", why: "It looks like Amazon, but it isn't amazon.com. Someone else owns this lookalike address." },
+      { cue: "Generic greeting", why: "It doesn't use your name." },
+      { cue: "Lack of signer details", why: "No support team, person or phone number you can contact." },
     ],
     signals: [],
-    tip: "Open the Amazon app yourself and look at your account. If something is wrong, it will say so there.",
+    tip: "Open the Amazon app yourself and look at your account. If something is really wrong, it will say so there.",
   },
   {
     name: "NorthHigh-ALERT", number: "+1 (555) 555-0112", time: "1:20 PM",
     text: "North High: your school account will be disabled today. Verify now: northhigh-alert.top",
     isPhish: true,
     week: "You're a North High student, and IT announced a portal update on Monday.",
+    words: [
+      "IT = the school's computer and tech team.",
+      "Portal = the school website where you log in.",
+      "Disabled = switched off, so you can't log in.",
+    ],
     elements: [8, 8, 6, 6, 2], // 8+8+6+6-2 = 26 = Strong
     flags: [
-      { cue: "Sender display name and email address", why: "The sender name is only a label. The number is not the school's." },
+      { cue: "Sender display name and email address", why: "'NorthHigh-ALERT' is just a label that anyone can type. The phone number is not one you know from the school." },
       { t: "North High:", cue: "Poses as friend, colleague, supervisor, authority figure", why: "It pretends to be your school." },
-      { t: "your school account", cue: "Mimics a work or business process", why: "Account notices from school feel like a normal process." },
-      { t: "will be disabled", cue: "Threatening language", why: "A threat to lock you out." },
-      { t: "today", cue: "Sense of urgency", why: "A same-day deadline." },
-      { t: "Verify", cue: "Requests for sensitive information", why: "'Verify' means type your login on the page." },
-      { t: "now", cue: "Sense of urgency", why: "It orders you to act immediately." },
-      { t: "northhigh-alert.top", cue: "Domain spoofing", why: "The owner is northhigh-alert.top, not northhigh.edu. A sender name is just text." },
-      { cue: "Generic greeting", why: "No name and no greeting." },
-      { cue: "Lack of signer details", why: "No office, person or phone number." },
+      { t: "your school account", cue: "Mimics a work or business process", why: "School account notices are normal, so this feels real. IT really did announce an update." },
+      { t: "will be disabled", cue: "Threatening language", why: "It threatens to lock you out." },
+      { t: "today", cue: "Sense of urgency", why: "A same-day deadline to rush you." },
+      { t: "Verify", cue: "Requests for sensitive information", why: "'Verify' means typing your login on a fake page, which hands your password to the scammer." },
+      { t: "now", cue: "Sense of urgency", why: "It tells you to act right away." },
+      { t: "northhigh-alert.top", cue: "Domain spoofing", why: "The address has the school's name in it, but it's a new address someone else owns. Your real school site is the one the school gave you." },
+      { cue: "Generic greeting", why: "It doesn't use your name." },
+      { cue: "Lack of signer details", why: "No office, person or phone number you can contact." },
     ],
     signals: [],
     tip: "Type your school portal address yourself. If your account really had a problem, it will say so there. Tell IT about the text.",
@@ -720,11 +781,14 @@ const SMS: Sms[] = [
     text: "North High Counseling: your appointment moved to 2:30 P.M. today. Nothing to do on your side.",
     isPhish: false,
     week: "You booked a counseling visit for today.",
+    words: [
+      "Counseling Office = the school staff who support students.",
+    ],
     flags: [],
     signals: [
-      "A saved contact, and you really have an appointment.",
-      "No link, no deadline and no request.",
-      "Nothing is asked of you, so there is nothing to check.",
+      "It comes from a contact you saved, and you really do have an appointment.",
+      "There is no link, no deadline and no request.",
+      "It asks nothing of you, so there is nothing to check.",
     ],
     tip: "Save your suspicion for texts that ask you to tap, pay, scan or log in.",
   },
@@ -752,13 +816,20 @@ const DIFF_COLOR: Record<string, string> = {
   "Least difficult": "#4ade80",
 };
 const DIFF_LEVEL: Record<string, number> = { "Least difficult": 1, "Moderately to Least difficult": 2, "Moderately difficult": 3, "Very difficult": 4 };
+// One plain sentence for each detection result (the official NIST label stays above it).
+const DIFF_PLAIN: Record<string, string> = {
+  "Very difficult": "Hard to spot. Even careful people can be fooled by this one.",
+  "Moderately difficult": "Takes a careful look to spot.",
+  "Moderately to Least difficult": "Fairly easy to spot if you check the details.",
+  "Least difficult": "Easy to spot if you know the warning signs.",
+};
 // Plain-language names for the five premise alignment elements (TN 2276, Sec. 2.2.1).
 const ELEMENT_LABEL = [
-  "Mimics a process or practice you use",
-  "Is relevant to you",
-  "Fits what is happening around you",
-  "Makes you worry about NOT acting",
-  "You had training or warnings (subtracted)",
+  "Looks like something you normally do or use",
+  "Matters to you personally",
+  "Fits what is going on in your life right now",
+  "Makes you worry about what happens if you ignore it",
+  "You were taught or warned about this (this one is subtracted)",
 ];
 
 // Worked-out Phish Scale result for one scam text.
@@ -843,9 +914,9 @@ function TextStormTask({ onComplete, onMood }: TaskCallbacks) {
         title={mistakes === 0 ? "No smish got through" : "Simulation complete"}
         score={score} max={44}
         lines={[
-          "Smishing = phishing by text. Scams ask you to tap, pay, scan or log in, and they rush you.",
-          "The NIST Phish Scale rates how hard a phish is to spot using two things: how many cues it has, and how well its story fits the people reading it. Few cues + a strong fit = very difficult.",
-          "Check the request, not the story: go to the real app or site yourself. Not every text is a scam.",
+          "Smishing is phishing by text message. Scam texts ask you to tap a link, pay, scan a code or log in, and they rush you.",
+          "The NIST Phish Scale rates how hard a scam is to spot. It looks at two things: how many warning signs (cues) the message has, and how well its story fits the person reading it. Few warning signs plus a story that fits your life makes a scam very hard to spot.",
+          "Don't judge the story. Check the request: go to the real app or website yourself. And remember, not every text is a scam.",
           shields > 0 ? `${shields} scam(s) were marked legitimate. Real attackers only need one.` : "No scam marked legitimate. Shields intact.",
         ]}
         onDone={() => onComplete(score, shields)}
@@ -880,9 +951,20 @@ function TextStormTask({ onComplete, onMood }: TaskCallbacks) {
         </div>
 
         {/* YOUR WEEK: the premise. This is what makes a scam feel real. */}
-        <div key={i} className="sm-in rounded-xl border border-[#22D3EE]/40 bg-[#22D3EE]/10 p-3">
-          <p className="text-[10px] font-bold tracking-[0.25em] text-[#22D3EE]" style={MONO}>YOUR WEEK</p>
-          <p className="mt-1 text-sm text-[#f5f3ff]">{m.week}</p>
+        <div key={i} className="sm-in space-y-2 rounded-xl border border-[#22D3EE]/40 bg-[#22D3EE]/10 p-3">
+          <div>
+            <p className="text-[10px] font-bold tracking-[0.25em] text-[#22D3EE]" style={MONO}>YOUR WEEK</p>
+            <p className="mt-1 text-sm text-[#f5f3ff]">{m.week}</p>
+          </div>
+          {/* WORD HELP: plain meanings of names and terms in this message */}
+          {m.words.length > 0 && (
+            <div>
+              <p className="text-[10px] font-bold tracking-[0.25em] text-[#22D3EE]" style={MONO}>WORD HELP</p>
+              <ul className="mt-1 space-y-0.5 text-xs text-[#d8d6e6]">
+                {m.words.map((w) => <li key={w}>{w}</li>)}
+              </ul>
+            </div>
+          )}
         </div>
 
         {/* THE PHONE */}
@@ -941,13 +1023,18 @@ function TextStormTask({ onComplete, onMood }: TaskCallbacks) {
                 : "\u274C NOT QUITE: THIS ONE WAS LEGITIMATE"}
             </p>
 
-            {/* red flags named as NIST cues (scam) or safe signals (real) */}
-            <ul className="space-y-1.5 rounded-xl border border-white/10 bg-[#070711]/60 p-3 text-sm">
-              <li className="text-[10px] font-bold tracking-[0.25em] text-[#77748c]" style={MONO}>{m.isPhish ? "RED FLAGS (PHISH SCALE CUES)" : "WHY IT'S SAFE"}</li>
+            {/* warning signs named in plain English first, then the NIST cue (scam), or safe signals (real) */}
+            <ul className="space-y-2 rounded-xl border border-white/10 bg-[#070711]/60 p-3 text-sm">
+              <li className="text-[10px] font-bold tracking-[0.25em] text-[#77748c]" style={MONO}>{m.isPhish ? "WARNING SIGNS (NIST PHISH SCALE CUES)" : "WHY IT'S SAFE"}</li>
               {m.isPhish
                 ? m.flags.map((f, k) => (
                     <li key={k} className="text-[#f5f3ff]">
-                      <span className="text-[#fb4b5b]">&#9873;</span> <b>{f.cue ?? "Extra clue"}</b>{f.cue ? "" : " (not a Phish Scale cue)"}: <span className="text-[#d8d6e6]">{f.why}</span>
+                      <span className="text-[#fb4b5b]">&#9873;</span>{" "}
+                      <b>{f.cue ? PLAIN_CUE[f.cue] : "Bonus clue"}</b>:{" "}
+                      <span className="text-[#d8d6e6]">{f.why}</span>
+                      <span className="mt-0.5 block text-[10px] text-[#77748c]" style={MONO}>
+                        {f.cue ? `NIST cue: ${f.cue}` : "Not counted by the Phish Scale, but still a warning sign"}
+                      </span>
                     </li>
                   ))
                 : m.signals.map((s) => <li key={s} className="text-[#d8d6e6]"><span className="text-[#4ade80]">&#10003;</span> {s}</li>)}
@@ -956,19 +1043,29 @@ function TextStormTask({ onComplete, onMood }: TaskCallbacks) {
             {/* NIST PHISH SCALE result (scams only), worked out with the guide's own tables */}
             {scale && m.elements && (
               <div className="space-y-2 rounded-xl border border-white/10 bg-[#070711]/70 p-3">
-                <p className="text-[10px] font-bold tracking-[0.25em] text-[#77748c]" style={MONO}>NIST PHISH SCALE: HOW HARD TO SPOT?</p>
+                <p className="text-[10px] font-bold tracking-[0.25em] text-[#77748c]" style={MONO}>NIST PHISH SCALE: HOW HARD WAS IT TO SPOT?</p>
                 <div className="grid grid-cols-2 gap-2 text-center text-xs" style={MONO}>
-                  <div className="rounded-lg bg-black/50 p-2"><p className="text-[#77748c]">CUES COUNTED</p><p className="font-bold text-[#f5f3ff]">{scale.cues} = {scale.cueCat.toUpperCase()}</p></div>
-                  <div className="rounded-lg bg-black/50 p-2"><p className="text-[#77748c]">PREMISE ALIGNMENT</p><p className="font-bold text-[#f5f3ff]">{scale.rating} = {scale.premCat.toUpperCase()}</p></div>
+                  <div className="rounded-lg bg-black/50 p-2">
+                    <p className="text-[#77748c]">WARNING SIGNS</p>
+                    <p className="font-bold text-[#f5f3ff]">{scale.cues} = {scale.cueCat.toUpperCase()}</p>
+                    <p className="text-[9px] text-[#77748c]">(cues counted)</p>
+                  </div>
+                  <div className="rounded-lg bg-black/50 p-2">
+                    <p className="text-[#77748c]">FIT TO YOUR LIFE</p>
+                    <p className="font-bold text-[#f5f3ff]">{scale.rating} = {scale.premCat.toUpperCase()}</p>
+                    <p className="text-[9px] text-[#77748c]">(premise alignment)</p>
+                  </div>
                 </div>
                 <div className="flex gap-1" aria-hidden="true">
                   {[1, 2, 3, 4].map((n) => <span key={n} className="h-2.5 flex-1 rounded" style={{ background: n <= DIFF_LEVEL[scale.detection] ? DIFF_COLOR[scale.detection] : "rgba(255,255,255,.1)" }} />)}
                 </div>
                 <p className="text-center text-xs font-bold" style={{ ...MONO, color: DIFF_COLOR[scale.detection] }}>{scale.detection.toUpperCase()}</p>
-                <p className="text-[11px] text-[#b8b5c9]">Fewer cues + a story that fits your week = harder to spot. Few = 1 to 8 cues, Some = 9 to 14, Many = 15 or more.</p>
+                <p className="text-center text-xs text-[#d8d6e6]">{DIFF_PLAIN[scale.detection]}</p>
+                <p className="text-[11px] text-[#b8b5c9]">Fewer warning signs + a story that fits your life = harder to spot. NIST counts 1 to 8 signs as Few, 9 to 14 as Some, and 15 or more as Many.</p>
 
                 <details className="text-[11px] text-[#b8b5c9]">
                   <summary className="cursor-pointer text-[#22D3EE]">Show the Phish Scale math</summary>
+                  <p className="mt-2">Each question below is scored 0, 2, 4, 6 or 8. A higher score means the scam fits your life better.</p>
                   <ul className="mt-2 space-y-1">
                     {ELEMENT_LABEL.map((label, k) => (
                       <li key={label} className="flex justify-between gap-2">

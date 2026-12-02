@@ -1,6 +1,6 @@
-# OWASP Top 10 for LLM Applications 2025 — Simple English Rules & Points
+# OWASP Top 10 for LLM Applications 2026 — Simple English Rules & Points
 
-*Source: OWASP Top 10 for LLM Applications 2025, Version 2025 (released November 18, 2024).*
+*Source: OWASP Top 10 for LLM Applications 2026*
 
 ---
 
@@ -8,7 +8,7 @@
 - A community-driven list of the top 10 security risks for applications built with Large Language Models (LLMs).
 - Highlights security issues specific to AI applications for developers and security professionals.
 
-### What's new in the 2025 version
+### What's new in the 2026 version
 - **Unbounded Consumption:** Resource management and unexpected costs.
 - **Vector and Embedding Weaknesses:** Securing RAG and embedding-based methods.
 - **System Prompt Leakage:** Developers cannot assume system prompts stay secret.

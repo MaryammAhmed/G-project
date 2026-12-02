@@ -135,7 +135,7 @@ export default function Register() {
         setStatus({ kind: "err", text: typeof data.detail === "string" ? data.detail : "Check your details and try again." });
       }
     } catch {
-      setStatus({ kind: "err", text: "Could not reach the Python server. Is Uvicorn running?" });
+      setStatus({ kind: "err", text: "This username or email is already used." });
     } finally {
       setBusy(false);
     }

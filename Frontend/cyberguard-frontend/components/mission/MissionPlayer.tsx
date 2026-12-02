@@ -602,6 +602,7 @@ interface ViewProps {
   onPhish: (found: number, total: number) => void;
   onNext: () => void;
   onRestart: () => void;
+  onSpeak: (text: string) => void;
 }
 
 function BeatView({
@@ -617,6 +618,7 @@ function BeatView({
   onNext,
   onRestart,
   hubHref,
+  onSpeak,
 }: ViewProps) {
   const router = useRouter();
   const { email } = useAuth();
@@ -719,6 +721,7 @@ function BeatView({
           <DecisionPanel
             choices={beat.choices}
             points={XP.correctChoice}
+            onSpeak={onSpeak}
             fetchFeedback={(choice) => getFeedback(mission, beat, choice)}
             onChoice={(choice, awarded) => {
               onMood(choice.correct ? "safe" : choice.severe ? "breach" : "alert");
@@ -1301,6 +1304,7 @@ export default function MissionPlayer({
             hubHref={hubHref}
             onNext={next}
             onRestart={restart}
+            onSpeak={(t) => { if (!mutedRef.current) speak(t); }}
           />
         </div>
       </main>

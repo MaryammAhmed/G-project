@@ -299,16 +299,16 @@ const INTRO: Record<AITaskId, { title: string; goal: string; how: string[] }> = 
 
 // Links to the OWASP pages for each task, shown on the intro card.
 const REFERENCES: Record<AITaskId, { label: string; href: string }[]> = {
-  blackout: [{ label: "OWASP LLM02:2025 Sensitive Information Disclosure", href: "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/" }],
-  inference: [{ label: "OWASP LLM02:2025 Sensitive Information Disclosure", href: "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/" }],
-  liedetector: [{ label: "OWASP LLM09:2025 Misinformation", href: "https://genai.owasp.org/llmrisk/llm092025-misinformation/" }],
+  blackout: [{ label: "OWASP LLM02:2026 Sensitive Information Disclosure", href: "https://genai.owasp.org/llmrisk/llm022026-sensitive-information-disclosure/" }],
+  inference: [{ label: "OWASP LLM02:2026 Sensitive Information Disclosure", href: "https://genai.owasp.org/llmrisk/llm022026-sensitive-information-disclosure/" }],
+  liedetector: [{ label: "OWASP LLM09:2026 Misinformation", href: "https://genai.owasp.org/llmrisk/llm092026-misinformation/" }],
   xray: [
-    { label: "OWASP LLM01:2025 Prompt Injection", href: "https://genai.owasp.org/llmrisk/llm01-prompt-injection/" },
-    { label: "OWASP LLM06:2025 Excessive Agency", href: "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/" },
+    { label: "OWASP LLM01:2026 Prompt Injection", href: "https://genai.owasp.org/llmrisk/llm01-prompt-injection/" },
+    { label: "OWASP LLM06:2026 Excessive Agency", href: "https://genai.owasp.org/llmrisk/llm062026-excessive-agency/" },
   ],
   switchboard: [
-    { label: "OWASP LLM02:2025 Sensitive Information Disclosure", href: "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/" },
-    { label: "OWASP LLM06:2025 Excessive Agency", href: "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/" },
+    { label: "OWASP LLM02:2026 Sensitive Information Disclosure", href: "https://genai.owasp.org/llmrisk/llm022026-sensitive-information-disclosure/" },
+    { label: "OWASP LLM06:2026 Excessive Agency", href: "https://genai.owasp.org/llmrisk/llm062026-excessive-agency/" },
   ],
 };
 

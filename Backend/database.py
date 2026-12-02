@@ -13,6 +13,7 @@ BIG PICTURE (read this first):
 """
 
 import os                                                      # read environment variables and file paths
+import ssl                                                     # TLS context creation for secure cloud connections
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit   # take a URL apart and put it back together
 
 from dotenv import load_dotenv                                 # loads the .env file
@@ -27,9 +28,8 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 def to_async_url(url: str) -> str:
     """Use the asyncpg driver. Neon URLs often arrive as plain postgresql:// with params asyncpg rejects.
 
-    SSL hardening: the configured sslmode is PRESERVED (mapped onto asyncpg's `ssl` parameter),
-    so verify-full / verify-ca keep their certificate and hostname checks. The old version
-    silently replaced them with ssl=require, which would have downgraded a strict deployment.
+    SSL hardening / query cleanup: strips libpq-only parameters (like sslmode, ssl, channel_binding)
+    so asyncpg does not receive conflicting or unsupported arguments in the URL string.
     """
     # Some providers give "postgres://"; SQLAlchemy wants "postgresql://", so rename it.
     if url.startswith("postgres://"):
@@ -39,22 +39,12 @@ def to_async_url(url: str) -> str:
         url = "postgresql+asyncpg://" + url[len("postgresql://"):]
     parts = urlsplit(url)   # split into scheme, host, path, query (?a=b), fragment
     query = []              # the cleaned list of ?key=value options we will keep
-    ssl_mode = None         # remembers the sslmode value, if one was given
-    # Go through each ?key=value option in the URL.
+    # Go through each ?key=value option in the URL and strip libpq specific query args
     for key, value in parse_qsl(parts.query, keep_blank_values=True):
-        if key == "channel_binding":
-            # Not an asyncpg parameter (libpq concept); drop it.
-            continue
-        if key == "sslmode":
-            ssl_mode = value   # remember it, translate it below, and do not keep the original key
+        if key in ("channel_binding", "sslmode", "ssl"):
+            # Not handled as URL query params by asyncpg; stripped here and handled via connect_args.
             continue
         query.append((key, value))   # any other option is kept as it was
-    # Translate "sslmode=xyz" into asyncpg's "ssl=xyz", unless sslmode is "disable" or
-    # an explicit ssl option already exists.
-    if ssl_mode and ssl_mode.lower() != "disable" and not any(key == "ssl" for key, _ in query):
-        # asyncpg accepts the libpq SSL modes through the `ssl` parameter,
-        # so verify-full / verify-ca keep certificate + hostname verification.
-        query.append(("ssl", ssl_mode.lower()))
     # Reassemble the URL from its (cleaned) pieces.
     return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
 
@@ -64,12 +54,33 @@ DATABASE_URL = os.environ.get("DATABASE_URL")
 if not DATABASE_URL:
     # Stop the server at startup with a clear message instead of failing later.
     raise RuntimeError("DATABASE_URL is required. Set it in Backend/.env.")
+
+# Inspect raw URL query parameters to determine SSL / TLS requirements safely
+raw_parts = urlsplit(DATABASE_URL)
+raw_qs = dict(parse_qsl(raw_parts.query, keep_blank_values=True))
+ssl_mode = raw_qs.get("sslmode", raw_qs.get("ssl", "")).lower()
+host = (raw_parts.hostname or "").lower()
+
+local_hosts = {"localhost", "127.0.0.1", "::1"}
+is_local_host = host in local_hosts or not host or host.endswith(".local")
+
+# Determine whether to enforce strict SSL verification with full cert & hostname checks.
+# - Explicit sslmode=disable or ssl=disable bypasses SSL.
+# - Local hosts without explicit strict sslmode (require, verify-ca, verify-full) default to non-SSL (local dev friendly).
+# - Remote cloud hosts (Neon, AWS, etc.) or explicit strict sslmode enforce full server certificate and hostname verification.
+connect_args = {}
+if ssl_mode != "disable" and (not is_local_host or ssl_mode in ("require", "verify-ca", "verify-full", "prefer") or "neon.tech" in host):
+    ssl_context = ssl.create_default_context()
+    ssl_context.check_hostname = True
+    ssl_context.verify_mode = ssl.CERT_REQUIRED
+    connect_args["ssl"] = ssl_context
+
 DATABASE_URL = to_async_url(DATABASE_URL)   # convert it to the format asyncpg understands
 
 # The engine that drives the connection. echo is off so queries are not printed during a demo.
 # pool_pre_ping=True tests a connection before using it, which avoids errors when a cloud
 # database (like Neon) has quietly closed an idle connection.
-engine = create_async_engine(DATABASE_URL, echo=False, pool_pre_ping=True)
+engine = create_async_engine(DATABASE_URL, echo=False, pool_pre_ping=True, connect_args=connect_args)
 
 # The session maker that opens and closes the vault door.
 # expire_on_commit=False keeps objects usable after db.commit() (otherwise reading
@@ -89,4 +100,5 @@ async def get_db():
     # "yield" (instead of "return") is what lets the cleanup run after the route is done.
     async with SessionLocal() as session:
         yield session
+
         

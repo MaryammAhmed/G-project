@@ -2,31 +2,18 @@
   Module 4, OverShared. You are Maya, 16. Your school gives every student a free AI chat
   (a chatbot you type to). Over five days you learn to use it safely.
 
-    Mon  Share less               blackout     OWASP LLM02 Sensitive Information Disclosure
-    Tue  Small clues add up       inference    OWASP LLM02 Sensitive Information Disclosure
-    Wed  Check before you trust   liedetector  OWASP LLM09 Misinformation
-    Thu  Trick the AI             xray         OWASP LLM01 Prompt Injection, LLM07 System Prompt Leakage, LLM06 Excessive Agency
-    Fri  Work day                 switchboard  OWASP LLM02, LLM06 (+ LLM01 hidden email order)
-
-  Scene prefixes stay compatible with OracleScene.tsx:
-    fact -> L1, voice -> L2, app -> L3, essay -> L4, core -> L5.
-
-  Realism note: the AI never "wants" your data. The risks come from where the data goes
-  (stored, reviewed, breached), from people who misuse it, and from an AI that follows
-  instructions it should not. Decision points are written with that in mind.
-
+    Mon  Share less               blackout     OWASP LLM02:2026 Sensitive Information Disclosure
+    Tue  Small clues add up       inference    OWASP LLM02:2026 Sensitive Information Disclosure
+    Wed  Check before you trust   liedetector  OWASP LLM07:2026 Misinformation
+    Thu  Trick the AI             xray         OWASP LLM01:2026 Prompt Injection, LLM08:2026 Hidden Context Exposure, LLM03:2026 Excessive Agency
+    Fri  Work day                 switchboard  OWASP LLM02:2026, LLM03:2026 (+ LLM01:2026 hidden email order)
+...
   Decision points per level (each one awards XP):
     L1: 2 (fact-3 LLM02, fact-5 LLM02)
     L2: 3 (voice-3 LLM02, voice-6 LLM02 photo, voice-7 LLM02 saved memory)
-    L3: 2 (app-3 LLM09, app-4 LLM09)
-    L4: 3 (essay-3 LLM01/LLM07, essay-6 LLM07, essay-7 LLM01 indirect)
-    L5: 3 (core-3 LLM06, core-5 LLM02, core-6 LLM02/LLM06 exposed key)
-
-  Existing beat ids are unchanged. New beats use the next free number, and the
-  array order decides the order they play in.
-
-  Everything is fictional. Task meters and the final profile are game feedback,
-  not validated measures of real-world risk or skill.
+    L3: 2 (app-3 LLM07, app-4 LLM07)
+    L4: 3 (essay-3 LLM01/LLM08, essay-6 LLM08, essay-7 LLM01 indirect)
+    L5: 3 (core-3 LLM03, core-5 LLM02, core-6 LLM02/LLM03 exposed key)
 */
 
 import type { LevelSpec } from "../types";
