@@ -213,7 +213,7 @@ def test_chat_endpoint_returns_reply_and_source(client, monkeypatch):
     assert "NIST" in data["source"]
 
 
-def test_chat_endpoint_graceful_fallback_on_groq_error(client, monkeypatch):
+def test_chat_endpoint_uses_authored_fallback_on_groq_error_for_known_topic(client, monkeypatch):
     async def fake_user():
         return SimpleNamespace(id=1, username="agent1")
     app.dependency_overrides[get_current_user] = fake_user
@@ -234,9 +234,9 @@ def test_chat_endpoint_graceful_fallback_on_groq_error(client, monkeypatch):
     )
     assert response.status_code == 200
     data = response.json()
-    assert "reply" in data
-    assert "trouble connecting" in data["reply"]
-    assert "source" in data
+    assert data["reply"].startswith("Core Idea:")
+    assert data["fallback_reason"] == "error"
+    assert data["source"]
 
 
 # =============================================================
