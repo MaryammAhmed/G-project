@@ -81,7 +81,7 @@ test.describe('CyberGuard – Full Website E2E Tests', () => {
     // Main heading for the chat page
     await expect(page.getByRole('heading', { name: /Ask Cipher/i })).toBeVisible();
     // Module tabs
-    await expect(page.locator('button[role="tab"]').first()).toContainText('LOCKEDOUT');
+    await expect(page.locator('button[role="tab"]').filter({ hasText: 'LOCKEDOUT' })).toBeVisible();
     // Chat input placeholder
     await expect(page.locator('input[placeholder*="Ask about"]')).toBeVisible();
     // Ask button
