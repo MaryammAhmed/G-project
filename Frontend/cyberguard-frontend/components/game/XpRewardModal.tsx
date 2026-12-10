@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useI18n } from "@/lib/i18n";
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
 
@@ -53,6 +54,9 @@ export default function XpRewardModal({
   continueLabel = "Play again",
   homeHref = "/",
 }: XpRewardModalProps) {
+  const { locale } = useI18n();
+  const arabic = locale === "ar";
+
   // Render nothing while the modal is closed.
   if (!isOpen) return null;
 
@@ -66,21 +70,21 @@ export default function XpRewardModal({
   // A rank name per realm (or a neutral one) would match the screen the player is on.
   const rank =
     shields === maxShields
-      ? "RANK: VAULT MASTER"
+      ? arabic ? "الرتبة: سيد الخزنة" : "RANK: VAULT MASTER"
       : shields >= 1
-      ? "RANK: GUARDIAN"
-      : "RANK: ROOKIE";
+      ? arabic ? "الرتبة: حارس" : "RANK: GUARDIAN"
+      : arabic ? "الرتبة: مبتدئ" : "RANK: ROOKIE";
 
   return (
     <div
       role="dialog"
-      aria-label={`${stageTitle} complete`}
+      aria-label={arabic ? `اكتملت ${stageTitle}` : `${stageTitle} complete`}
       className="pop-in relative w-full max-w-xl overflow-hidden rounded-2xl border border-[#4ade80]/40 bg-[#0a1128]/95 p-5 text-center shadow-[0_0_40px_rgba(74,222,128,0.15)] backdrop-blur"
     >
       <Confetti />
 
       <p className="text-[10px] uppercase tracking-[0.3em] text-[#4ade80]" style={MONO}>
-        Badge Unlocked
+        {arabic ? "تم فتح الشارة" : "Badge Unlocked"}
       </p>
 
       <div className="mt-3 flex flex-col sm:flex-row items-center justify-center gap-4 rounded-xl border border-[#4ade80]/20 bg-[#4ade80]/5 p-4">
@@ -98,7 +102,7 @@ export default function XpRewardModal({
           <div className="mt-1 flex items-center gap-3 text-xs" style={MONO}>
             <span className="text-[#f6c453]">{rank}</span>
             <span className="text-[#77748c]">|</span>
-            <span className="text-[#b8b5c9]">
+            <span className="text-[#b8b5c9]" dir="ltr">
               <span className={mistakes > 0 ? "text-[#f6c453]" : "text-[#4ade80]"}>
                 {xpEarned}
               </span> XP
@@ -116,8 +120,13 @@ export default function XpRewardModal({
       {/* 👇 ADDED: XP Breakdown */}
       {mistakes > 0 && (
         <div className="mt-3 rounded-lg border border-white/10 bg-black/40 px-4 py-2 text-xs flex justify-between items-center" style={MONO}>
-          <span className="text-gray-400">Base Performance: <span className="text-white">{baseXp} XP</span></span>
-          <span className="text-[#fb4b5b]">Penalty ({mistakes} mistake{mistakes > 1 ? "s" : ""}): -{penalty} XP</span>
+          <span className="text-gray-400">
+            {arabic ? "الأداء الأساسي:" : "Base Performance:"} <span className="text-white" dir="ltr">{baseXp} XP</span>
+          </span>
+          <span className="text-[#fb4b5b]">
+            {arabic ? `الخصم (${mistakes} ${mistakes === 1 ? "خطأ" : "أخطاء"}):` : `Penalty (${mistakes} mistake${mistakes > 1 ? "s" : ""}):`}{" "}
+            <span dir="ltr">-{penalty} XP</span>
+          </span>
         </div>
       )}
 
@@ -133,7 +142,7 @@ export default function XpRewardModal({
           href={homeHref}
           className="rounded-xl border border-white/20 px-6 py-2.5 text-sm text-[#f5f3ff] hover:border-white/50 transition"
         >
-          Back to map
+          {arabic ? "العودة إلى الخريطة" : "Back to map"}
         </Link>
       </div>
     </div>

@@ -138,6 +138,41 @@ def test_detect_mode(message, mode):
     assert ck.detect_mode(message) == mode
 
 
+def test_arabic_mode_detection_off_topic_routing_and_prompt():
+    assert ck.detect_mode("اختبرني في التصيد") == "quiz"
+    assert ck.detect_mode("اشرح ببساطة") == "simple"
+    assert ck.is_off_topic("ما هي الكواكب؟", "ar") is True
+    assert ck.is_off_topic("كيف أحمي كلمة المرور؟", "ar") is False
+    assert "مرشدك للأمن السيبراني" in ck.off_topic_reply("ما هي الكواكب؟", "lockedout", "ar")
+
+    prompt = ck.build_cipher_system_prompt("ما هي كلمة المرور القوية؟", "lockedout", language="ar")
+    assert "Respond in clear, accessible Arabic suitable for 8th-grade learners." in prompt
+    assert "APPROVED FACTS" in prompt
+    assert ck.match_source("كيف أحمي كلمة المرور؟") == LOCKEDOUT
+    assert ck.best_cards("كيف أستخدم المصادقة متعددة العوامل؟")[0][1]["id"] == "mfa_and_passkeys"
+
+
+def test_arabic_quizzes_are_complete_localized_and_server_graded():
+    assert set(ck.ARABIC_QUIZZES) == set(ck.QUIZ_INDEX)
+    quiz = ck.pick_quiz("lockedout", language="ar")
+    assert quiz and quiz["id"].startswith("lockedout:")
+    assert all(any("\u0600" <= char <= "\u06ff" for char in item) for item in [quiz["question"], *quiz["choices"]])
+
+    localized = ck.ARABIC_QUIZZES[quiz["id"]]
+    result = ck.grade_quiz(quiz["id"], localized["right"], "ar")
+    assert result and result["correct"] is True and result["right_answer"] == localized["right"]
+    wrong = localized["wrong"][0]
+    assert ck.grade_quiz(quiz["id"], wrong, "ar")["correct"] is False
+
+
+def test_arabic_answer_validation_does_not_require_english_labels():
+    reply = "الفكرة الأساسية: استخدم كلمة مرور طويلة وفريدة. ما الذي يمكنك فعله: استخدم مدير كلمات المرور."
+    assert ck.check_reply(reply, "explain", language="ar") == []
+    card = next(card for mod, card in ALL_CARDS if mod == "lockedout" and card["id"] == "length_over_complexity")
+    numbered = "الفكرة الأساسية: كلمة المرور يجب أن تكون بطول ١٥ حرفًا. ما الذي يمكنك فعله: استخدم عبارة مرور."
+    assert ck.check_reply(numbered, "explain", cards=[("lockedout", card)], language="ar") == []
+
+
 # =============================================================
 # A4. APPROVED FACT CARDS
 # =============================================================
@@ -367,8 +402,14 @@ def api(monkeypatch):
     main.chat_call_times.clear()
 
 
-def ask(client, message, module=None, history=None, quiz_seen=None):
-    body = {"message": message, "module": module, "history": history or [], "quiz_seen": quiz_seen or []}
+def ask(client, message, module=None, history=None, quiz_seen=None, language="en"):
+    body = {
+        "message": message,
+        "module": module,
+        "history": history or [],
+        "quiz_seen": quiz_seen or [],
+        "language": language,
+    }
     res = client.post("/api/chat", json=body)
     assert res.status_code == 200, res.text
     return res.json()
@@ -385,6 +426,32 @@ def sequence(main, monkeypatch, replies):
 
     monkeypatch.setattr(main, "call_groq_chat", fake)
     return calls
+
+
+def test_scenario_feedback_prompt_requests_accessible_arabic(api):
+    _, main = api
+    prompt = main.build_feedback_prompt(
+        1, "The message said 'urgent'.", "I opened the link.", False,
+        "Check the real website.", language="ar",
+    )
+    assert "Respond in clear, accessible Arabic suitable for 8th-grade learners." in prompt
+    assert "quote exact words from the situation as written" in prompt
+
+
+def test_scenario_feedback_offline_fallback_is_arabic(api, monkeypatch):
+    client, main = api
+    monkeypatch.setattr(main, "feedback_allowed", lambda _: False)
+    response = client.post("/api/scenario-feedback", json={
+        "module": 1,
+        "incident": "موقف تجريبي مختلف",
+        "choice_text": "اختيار تجريبي",
+        "correct": False,
+        "teaching_point": "تحقق من الموقع الرسمي.",
+        "language": "ar",
+    })
+    assert response.status_code == 200
+    assert response.json()["from_ai"] is False
+    assert all(any("\u0600" <= char <= "\u06ff" for char in bullet) for bullet in response.json()["bullets"])
 
 
 def test_route_off_topic_never_calls_the_ai(api, monkeypatch):
@@ -412,6 +479,25 @@ def test_route_quiz_never_calls_the_ai_and_the_server_marks_the_answer(api, monk
     bad = client.post("/api/chat/quiz", json={"id": quiz["id"], "answer": wrong_choice}).json()
     assert bad["correct"] is False and bad["right_answer"] == right and bad["why"]
     assert client.post("/api/chat/quiz", json={"id": "nope:nope", "answer": "x"}).status_code == 404
+
+
+def test_arabic_quiz_route_returns_and_grades_arabic_choices(api, monkeypatch):
+    client, main = api
+    monkeypatch.setattr(main, "call_groq_chat", lambda m: (_ for _ in ()).throw(AssertionError("AI must not be called")))
+
+    data = ask(client, "اختبرني", module="lockedout", language="ar")
+    quiz = data["quiz"]
+    assert data["reply"].startswith("اختبار سريع!")
+    assert any("\u0600" <= char <= "\u06ff" for char in data["reply"])
+    assert all(any("\u0600" <= char <= "\u06ff" for char in text) for text in quiz["choices"])
+
+    right = ck.ARABIC_QUIZZES[quiz["id"]]["right"]
+    result = client.post(
+        "/api/chat/quiz",
+        json={"id": quiz["id"], "answer": right, "language": "ar"},
+    )
+    assert result.status_code == 200 and result.json()["correct"] is True
+    assert any("\u0600" <= char <= "\u06ff" for char in result.json()["why"])
 
 
 def test_route_quiz_does_not_repeat_and_runs_out(api):

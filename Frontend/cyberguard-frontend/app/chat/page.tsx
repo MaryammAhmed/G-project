@@ -35,6 +35,7 @@ import { Suspense, useEffect, useRef, useState, type ChangeEvent, type CSSProper
 import { useRouter } from "next/navigation";
 import CyberShell from "@/components/layout/CyberShell";
 import PageCompanion from "@/components/layout/PageCompanion";
+import { useI18n } from "@/lib/i18n";
 
 import { TerminalHeader } from "@/components/ui/CyberInteractive";
 import { API_BASE_URL } from "@/lib/api";
@@ -72,8 +73,13 @@ type Quiz = { id: string; choices: string[]; picked?: string; right?: string };
    `realm` remembers which realm tab was open when the message was made, so old replies keep their colour. */
 type Msg = { role: "user" | "cipher"; text: string; source?: string; quiz?: Quiz; realm?: ModuleKey };
 
-function seedMsgs(): Msg[] {
-  return [{ role: "cipher", text: "Cipher online. Ask me anything about the realm you are training in." }];
+function seedMsgs(locale: "en" | "ar"): Msg[] {
+  return [{
+    role: "cipher",
+    text: locale === "ar"
+      ? "سايفر متصل. اسألني عن المجال الذي تتدرب عليه."
+      : "Cipher online. Ask me anything about the realm you are training in.",
+  }];
 }
 
 /* Quick Intel tiles. `prompt` is exactly what gets sent. The prompts keep the real topic words,
@@ -121,6 +127,37 @@ const FOLLOW_UPS: Intel[] = [
   { icon: "\u{1F3AF}", label: "Quiz me on this", prompt: "Quiz me on this" },
 ];
 
+const INTEL_AR: Record<string, Pick<Intel, "label" | "prompt">> = {
+  "Teach me the most important cybersecurity habit for students.": { label: "أفضل عادة أمنية للطلاب", prompt: "علّمني أهم عادة لحماية الطلاب في الأمن الرقمي." },
+  "What is the difference between phishing and smishing?": { label: "التصيد عبر البريد أم الرسائل؟", prompt: "ما الفرق بين التصيد الاحتيالي والتصيد عبر الرسائل النصية؟" },
+  "What is CyberGuard?": { label: "ما هو CyberGuard؟", prompt: "ما هو CyberGuard؟" },
+  "Quiz me on cybersecurity": { label: "اختبر معلوماتي", prompt: "اختبر معلوماتي في الأمن الرقمي." },
+  "Why is a long passphrase better than a short complex password?": { label: "لماذا عبارات المرور أفضل", prompt: "لماذا تكون عبارة المرور الطويلة أفضل من كلمة مرور قصيرة ومعقدة؟" },
+  "How long should a passphrase be?": { label: "ما الطول المناسب؟", prompt: "ما الطول المناسب لعبارة المرور؟" },
+  "Why is reusing passwords risky?": { label: "مخاطر إعادة الاستخدام", prompt: "لماذا تعد إعادة استخدام كلمات المرور محفوفة بالمخاطر؟" },
+  "Quiz me on passwords": { label: "اختبر معلوماتي", prompt: "اختبر معلوماتي في كلمات المرور." },
+  "How do I spot a fake login link?": { label: "اكتشف رابطًا مزيفًا", prompt: "كيف أتعرف على رابط تسجيل دخول مزيف؟" },
+  "What should I do if I click a phishing link by mistake?": { label: "لقد ضغطت على رابط!", prompt: "ماذا أفعل إذا ضغطت على رابط تصيد بالخطأ؟" },
+  "Why does the padlock icon not prove a site is safe?": { label: "خرافة رمز القفل", prompt: "لماذا لا يثبت رمز القفل أن الموقع آمن؟" },
+  "Quiz me on phishing": { label: "اختبر معلوماتي", prompt: "اختبر معلوماتي في التصيد الاحتيالي." },
+  "Explain how attackers use urgency to trick people.": { label: "حيل الاستعجال", prompt: "اشرح كيف يستخدم المهاجمون الاستعجال لخداع الناس." },
+  "What is out-of-band verification?": { label: "تحقق بطريقة أخرى", prompt: "ما معنى التحقق عبر قناة مستقلة؟" },
+  "Why should I never read out a login code?": { label: "لا تشارك رموز الدخول", prompt: "لماذا يجب ألا أقرأ رمز تسجيل الدخول لأي شخص؟" },
+  "Quiz me on social engineering": { label: "اختبر معلوماتي", prompt: "اختبر معلوماتي في الهندسة الاجتماعية." },
+  "Why should I never paste real passwords into an AI chat?": { label: "لا تضع كلمات المرور في الذكاء الاصطناعي", prompt: "لماذا يجب ألا أضع كلمات مرور حقيقية في دردشة ذكاء اصطناعي؟" },
+  "What is prompt injection?": { label: "حقن الأوامر", prompt: "ما المقصود بحقن الأوامر؟" },
+  "Why does AI sometimes make up fake sources?": { label: "مصادر ذكاء اصطناعي مزيفة", prompt: "لماذا يخترع الذكاء الاصطناعي أحيانًا مصادر غير حقيقية؟" },
+  "Quiz me on safe AI use": { label: "اختبر معلوماتي", prompt: "اختبر معلوماتي في الاستخدام الآمن للذكاء الاصطناعي." },
+  "Make it shorter": { label: "اختصر الإجابة", prompt: "اجعل الإجابة أقصر." },
+  "Give me a real example": { label: "مثال واقعي", prompt: "أعطني مثالًا واقعيًا." },
+  "Explain it more simply": { label: "بأسلوب أبسط", prompt: "اشرحها بأسلوب أبسط." },
+  "Quiz me on this": { label: "اختبرني في هذا", prompt: "اختبرني في هذا الموضوع." },
+};
+
+function localizeIntel(intel: Intel, arabic: boolean): Intel {
+  return arabic ? { ...intel, ...INTEL_AR[intel.prompt] } : intel;
+}
+
 /* ---------- display helpers (plain text only, never HTML) ---------- */
 
 /* Hide markdown symbols and any "SOURCE:" line inside the text.
@@ -164,6 +201,14 @@ const SECTION: Record<string, { icon: string; name: string }> = {
   "what to do": { icon: "\u2705", name: "WHAT TO DO" },
   "go deeper": { icon: "\u{1F50E}", name: "GO DEEPER" },
 };
+const SECTION_AR: Record<string, string> = {
+  "core idea": "الفكرة الأساسية",
+  "real-life example": "مثال من الحياة",
+  "everyday analogy": "تشبيه يومي",
+  "real-world analogy": "تشبيه من الواقع",
+  "what to do": "ما الذي ينبغي فعله",
+  "go deeper": "تعمّق أكثر",
+};
 
 type Block = { label?: string; lines: string[] };
 
@@ -205,7 +250,7 @@ function Icon({ children, size }: { children: ReactNode; size: number }) {
 
 /* Shows a Cipher answer as clear sections. React escapes everything here, so even odd text from the AI
    cannot inject HTML. When `fresh` is true the lines reveal one after another (the decrypt feel). */
-function CipherText({ text, color, fresh }: { text: string; color: string; fresh: boolean }) {
+function CipherText({ text, color, fresh, arabic }: { text: string; color: string; fresh: boolean; arabic: boolean }) {
   const blocks = toBlocks(text);
   let step = 0; // reveal order across the whole answer
 
@@ -238,7 +283,7 @@ function CipherText({ text, color, fresh }: { text: string; color: string; fresh
             >
               <p className="mb-1 flex items-center gap-1.5 text-[11px] font-bold tracking-[0.16em]" style={{ ...MONO, color: color }}>
                 <Icon size={16}>{meta.icon}</Icon>
-                {meta.name}
+                {arabic ? SECTION_AR[block.label] ?? block.label : meta.name}
               </p>
               <div className="space-y-1.5">{lines}</div>
             </div>
@@ -396,8 +441,10 @@ export default function ChatPage() {
 
 function ChatContent() {
   const router = useRouter();
+  const { locale, t } = useI18n();
   const [moduleKey, setModuleKey] = useState<ModuleKey>("all");
-  const [messages, setMessages] = useState<Msg[]>(seedMsgs());
+  const [storedMessages, setMessages] = useState<Msg[]>(() => seedMsgs(locale));
+  const messages = storedMessages.length <= 1 ? seedMsgs(locale) : storedMessages;
   const [quizSeen, setQuizSeen] = useState<string[]>([]); // quiz ids already asked
   const [input, setInput] = useState<string>("");
   const [busy, setBusy] = useState<boolean>(false);
@@ -410,6 +457,17 @@ function ChatContent() {
   const active: Realm = MODULES.find(function (m) { return m.key === moduleKey; }) || MODULES[0];
   // True once Cipher has answered at least one real question (the first message is the greeting).
   const hasAnswers = messages.length > 1;
+  const localizedModule = (m: Realm) => {
+    if (locale !== "ar") return { label: m.label, topic: m.topic };
+    const labels: Record<ModuleKey, string> = {
+      all: "كل المجالات",
+      vault: "كلمات المرور",
+      phished: "التصيّد",
+      manipulated: "الهندسة الاجتماعية",
+      overshared: "استخدام الذكاء الاصطناعي بأمان",
+    };
+    return { label: labels[m.key], topic: labels[m.key] };
+  };
 
   /* HUD numbers, worked out from what is on screen (no backend change). */
   const asked = messages.filter(function (m) { return m.role === "user"; }).length;
@@ -470,7 +528,13 @@ function ChatContent() {
     fetch(API + "/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-      body: JSON.stringify({ message: text, module: active.module, history: history, quiz_seen: quizSeen }),
+      body: JSON.stringify({
+        message: text,
+        module: active.module,
+        history,
+        quiz_seen: quizSeen,
+        language: locale,
+      }),
     })
       .then(readJson)
       .then(function (data) {
@@ -515,12 +579,14 @@ function ChatContent() {
     fetch(API + "/api/chat/quiz", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-      body: JSON.stringify({ id: quizId, answer: choice }),
+      body: JSON.stringify({ id: quizId, answer: choice, language: locale }),
     })
       .then(readJson)
       .then(function (data) {
         const right = String(data.right_answer || "");
-        const verdict = data.correct ? "Correct! " : "Not quite. The best answer was: " + right + " ";
+        const verdict = locale === "ar"
+          ? (data.correct ? "إجابة صحيحة! " : "ليس تمامًا. الإجابة الأفضل هي: " + right + " ")
+          : (data.correct ? "Correct! " : "Not quite. The best answer was: " + right + " ");
         setMessages(function (list) {
           return list
             .map(function (m, i) {
@@ -536,7 +602,7 @@ function ChatContent() {
   /* Start over: clears the conversation (the realm tab stays as it is). */
   function resetChat() {
     if (busy) return;
-    setMessages(seedMsgs());
+    setMessages(seedMsgs(locale));
     setQuizSeen([]);
     setInput("");
     setError(null);
@@ -546,10 +612,18 @@ function ChatContent() {
   return (
     <CyberShell variant="app" accent="cyan">
       <style>{GAME_CSS}</style>
-      <PageCompanion mood="calm" message="Cipher online. Ask me about your security realm." />
-      <TerminalHeader title="ASK CIPHER" right={
-        <a href="/map" className="rounded-full border border-cyan-300/40 px-3 py-1 text-[10px] font-bold tracking-[0.2em] text-cyan-100 hover:border-cyan-200" style={MONO}>MAP</a>
-      } />
+      <PageCompanion mood="calm" message={locale === "ar" ? "سايفر متصل. اسألني عن الأمن الرقمي." : "Cipher online. Ask me about your security realm."} />
+      <TerminalHeader
+        title={locale === "ar" ? "اسأل سايفر" : "ASK CIPHER"}
+        status="ONLINE"
+        statusLabel={t("profile.online")}
+        statusPrefix={t("terminal.statusPrefix")}
+        clearance={t("profile.agentClearance")}
+        clearancePrefix={t("terminal.clearancePrefix")}
+        right={
+        <a href="/map" className="rounded-full border border-cyan-300/40 px-3 py-1 text-[10px] font-bold tracking-[0.2em] text-cyan-100 hover:border-cyan-200" style={MONO}>{locale === "ar" ? "الخريطة" : "MAP"}</a>
+        }
+      />
 
       {/* LAYOUT FIX: a normal card. No forced screen height, so nothing gets squeezed. The page scrolls. */}
       <div className="mx-auto mb-10 mt-4 w-full max-w-4xl rounded-2xl border border-white/10 bg-[#0c0e22]/90 p-4 sm:p-6">
@@ -559,9 +633,9 @@ function ChatContent() {
           <div className="flex min-w-0 items-center gap-3.5">
             <CipherAvatar color={active.color} size={52} live />
             <div className="min-w-0">
-              <h1 className="text-xl font-bold leading-tight text-white">Ask Cipher</h1>
+              <h1 className="text-xl font-bold leading-tight text-white">{locale === "ar" ? "اسأل سايفر" : "Ask Cipher"}</h1>
               <p className="mt-0.5 text-[11px] font-bold tracking-[0.25em] text-cyan-300" style={MONO}>
-                {"// LIVE AI MENTOR"} <span className="text-emerald-300">&#183; ONLINE</span>
+                {locale === "ar" ? "مرشد الذكاء الاصطناعي المباشر" : "// LIVE AI MENTOR"} <span className="text-emerald-300">&#183; {locale === "ar" ? "متصل" : "ONLINE"}</span>
               </p>
             </div>
           </div>
@@ -572,35 +646,36 @@ function ChatContent() {
             className="shrink-0 rounded-full border border-white/20 px-4 py-1.5 text-[11px] font-bold tracking-[0.15em] text-slate-300 transition hover:border-cyan-300 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:opacity-40"
             style={MONO}
           >
-            NEW CHAT
+            {locale === "ar" ? "محادثة جديدة" : "NEW CHAT"}
           </button>
         </div>
 
         {/* ---- HUD: three even counters ---- */}
         <div className="mt-4 grid grid-cols-3 gap-2">
-          <HudPill icon={"\u{1F4AC}"} label="QUESTIONS" value={asked} color="#22D3EE" />
-          <HudPill icon={"\u{1F513}"} label="INTEL UNLOCKED" value={intelUnlocked} color={active.color} />
-          <HudPill icon={"\u{1F525}"} label="QUIZ STREAK" value={streak} color={streak > 0 ? "#FBBF24" : "#64748B"} />
+          <HudPill icon={"\u{1F4AC}"} label={locale === "ar" ? "الأسئلة" : "QUESTIONS"} value={asked} color="#22D3EE" />
+          <HudPill icon={"\u{1F513}"} label={locale === "ar" ? "المصادر المفتوحة" : "INTEL UNLOCKED"} value={intelUnlocked} color={active.color} />
+          <HudPill icon={"\u{1F525}"} label={locale === "ar" ? "سلسلة الاختبار" : "QUIZ STREAK"} value={streak} color={streak > 0 ? "#FBBF24" : "#64748B"} />
         </div>
 
         <p className="mt-4 text-xs leading-relaxed text-slate-400">
-          Cipher teaches from one realm at a time, using approved lesson facts and the standards behind them.
-          It cannot see your password, your codes, or anything outside the lesson. Cipher is an AI and can still make
-          mistakes, so check anything important in your lesson or the official source.
+          {locale === "ar"
+            ? "يشرح سايفر مجالًا واحدًا في كل مرة، بالاعتماد على حقائق الدرس المعتمدة ومعاييره. لا يمكنه رؤية كلمة مرورك أو رموزك. وقد يخطئ الذكاء الاصطناعي، لذا تحقّق من المعلومات المهمة في الدرس أو المصدر الرسمي."
+            : "Cipher teaches from one realm at a time, using approved lesson facts and the standards behind them. It cannot see your password, your codes, or anything outside the lesson. Cipher is an AI and can still make mistakes, so check anything important in your lesson or the official source."}
         </p>
 
         {/* ---- step 1: realm ---- */}
-        <p className="mt-5 text-[11px] font-bold tracking-[0.25em] text-slate-400" style={MONO}>1 &#183; CHOOSE A REALM</p>
-        <div className="mt-2 flex flex-wrap gap-2" role="tablist" aria-label="Choose a realm">
+        <p className="mt-5 text-[11px] font-bold tracking-[0.25em] text-slate-400" style={MONO}>1 &#183; {locale === "ar" ? "اختر مجالًا" : "CHOOSE A REALM"}</p>
+        <div className="mt-2 flex flex-wrap gap-2" role="tablist" aria-label={locale === "ar" ? "اختر مجالًا" : "Choose a realm"}>
           {MODULES.map(function (m) {
             const on = moduleKey === m.key;
+            const localized = localizedModule(m);
             return (
               <button
                 key={m.key}
                 role="tab"
                 aria-selected={on}
-                aria-label={m.label + ", " + m.topic}
-                title={m.topic}
+                aria-label={localized.label + ", " + localized.topic}
+                title={localized.topic}
                 onClick={function () { setModuleKey(m.key); }}
                 className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-bold tracking-[0.1em] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
                 style={{
@@ -612,7 +687,7 @@ function ChatContent() {
                 }}
               >
                 <Icon size={18}>{m.icon}</Icon>
-                {m.label.toUpperCase()}
+                {localized.label}
               </button>
             );
           })}
@@ -626,18 +701,18 @@ function ChatContent() {
           >
             <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.2em]" style={{ ...MONO, color: active.color }}>
               <Icon size={18}>{active.icon}</Icon>
-              CHANNEL {"// " + active.topic.toUpperCase()}
+              {locale === "ar" ? "المجال" : "CHANNEL"} {"// " + localizedModule(active).topic}
             </p>
             <p className="flex items-center gap-1.5 text-[10px] font-bold tracking-[0.2em] text-emerald-300" style={MONO}>
               <span className="cp-dot h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
-              LIVE
+              {locale === "ar" ? "مباشر" : "LIVE"}
             </p>
           </div>
 
           <div
             ref={logRef}
             role="log"
-            aria-label="Conversation with Cipher"
+            aria-label={locale === "ar" ? "المحادثة مع سايفر" : "Conversation with Cipher"}
             className={"flex flex-col gap-4 overflow-y-auto p-4 " + CHAT_HEIGHT}
             style={{ colorScheme: "dark", scrollbarWidth: "thin", scrollbarColor: "#334155 transparent" }}
             aria-live="polite"
@@ -650,7 +725,7 @@ function ChatContent() {
                 return (
                   <div key={i} className="cp-in flex justify-end">
                     <div className="max-w-[85%]">
-                      <p className="mb-1 text-end text-[10px] font-bold tracking-[0.25em] text-cyan-300/70" style={MONO}>YOU</p>
+                      <p className="mb-1 text-end text-[10px] font-bold tracking-[0.25em] text-cyan-300/70" style={MONO}>{locale === "ar" ? "أنت" : "YOU"}</p>
                       <p className="whitespace-pre-wrap break-words rounded-xl rounded-ee-sm border border-cyan-400/30 bg-cyan-500/15 px-4 py-2.5 text-base leading-relaxed text-cyan-50">
                         {m.text}
                       </p>
@@ -684,14 +759,14 @@ function ChatContent() {
                         />
                       )}
                       <p className="mb-1.5 text-[11px] font-bold tracking-[0.2em]" style={{ ...MONO, color: c }}>
-                        CIPHER <span className="font-normal opacity-60">{"// " + realm.topic.toUpperCase()}</span>
+                        {locale === "ar" ? "سايفر" : "CIPHER"} <span className="font-normal opacity-60">{"// " + localizedModule(realm).topic.toUpperCase()}</span>
                       </p>
-                      <CipherText text={parts.body} color={c} fresh={fresh} />
+                      <CipherText text={parts.body} color={c} fresh={fresh} arabic={locale === "ar"} />
                     </div>
 
                     {/* quiz choices. The server marks the answer. */}
                     {m.quiz && (
-                      <div className="mt-2 space-y-2" role="group" aria-label="Quiz answers">
+                      <div className="mt-2 space-y-2" role="group" aria-label={locale === "ar" ? "إجابات الاختبار" : "Quiz answers"}>
                         {m.quiz.choices.map(function (choice, ci) {
                           const quiz = m.quiz as Quiz;
                           const answered = Boolean(quiz.picked);
@@ -713,8 +788,8 @@ function ChatContent() {
                                 [{String.fromCharCode(65 + ci)}]
                               </span>
                               <span className="min-w-0 break-words">{choice}</span>
-                              {isRight && <span className="ms-auto shrink-0 text-[10px] font-bold text-emerald-300" style={MONO}>RIGHT</span>}
-                              {isPicked && !isRight && <span className="ms-auto shrink-0 text-[10px] font-bold text-red-300" style={MONO}>YOURS</span>}
+                              {isRight && <span className="ms-auto shrink-0 text-[10px] font-bold text-emerald-300" style={MONO}>{locale === "ar" ? "الصحيحة" : "RIGHT"}</span>}
+                              {isPicked && !isRight && <span className="ms-auto shrink-0 text-[10px] font-bold text-red-300" style={MONO}>{locale === "ar" ? "اختيارك" : "YOURS"}</span>}
                             </button>
                           );
                         })}
@@ -728,7 +803,7 @@ function ChatContent() {
                         style={{ ...MONO, borderColor: c + "55" }}
                       >
                         <Icon size={14}>{"\u{1F513}"}</Icon>
-                        BASED ON: {m.source}
+                        {locale === "ar" ? "استنادًا إلى:" : "BASED ON:"} {m.source}
                       </p>
                     )}
 
@@ -770,10 +845,12 @@ function ChatContent() {
                   <Icon size={36}>{active.icon}</Icon>
                 </span>
                 <p className="text-xs font-bold tracking-[0.25em]" style={{ ...MONO, color: active.color }}>
-                  REALM LOCKED IN: {active.topic.toUpperCase()}
+                  {locale === "ar" ? "تم اختيار المجال:" : "REALM LOCKED IN:"} {localizedModule(active).topic.toUpperCase()}
                 </p>
                 <p className="max-w-sm text-sm text-slate-400">
-                  Tap a Quick Intel tile below to send it, or type your own question. Every answer can unlock a new source.
+                  {locale === "ar"
+                    ? "اضغط على بطاقة المعلومات السريعة أدناه لإرسال السؤال، أو اكتب سؤالك. قد تفتح لك كل إجابة مصدرًا جديدًا."
+                    : "Tap a Quick Intel tile below to send it, or type your own question. Every answer can unlock a new source."}
                 </p>
               </div>
             )}
@@ -787,16 +864,16 @@ function ChatContent() {
         )}
 
         {/* ---- step 2: the typing box ---- */}
-        <p className="mt-5 text-[11px] font-bold tracking-[0.25em] text-slate-400" style={MONO}>2 &#183; ASK YOUR QUESTION</p>
+        <p className="mt-5 text-[11px] font-bold tracking-[0.25em] text-slate-400" style={MONO}>2 &#183; {locale === "ar" ? "اكتب سؤالك" : "ASK YOUR QUESTION"}</p>
         <form onSubmit={send} className="mt-2 flex gap-2">
           <div className="relative min-w-0 flex-1">
             <input
               ref={inputRef}
               value={input}
               onChange={function (e: ChangeEvent<HTMLInputElement>) { setInput(e.target.value); }}
-              placeholder={"Ask about " + active.topic.toLowerCase() + "..."}
+              placeholder={locale === "ar" ? `اسأل عن ${localizedModule(active).topic}...` : "Ask about " + active.topic.toLowerCase() + "..."}
               maxLength={MAX_LEN}
-              aria-label="Your question for Cipher"
+              aria-label={locale === "ar" ? "سؤالك لسايفر" : "Your question for Cipher"}
               className="w-full rounded-lg border border-white/15 bg-black/40 py-3 ps-4 pe-20 text-base text-white placeholder-slate-500 focus:border-cyan-300 focus:outline-none"
             />
             <span
@@ -813,24 +890,25 @@ function ChatContent() {
             className="rounded-lg bg-cyan-600 px-6 py-3 text-sm font-bold uppercase tracking-wider text-white transition hover:bg-cyan-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:cursor-wait disabled:opacity-60"
             style={MONO}
           >
-            {busy ? "..." : "Ask"}
+            {busy ? "..." : locale === "ar" ? "اسأل" : "Ask"}
           </button>
         </form>
 
         {/* ---- LAYOUT FIX: QUICK INTEL. Larger tiles in a grid. They change with the realm. Tap = send. ---- */}
         <div className="mt-5 rounded-xl border border-white/10 bg-black/30 p-3 sm:p-4">
           <p className="text-[11px] font-bold tracking-[0.25em] text-slate-400" style={MONO}>
-            QUICK INTEL <span className="font-normal tracking-normal text-slate-500">&#183; tap to send</span>
+            {locale === "ar" ? "معلومات سريعة" : "QUICK INTEL"} <span className="font-normal tracking-normal text-slate-500">&#183; {locale === "ar" ? "اضغط للإرسال" : "tap to send"}</span>
           </p>
           <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {INTEL[moduleKey].map(function (intel) {
+              const localized = localizeIntel(intel, locale === "ar");
               return (
                 <IntelTile
                   key={intel.label}
-                  intel={intel}
+                  intel={localized}
                   color={active.color}
                   disabled={busy}
-                  onSend={function () { ask(intel.prompt); }}
+                  onSend={function () { ask(localized.prompt); }}
                 />
               );
             })}
@@ -840,17 +918,18 @@ function ChatContent() {
           {hasAnswers && (
             <>
               <p className="mt-4 text-[11px] font-bold tracking-[0.25em] text-slate-400" style={MONO}>
-                FOLLOW UP <span className="font-normal tracking-normal text-slate-500">&#183; about the last answer</span>
+                {locale === "ar" ? "متابعة" : "FOLLOW UP"} <span className="font-normal tracking-normal text-slate-500">&#183; {locale === "ar" ? "عن الإجابة السابقة" : "about the last answer"}</span>
               </p>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 {FOLLOW_UPS.map(function (f) {
+                  const localized = localizeIntel(f, locale === "ar");
                   return (
                     <FollowChip
                       key={f.label}
-                      intel={f}
+                      intel={localized}
                       color={active.color}
                       disabled={busy}
-                      onSend={function () { ask(f.prompt); }}
+                      onSend={function () { ask(localized.prompt); }}
                     />
                   );
                 })}

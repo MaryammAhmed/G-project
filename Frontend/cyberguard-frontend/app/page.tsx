@@ -1,9 +1,12 @@
 "use client"; // Next.js: this component runs in the browser (needed for interactive/animated UI)
 
 import Link from "next/link"; // Next.js Link: navigates between pages without a full reload
+import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
+import { useI18n } from "@/lib/i18n";
 
 // Home = the landing page component. Next.js shows it at the "/" route.
 export default function Home() {
+  const { t } = useI18n();
   return (
     // ROOT WRAPPER
     // h-dvh            -> exactly the visible screen height (dvh = "dynamic viewport height",
@@ -17,9 +20,9 @@ export default function Home() {
       {/* absolute inset-0 = covers the whole page; pointer-events-none = clicks pass through it */}
       <div className="pointer-events-none absolute inset-0">
         {/* Purple blob, top-left. blur makes it a soft glow instead of a hard circle */}
-        <div className="absolute left-[10%] top-[-10%] h-[60%] w-[60%] rounded-full bg-[#9333ea] opacity-30 blur-[120px]" />
+        <div className="absolute start-[10%] top-[-10%] h-[60%] w-[60%] rounded-full bg-[#9333ea] opacity-30 blur-[120px]" />
         {/* Pink blob, bottom-right */}
-        <div className="absolute bottom-[-15%] right-[5%] h-[55%] w-[55%] rounded-full bg-[#ec4899] opacity-25 blur-[130px]" />
+        <div className="absolute bottom-[-15%] end-[5%] h-[55%] w-[55%] rounded-full bg-[#ec4899] opacity-25 blur-[130px]" />
       </div>
 
       {/* ===== WAVES (pinned to the bottom of the screen) ===== */}
@@ -28,7 +31,7 @@ export default function Home() {
           push the content down or cause scrolling.
           h-[16dvh]  = 16% of screen height, min-h-16 / max-h-40 keep it between 4rem and 10rem.
           z-0        = sits behind the main content (which is z-10). */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[16dvh] max-h-40 min-h-16 overflow-hidden leading-none">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[16dvh] max-h-40 min-h-16 overflow-hidden leading-none" dir="ltr">
         {/* CSS for the scrolling wave animation.
             The track is 200% wide and holds two identical waves side by side.
             Sliding it left by 50% (exactly one wave) and looping = seamless endless movement. */}
@@ -38,7 +41,7 @@ export default function Home() {
         `}</style>
 
         {/* Back wave (purple, moving). h-full = fills the wave container's height */}
-        <div className="wave-track h-full">
+        <div className="wave-track h-full" dir="ltr">
           {/* Two copies of the same SVG so the loop has no gap.
               preserveAspectRatio="none" lets the wave stretch to any width/height. */}
           <svg viewBox="0 0 1440 150" className="h-full w-1/2" preserveAspectRatio="none">
@@ -74,19 +77,20 @@ export default function Home() {
 
         {/* Buttons container */}
         <div className="flex items-center gap-2 sm:gap-4">
+          <LanguageSwitcher />
           {/* Privacy Link: subtle text link, goes to /privacy */}
           <Link
             href="/privacy"
             className="whitespace-nowrap text-xs font-medium text-white/70 transition-colors hover:text-fuchsia-300 sm:text-sm"
           >
-            Privacy
+            {t("nav.privacy")}
           </Link>
           {/* Sign In: outlined button, goes to /login */}
           <Link
             href="/login"
             className="min-h-10 whitespace-nowrap rounded-full border border-fuchsia-400/40 px-2.5 py-2 text-xs font-semibold text-fuchsia-200 transition-all hover:bg-fuchsia-500/10 sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-base lg:px-7"
           >
-            Sign In
+            {t("nav.signIn")}
           </Link>
           {/* Play Now: filled gradient button, goes to /register.
               hover:scale-105 = grows slightly on hover, active:scale-95 = shrinks when pressed */}
@@ -94,7 +98,7 @@ export default function Home() {
             href="/register"
             className="min-h-10 whitespace-nowrap rounded-full bg-gradient-to-r from-fuchsia-500 to-purple-500 px-2.5 py-2 text-xs font-bold text-white shadow-lg shadow-fuchsia-500/30 transition-all hover:scale-105 active:scale-95 sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-base lg:px-7"
           >
-            Play Now
+            {t("nav.playNow")}
           </Link>
         </div>
       </nav>
@@ -108,7 +112,7 @@ export default function Home() {
       <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-[1.5dvh] px-4 pb-[8dvh] text-center sm:px-6">
         {/* Small tagline above the title */}
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-fuchsia-300/80 sm:text-base sm:tracking-[0.3em] md:text-lg">
-          Enter the World of
+          {t("home.tagline")}
         </p>
 
         {/* Big title.
@@ -244,7 +248,7 @@ export default function Home() {
         {/* Speech-bubble style quote under the mascot.
             &quot; = a literal " character (JSX needs this escape) */}
         <p className="max-w-[34rem] px-2 text-base font-medium leading-relaxed text-fuchsia-300/70 sm:text-lg md:text-xl">
-          &quot;Hey there, ready to level up your security skills?&quot;
+          &quot;{t("home.quote")}&quot;
         </p>
       </main>
     </div>

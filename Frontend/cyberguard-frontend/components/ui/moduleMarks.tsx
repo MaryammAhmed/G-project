@@ -1,5 +1,7 @@
 "use client";
 
+import type { TranslationKey } from "@/lib/i18n";
+
 /*
   components/ui/moduleMarks.tsx
   =============================
@@ -9,6 +11,18 @@
 */
 
 export type ModId = "vault" | "mirage" | "whisper" | "oracle";
+
+export const MODULE_TRANSLATION_KEYS: Record<ModId, {
+  name: TranslationKey;
+  topic: TranslationKey;
+  badge: TranslationKey;
+  promise: TranslationKey;
+}> = {
+  vault: { name: "profile.module.vault", topic: "auth.module.vaultTopic", badge: "auth.module.vaultBadge", promise: "auth.module.vaultPromise" },
+  mirage: { name: "profile.module.phish", topic: "auth.module.phishTopic", badge: "auth.module.phishBadge", promise: "auth.module.phishPromise" },
+  whisper: { name: "profile.module.social", topic: "auth.module.socialTopic", badge: "auth.module.socialBadge", promise: "auth.module.socialPromise" },
+  oracle: { name: "profile.module.ai", topic: "auth.module.aiTopic", badge: "auth.module.aiBadge", promise: "auth.module.aiPromise" },
+};
 
 export const MODULES: { id: ModId; name: string; color: string; topic: string; badge: string }[] = [
   { id: "vault", name: "LOCKEDOUT", color: "#34D399", topic: "Passwords", badge: "LOCKEDOUT BREAKER" },

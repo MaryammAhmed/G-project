@@ -31,6 +31,7 @@ import { useAuth } from "@/context/AuthContext";
 import { fetchProgress, finaleStatus, moduleStatus } from "@/lib/progress";
 import type { ProgressSnapshot } from "@/lib/progress";
 import type { Mood } from "@/lib/mission/types";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
 
@@ -70,13 +71,15 @@ const BASE_MISSIONS: Realm[] = [
   { id: "takeover", order: 5, title: "The Takeover", brief: "Face the rogue AI. Prove what you learned.", href: "/mission/takeover", status: "locked", color: "#fb4b5b", x: 1260, y: 450 },
 ];
 
-const MODULE_OF: Record<string, number> = { vault: 1, mirage: 2, whisper: 3, oracle: 4 };
-
-const STATUS_TEXT: Record<Status, string> = {
-  completed: "MISSION SECURED",
-  available: "MISSION AVAILABLE",
-  locked: "ACCESS RESTRICTED",
+const MISSION_COPY_KEYS: Record<string, [TranslationKey, TranslationKey]> = {
+  vault: ["map.vaultTitle", "map.vaultBrief"],
+  mirage: ["map.phishTitle", "map.phishBrief"],
+  whisper: ["map.socialTitle", "map.socialBrief"],
+  oracle: ["map.aiTitle", "map.aiBrief"],
+  takeover: ["map.takeoverTitle", "map.takeoverBrief"],
 };
+
+const MODULE_OF: Record<string, number> = { vault: 1, mirage: 2, whisper: 3, oracle: 4 };
 
 function wavePath(y: number, amp: number, step = 100, len = 3800): string {
   let d = `M-1000 ${y} q${step / 2} ${-amp} ${step} 0`;
@@ -311,6 +314,7 @@ function isUnlocked(realm: Realm) {
 }
 
 function ProfileButton({ xp, isAdmin }: { xp: number | null; isAdmin: boolean }) {
+  const { t } = useI18n();
   return (
     <div className="flex items-center gap-2">
       {xp !== null && (
@@ -320,7 +324,7 @@ function ProfileButton({ xp, isAdmin }: { xp: number | null; isAdmin: boolean })
       )}
       <Link
         href="/chat"
-        aria-label="Ask Cipher, the AI mentor"
+        aria-label={t("nav.chat")}
         className="group flex items-center gap-2 rounded-full border border-violet-300/40 bg-gradient-to-r from-violet-300/15 to-fuchsia-400/15 py-1 pe-3 ps-1 text-[10px] font-bold tracking-[0.2em] text-violet-100 transition hover:border-violet-200 hover:shadow-[0_0_16px_rgba(196,132,252,.45)] active:scale-95"
         style={MONO}
       >
@@ -329,12 +333,12 @@ function ProfileButton({ xp, isAdmin }: { xp: number | null; isAdmin: boolean })
             <path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z" />
           </svg>
         </span>
-        ASK CIPHER
+        {t("map.askCipher")}
       </Link>
       {isAdmin && (
         <Link
           href="/admin"
-          aria-label="Open the admin console"
+          aria-label={t("nav.admin")}
           className="group flex items-center gap-2 rounded-full border border-amber-300/40 bg-gradient-to-r from-amber-300/15 to-orange-400/15 py-1 pe-3 ps-1 text-[10px] font-bold tracking-[0.2em] text-amber-100 transition hover:border-amber-200 hover:shadow-[0_0_16px_rgba(251,191,36,.45)] active:scale-95"
           style={MONO}
         >
@@ -343,12 +347,12 @@ function ProfileButton({ xp, isAdmin }: { xp: number | null; isAdmin: boolean })
               <path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3Z" />
             </svg>
           </span>
-          ADMIN
+          {t("nav.admin")}
         </Link>
       )}
       <Link
         href="/profile"
-        aria-label="Open your agent profile"
+        aria-label={t("nav.profile")}
         className="group flex items-center gap-2 rounded-full border border-cyan-300/40 bg-gradient-to-r from-cyan-300/15 to-violet-400/15 py-1 pe-3 ps-1 text-[10px] font-bold tracking-[0.2em] text-cyan-100 transition hover:border-cyan-200 hover:shadow-[0_0_16px_rgba(103,232,249,.45)] active:scale-95"
         style={MONO}
       >
@@ -358,13 +362,14 @@ function ProfileButton({ xp, isAdmin }: { xp: number | null; isAdmin: boolean })
             <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
           </svg>
         </span>
-        PROFILE
+        {t("nav.profile")}
       </Link>
     </div>
   );
 }
 
 export default function MissionMapPage() {
+  const { locale, t } = useI18n();
   const router = useRouter();
   const [hovered, setHovered] = useState<string | null>(null);
   const [denied, setDenied] = useState<Realm | null>(null);
@@ -387,10 +392,19 @@ export default function MissionMapPage() {
   }, [token]);
 
   const MISSIONS: Realm[] = BASE_MISSIONS.map((m) => {
-    if (!progressReady && !snap) return m;
-    if (m.id === "takeover") return { ...m, status: finaleStatus(snap) };
-    return { ...m, status: moduleStatus(MODULE_OF[m.id], snap) };
+    const copyKeys = MISSION_COPY_KEYS[m.id];
+    const localized = locale === "ar" && copyKeys
+      ? { ...m, title: t(copyKeys[0]), brief: t(copyKeys[1]) }
+      : m;
+    if (!progressReady && !snap) return localized;
+    if (m.id === "takeover") return { ...localized, status: finaleStatus(snap) };
+    return { ...localized, status: moduleStatus(MODULE_OF[m.id], snap) };
   });
+  const statusText: Record<Status, string> = {
+    completed: t("map.secured"),
+    available: t("map.available"),
+    locked: t("map.restricted"),
+  };
 
   const unlockedCount = MISSIONS.filter(isUnlocked).length;
   const selected = MISSIONS.find((r) => r.id === hovered) ?? null;
@@ -544,12 +558,12 @@ export default function MissionMapPage() {
           onPointerLeave={() => setHovered(null)}
           onFocus={() => highlight(r.id)}
           onBlur={() => setHovered(null)}
-          aria-label={`${r.title}, ${STATUS_TEXT[r.status]}`}
+          aria-label={`${r.title}, ${statusText[r.status]}`}
           className="group absolute z-30 -translate-x-1/2 -translate-y-1/2 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-white"
           style={{ left: `${(r.x / W) * 100}%`, top: `${((r.y - 45) / H) * 100}%`, width: `${(240 / W) * 100}%`, height: `${(290 / H) * 100}%` } as CSSProperties}
         >
           <span className="pointer-events-none absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-0.5 whitespace-nowrap" style={{ bottom: "-1.75rem" }}>
-            <span className="rounded bg-[#050611]/95 px-1.5 py-0.5 font-bold tracking-widest" style={{ ...MONO, fontSize: "clamp(8px, .72cqw, 12px)", color: isUnlocked(r) ? r.color : "#9ca3af" }}>MISSION 0{r.order}</span>
+            <span className="rounded bg-[#050611]/95 px-1.5 py-0.5 font-bold tracking-widest" style={{ ...MONO, fontSize: "clamp(8px, .72cqw, 12px)", color: isUnlocked(r) ? r.color : "#9ca3af" }}>{t("mission.level")} 0{r.order}</span>
             <span className="rounded bg-[#050611]/95 px-1.5 py-0.5 font-bold text-[#f5f3ff]" style={{ ...MONO, fontSize: "clamp(9px, .8cqw, 13px)" }}>{r.title}</span>
           </span>
         </button>
@@ -572,7 +586,7 @@ export default function MissionMapPage() {
   );
 
   return (
-    <CyberShell variant="app" accent="cyan">
+    <CyberShell variant="app" accent="cyan" languageSwitcherPosition="bottom-right">
       <style>{CSS}</style>
 
       {/* The page frame: 100dvh (not 100vh) so phone browser bars don't cut it off,
@@ -583,15 +597,22 @@ export default function MissionMapPage() {
           height: "100dvh",
           paddingTop: "max(.5rem, env(safe-area-inset-top))",
           paddingBottom: "max(.5rem, env(safe-area-inset-bottom))",
-          paddingLeft: "max(.5rem, env(safe-area-inset-left))",
-          paddingRight: "max(.5rem, env(safe-area-inset-right))",
+          paddingInlineStart: locale === "ar"
+            ? "max(.5rem, env(safe-area-inset-right))"
+            : "max(.5rem, env(safe-area-inset-left))",
+          paddingInlineEnd: locale === "ar"
+            ? "max(.5rem, env(safe-area-inset-left))"
+            : "max(.5rem, env(safe-area-inset-right))",
         }}
       >
         <div className="mx-auto flex min-h-0 w-full max-w-[1700px] flex-1 flex-col">
           <TerminalHeader
             title="cyberguard/mission-map"
             status="ONLINE"
-            clearance="TIER 1"
+            statusLabel={t("map.online")}
+            statusPrefix={t("terminal.statusPrefix")}
+            clearance={t("map.clearance")}
+            clearancePrefix={t("terminal.clearancePrefix")}
             right={<ProfileButton xp={snap ? snap.total_score : null} isAdmin={Boolean(snap && snap.is_admin)} />}
           />
 
@@ -625,15 +646,15 @@ export default function MissionMapPage() {
             )}
 
             {/* mission counter: fades out on small screens while the intel card is open so they never overlap */}
-            <div className={`pointer-events-none absolute left-3 top-3 z-20 flex flex-col gap-2 ${selected ? "opacity-0 sm:opacity-100" : ""}`} style={MONO}>
-              <span className="w-fit rounded border border-cyan-300/40 bg-[#050611]/90 px-2 py-1 text-[9px] font-bold tracking-widest text-cyan-200 sm:text-[10px]">MISSION {unlockedCount}/{MISSIONS.length}</span>
+            <div className={`pointer-events-none absolute start-3 top-3 z-20 flex flex-col gap-2 ${selected ? "opacity-0 sm:opacity-100" : ""}`} style={MONO}>
+              <span className="w-fit rounded border border-cyan-300/40 bg-[#050611]/90 px-2 py-1 text-[9px] font-bold tracking-widest text-cyan-200 sm:text-[10px]">{t("map.missionCount").replace("{done}", String(unlockedCount)).replace("{total}", String(MISSIONS.length))}</span>
             </div>
 
             {/* swipe hint: only in pan mode, disappears after the first swipe */}
             {panMode && !swiped && (
               <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center" style={MONO}>
                 <span className="mp-hint rounded-full border border-cyan-300/40 bg-[#050611]/90 px-3 py-1 text-[10px] font-bold tracking-[0.25em] text-cyan-200">
-                  &#9664; SWIPE &#9654;
+                  &#9664; {t("map.swipe")} &#9654;
                 </span>
               </div>
             )}
@@ -649,7 +670,7 @@ export default function MissionMapPage() {
                   <div className="flex items-center justify-between gap-2 border-b px-3 py-1.5" style={{ borderColor: `${selected.color}44`, background: `${selected.color}12` }}>
                     <span className="text-[10px] tracking-widest" style={{ ...MONO, color: selected.color }}>INTEL_0{selected.order}.SYS</span>
                     <span className="text-[10px] font-bold tracking-widest" style={{ ...MONO, color: isUnlocked(selected) ? "#4ade80" : "#fb7185" }}>
-                      {isUnlocked(selected) ? "> CLICK TO DEPLOY" : "> ACCESS DENIED"}
+                      {isUnlocked(selected) ? t("map.deployment") : t("map.denied")}
                     </span>
                   </div>
 
@@ -665,9 +686,9 @@ export default function MissionMapPage() {
               <div className="pointer-events-none absolute inset-x-3 top-1/2 z-50 mx-auto w-[min(360px,90%)] -translate-y-1/2">
                 <div className="mp-pop mp-shake rounded-xl border-2 border-rose-400 bg-[#190710]/95 p-5 text-center backdrop-blur-xl" style={{ ...MONO, boxShadow: "0 0 40px rgba(251,75,133,.35)" }} role="alert">
                   <p className="text-3xl" aria-hidden="true">&#128274;</p>
-                  <p className="mt-2 text-xl font-black tracking-widest text-rose-300">ACCESS DENIED</p>
-                  <p className="mt-2 text-[10px] font-bold tracking-widest text-amber-300">REALM LOCKED</p>
-                  <p className="mt-3 text-xs leading-relaxed text-slate-300">{denied.title} is sealed. Complete the previous mission to unlock it.</p>
+                  <p className="mt-2 text-xl font-black tracking-widest text-rose-300">{t("map.accessDenied")}</p>
+                  <p className="mt-2 text-[10px] font-bold tracking-widest text-amber-300">{t("map.realmLocked")}</p>
+                  <p className="mt-3 text-xs leading-relaxed text-slate-300">{t("map.deniedMessage").replace("{title}", denied.title)}</p>
                 </div>
               </div>
             )}

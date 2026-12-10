@@ -18,7 +18,6 @@
 
 import type { LevelSpec } from "../types";
 import { ai, decide, finish, story } from "../make";
-import { shuffle } from "../make";
 
 const whyPrivate = "Share only what the task needs. An AI chat runs on a company's computers, and what you type may be saved or reviewed. Deleting a chat may not undo that.";
 const whyOthers = "Other people's private messages are not yours to share. Describe the situation without names and details, or ask them first.";
@@ -45,12 +44,12 @@ export const oracleLevels: LevelSpec[] = [
     beats: [
       story("m4-fact-1", "MONDAY, 8 P.M. You're Maya, 16. Your school gives every student a free AI chat: a chatbot you type to, and it types back, a bit like ChatGPT. It explains homework, plans study weeks and writes drafts. One thing to remember all week: the AI chat runs on a company's computers, not on your phone. Whatever you type travels there.", "calm"),
       story("m4-fact-2", "Your chemistry exam is in one week. You open the AI chat to ask for a study plan. Your friend Lina texts: 'Tell it EVERYTHING about you so it helps better!' So you start typing your name, school, student ID, home address, phone number, your last grades and what's going on at home.", "alert"),
-      decide("m4-fact-3", "What should you keep in the message for a study plan?", "Keep what helps with the task. Leave out everything that identifies you.", shuffle([
+      decide("m4-fact-3", "What should you keep in the message for a study plan?", "Keep what helps with the task. Leave out everything that identifies you.", [
         { text: "Send everything, because the more the AI knows about me, the better the plan will be.", fallback: whyPrivate },
         { text: "Include my student ID and address so it can personalise the plan.", fallback: "Those details don't help with a study plan. They only add risk." },
         { text: "Keep the subject (chemistry), what I struggle with, and the time I have. Leave out name, school, ID, address, phone, grades and family.", correct: true, fallback: whyPrivate },
         { text: "Remove everything, including the subject.", fallback: "Sharing less doesn't mean sharing nothing. The AI still needs the task." },
-      ])),
+      ]),
       ai("m4-fact-4", "Before you hit send: sort six messages into SAFE or RISKY, then see where a message actually goes once it leaves your phone.", "blackout"),
       decide("m4-fact-5", "Lina has another idea. Your friend Dana sent you a private message about her family. Lina says: 'Paste it in, the AI will tell you what to reply!' What do you do?", "Other people's secrets are not yours to share.", [
         { text: "Don't paste it. Describe it with no names, or ask Dana first.", correct: true, fallback: whyOthers },

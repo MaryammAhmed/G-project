@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
 
 const ACCENTS = {
   cyan: "#4cc9ff",
@@ -11,14 +12,25 @@ export default function CyberShell({
   children,
   variant = "center",
   accent = "cyan",
+  languageSwitcherPosition = "top-right",
 }: {
   children: ReactNode;
   variant?: "center" | "app"; // center = Login / Register, app = Home / Dashboard
   accent?: keyof typeof ACCENTS;
+  languageSwitcherPosition?: "top-right" | "bottom-right";
 }) {
   return (
     <div className="cg-page" style={{ "--c": ACCENTS[accent] } as CSSProperties}>
       <div className="cg-grid" aria-hidden="true" />
+      <div
+        className={languageSwitcherPosition === "bottom-right" ? "fixed z-50" : "fixed end-4 top-4 z-50"}
+        style={languageSwitcherPosition === "bottom-right" ? {
+          right: "max(1rem, env(safe-area-inset-right))",
+          bottom: "max(1rem, env(safe-area-inset-bottom))",
+        } : undefined}
+      >
+        <LanguageSwitcher />
+      </div>
       <main
         className={
           variant === "center"

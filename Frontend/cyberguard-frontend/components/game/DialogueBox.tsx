@@ -13,8 +13,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { useI18n } from "@/lib/i18n";
 
-const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
+const MONO = { fontFamily: "var(--font-mono), Tahoma, Arial, ui-monospace, monospace" };
 
 /* ---------- PROPS ---------- */
 // Props. Two naming styles are accepted (text/speaker/onDone and dialogueText/speakerName/onTypingDone) so older call sites keep working.
@@ -83,6 +84,7 @@ export default function DialogueBox({
   customAvatar,
   hint,
 }: DialogueBoxProps) {
+  const { t } = useI18n();
   // Pick whichever naming style the parent used
   // Use whichever naming style the parent used.
   const fullText = text ?? dialogueText ?? "";
@@ -158,7 +160,7 @@ export default function DialogueBox({
                 className="text-xs text-[#b8b5c9] underline-offset-4 hover:underline"
                 style={MONO}
               >
-                {showHint ? "hide hint" : "need a hint?"}
+                {showHint ? t("game.hideHint") : t("game.needHint")}
               </button>
               {showHint && <p className="rise-in mt-2 text-sm text-[#f6c453]">{hint}</p>}
             </div>

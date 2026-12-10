@@ -98,7 +98,7 @@ from sqlalchemy.future import select     # builds SELECT queries
 
 from database import get_db    # our own function that gives each request a DB session
 
-from typing import Optional                                  # used by get_current_user
+from typing import Literal, Optional                         # used by request models and get_current_user
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 # Depends      = dependency injection (run a helper before the route, pass its result in)
@@ -995,13 +995,20 @@ def trim_guidance(text: str, limit: int = FEEDBACK_GUIDANCE_CHARS) -> str:
 
 
 def build_feedback_prompt(module: int, scenario: str, choice: str, correct: bool,
-                          teaching_point: str, safe_choice: str = "") -> str:
+                          teaching_point: str, safe_choice: str = "",
+                          language: Literal["en", "ar"] = "en") -> str:
     incident = scenario
     if teaching_point:
         incident = f"{scenario}\nTeaching point (the only extra fact you may use): {teaching_point}"
     ctx = module_context(module)
     # QUALITY UPGRADE: trim_guidance existed but was never called, so long knowledge files went in whole.
     ctx["core_guidance"] = trim_guidance(ctx["core_guidance"])
+    language_instruction = (
+        "\n\nLANGUAGE: Respond in clear, accessible Arabic suitable for 8th-grade learners. "
+        "Explain cybersecurity concepts naturally. Keep the three-bullet format and quote exact "
+        "words from the situation as written."
+        if language == "ar" else ""
+    )
     return SCENARIO_FEEDBACK_PROMPT_TEMPLATE.format(
         **ctx,
         incident=incident,
@@ -1009,7 +1016,7 @@ def build_feedback_prompt(module: int, scenario: str, choice: str, correct: bool
         safe_choice=safe_choice or "(not provided)",
         verdict_label="the correct/safe choice" if correct else "an unsafe choice",
         bullet_guide=BULLET_GUIDE_CORRECT if correct else BULLET_GUIDE_WRONG,
-    )
+    ) + language_instruction
 
 
 
@@ -1017,6 +1024,7 @@ def build_feedback_prompt(module: int, scenario: str, choice: str, correct: bool
 class ChatPayload(BaseModel):
     message: str = Field(max_length=1500)
     module: Optional[int | str] = None          # "lockedout", "phished"... or None for "All Realms"
+    language: Literal["en", "ar"] = "en"
     history: list[dict] = []   # list of {"role": "user"/"assistant", "content": "..."}
     # CIPHER UPGRADE: ids of quiz questions already asked in this chat (so none repeats).
     quiz_seen: list[str] = []
@@ -1092,8 +1100,11 @@ async def chat(payload: ChatPayload, user: User = Depends(get_current_user)):
 
     # 1. Clearly off-topic (space, celebrities, recipes...)? Answer with a short in-character
     #    redirect. No AI call, no essay, no SOURCE label.
-    if is_off_topic(payload.message):
-        return {"reply": off_topic_reply(payload.message, payload.module), "source": None}
+    if is_off_topic(payload.message, payload.language):
+        return {
+            "reply": off_topic_reply(payload.message, payload.module, payload.language),
+            "source": None,
+        }
 
     # 2. The answer style is chosen HERE, in code (explain / short / example / simple / chat / quiz).
     mode = detect_mode(payload.message)
@@ -1103,16 +1114,21 @@ async def chat(payload: ChatPayload, user: User = Depends(get_current_user)):
     if mode == "quiz":
         last_user = next((h["content"] for h in reversed(history) if h["role"] == "user"), "")
         seen = {str(s)[:80] for s in (payload.quiz_seen or [])[:50]}
-        quiz = pick_quiz(payload.module, last_user, seen)
+        quiz = pick_quiz(payload.module, last_user, seen, language=payload.language)
         if quiz is None:
+            if payload.language == "ar":
+                return {"reply": "أجبت عن جميع أسئلة الاختبار المتاحة هنا. ابدأ محادثة جديدة للمحاولة مجددًا، أو اطلب شرح أي موضوع.", "source": None}
             return {"reply": "You have answered every quiz question I have here. Start a new chat to go again, "
                              "or ask me to explain any topic.",
                     "source": None}
-        return {"reply": "Quick quiz! " + quiz["question"], "source": quiz["source"],
+        quiz_intro = "اختبار سريع! " if payload.language == "ar" else "Quick quiz! "
+        return {"reply": quiz_intro + quiz["question"], "source": quiz["source"],
                 "quiz": {"id": quiz["id"], "choices": quiz["choices"]}}
 
     # 4. Too many messages in a minute: friendly message instead of an error.
     if not chat_allowed(user.id):
+        if payload.language == "ar":
+            return {"reply": "تصلني رسائلك بسرعة. انتظر بضع ثوانٍ ثم حاول مجددًا.", "source": None, "fallback_reason": "busy"}
         return {"reply": "You are sending messages very fast. Give me a few seconds, then try again.",
                 "source": None, "fallback_reason": "busy"}
 
@@ -1121,6 +1137,7 @@ async def chat(payload: ChatPayload, user: User = Depends(get_current_user)):
         user_message=payload.message,
         active_module=payload.module,
         mode=mode,
+        language=payload.language,
     )
     messages = [{"role": "system", "content": system_prompt}]
     # Only the last 6 messages, to keep the request small and cheap. Accept only valid roles and
@@ -1151,7 +1168,14 @@ async def chat(payload: ChatPayload, user: User = Depends(get_current_user)):
                 reason = "cut_off"      # never show a half sentence
                 problems = ["the answer was cut off, so make it shorter"]
             else:
-                problems = check_reply(reply, mode, payload.message, history_texts, payload.module)
+                problems = check_reply(
+                    reply,
+                    mode,
+                    payload.message,
+                    history_texts,
+                    payload.module,
+                    language=payload.language,
+                )
                 if not problems:
                     return {"reply": reply, "source": source}
                 reason = "guardrail"
@@ -1169,6 +1193,12 @@ async def chat(payload: ChatPayload, user: User = Depends(get_current_user)):
     # 7. The AI failed or kept breaking the rules. If the question matches an approved topic, answer
     #    from the approved facts (no AI). Otherwise show the old "trouble connecting" message.
     fallback = authored_answer(payload.message, payload.module, mode)
+    if payload.language == "ar":
+        return {
+            "reply": "تعذّر إعداد إجابة موثوقة الآن. حاول مرة أخرى، أو راجع بطاقة الدرس المعتمدة.",
+            "source": source,
+            "fallback_reason": reason,
+        }
     if fallback:
         return {"reply": fallback, "source": source, "fallback_reason": reason}
     return {
@@ -1182,12 +1212,13 @@ async def chat(payload: ChatPayload, user: User = Depends(get_current_user)):
 class QuizAnswerPayload(BaseModel):
     id: str = Field(max_length=80)        # the quiz id the server sent, for example "lockedout:mfa_and_passkeys"
     answer: str = Field(max_length=300)   # the text of the choice the player tapped
+    language: Literal["en", "ar"] = "en"
 
 
 @app.post("/api/chat/quiz")
 async def chat_quiz(payload: QuizAnswerPayload, user: User = Depends(get_current_user)):
     """Marks one quiz answer. The answer key is only revealed here, after the player has answered."""
-    result = grade_quiz(payload.id, payload.answer)
+    result = grade_quiz(payload.id, payload.answer, payload.language)
     if result is None:
         raise HTTPException(status_code=404, detail="Unknown quiz question")
     return result
@@ -1207,6 +1238,7 @@ class ScenarioFeedbackPayload(BaseModel):
     correct: bool                                                # the GAME decides; the AI only explains
     teaching_point: str = Field(default="", max_length=800)      # send Choice.fallback from the frontend
     safe_choice: str = Field(default="", max_length=500)         # NEW, optional: text of the safe option
+    language: Literal["en", "ar"] = "en"
 
 # Phrases that show the AI refused or apologised instead of giving feedback.
 REFUSAL_MARKERS = ["i'm sorry", "i am sorry", "can't comply", "cannot comply", "i cannot assist", "i can't assist"]
@@ -1326,7 +1358,7 @@ _feedback_cache: dict[str, list[str]] = {}
 
 def feedback_cache_key(p) -> str:
     # QUALITY UPGRADE: safe_choice is part of the key, because it changes the prompt.
-    raw = json.dumps([p.module, p.incident, p.choice_text, p.correct, p.teaching_point, p.safe_choice],
+    raw = json.dumps([p.module, p.incident, p.choice_text, p.correct, p.teaching_point, p.safe_choice, p.language],
                      ensure_ascii=False)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
@@ -1410,7 +1442,8 @@ async def scenario_feedback(payload: ScenarioFeedbackPayload, user: User = Depen
     else:
         # Build the instruction text for this specific moment of the game.
         prompt = build_feedback_prompt(payload.module, payload.incident, payload.choice_text,
-                                       payload.correct, payload.teaching_point, payload.safe_choice)
+                                       payload.correct, payload.teaching_point, payload.safe_choice,
+                                       payload.language)
         # What the player saw: used to check that the feedback points at a real detail.
         scene = " ".join([payload.incident, payload.choice_text, payload.teaching_point])
         # Text the AI is allowed to take numbers from: our rulebook, the source name, and the scene.
@@ -1454,7 +1487,14 @@ async def scenario_feedback(payload: ScenarioFeedbackPayload, user: User = Depen
                     "source": source, "from_ai": True}
 
     # Still nothing usable: show the authored fact instead. Same lesson, no blank bubble.
-    bullets = fallback_bullets(payload.teaching_point, payload.correct)
+    if payload.language == "ar":
+        bullets = [
+            "تذكّر أن تتحقق من تفاصيل الموقف قبل اتخاذ قرارك.",
+            "قد يساعدك هذا الاختيار على حماية حسابك ومعلوماتك.",
+            "استخدم التطبيق أو الموقع الرسمي للتحقق بأمان.",
+        ]
+    else:
+        bullets = fallback_bullets(payload.teaching_point, payload.correct)
     return {"feedback": bullets_to_text(bullets), "bullets": bullets,
             "source": source, "from_ai": False, "fallback_reason": reason}
     # "from_ai" lets the frontend know whether the text was AI-written or the fallback.

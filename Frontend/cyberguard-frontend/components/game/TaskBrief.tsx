@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useI18n } from "@/lib/i18n";
 
 /* ---------- Types (the data file imports `Brief` from here) ---------- */
 
@@ -73,27 +74,28 @@ function Hl({ text, hot, on }: { text: string; hot?: string[]; on: boolean }) {
 
 // Stage: draws the scene inside a fake window bar; `reveal` decides whether the clue words are highlighted.
 function Stage({ scene, reveal, label }: { scene: Scene; reveal: boolean; label: string }) {
+  const { t } = useI18n();
   return (
     <div className="overflow-hidden rounded-xl border border-white/15 bg-[#0b0d1e]">
       <div className="flex items-center gap-1.5 border-b border-white/10 bg-[#111329] px-3 py-2">
         <span className="h-2 w-2 rounded-full bg-[#fb4b5b]" />
         <span className="h-2 w-2 rounded-full bg-[#f6c453]" />
         <span className="h-2 w-2 rounded-full bg-[#34D399]" />
-        <span className="ml-2 text-[9px] tracking-widest text-gray-400" style={MONO}>
+        <span className="ms-2 text-[9px] tracking-widest text-gray-400" style={MONO}>
           {label}
         </span>
       </div>
 
-      <div className="p-4 text-sm text-white">
+      <div dir="ltr" className="p-4 text-sm text-white">
         {scene.kind === "email" && (
           <div className="space-y-2">
             <div className="break-all rounded-md bg-black/40 px-3 py-2 font-mono text-xs text-gray-300">
               <p>
-                <span className="text-gray-500">From: </span>
+                <span className="text-gray-500">{t("training.from")} </span>
                 <Hl text={scene.from} hot={scene.hot} on={reveal} />
               </p>
               <p>
-                <span className="text-gray-500">Subject: </span>
+                <span className="text-gray-500">{t("training.subject")} </span>
                 {scene.subject}
               </p>
             </div>
@@ -177,10 +179,11 @@ function Stage({ scene, reveal, label }: { scene: Scene; reveal: boolean; label:
 /* ---------- The brief itself ---------- */
 
 // Labels of the three-step progress bar.
-const STEPS = ["WATCH", "YOUR TURN", "GO"];
+const STEPS = ["training.watch", "training.yourTurn", "training.go"] as const;
 
 // TaskBrief: practice round = WATCH (game plays one move) -> YOUR TURN (player decides a different example) -> GO (start the real task).
 export default function TaskBrief({ brief, onStart }: TaskBriefProps) {
+  const { t } = useI18n();
   const [phase, setPhase] = useState<Phase>("watch");
   const [picked, setPicked] = useState<number | null>(null);
   const [hint, setHint] = useState<string | null>(null);
@@ -208,13 +211,13 @@ export default function TaskBrief({ brief, onStart }: TaskBriefProps) {
   if (!hasDemo) {
     return (
       <section aria-label={`Practice round: ${brief.title}`} className="mx-auto max-w-xl space-y-4 rounded-2xl border border-[#f6c453]/40 bg-[#111329] p-5">
-        <p className="text-[10px] font-bold tracking-widest text-[#f6c453]" style={MONO}>▶ TRAINING SIM</p>
+        <p className="text-[10px] font-bold tracking-widest text-[#f6c453]" style={MONO}>▶ {t("training.simulation")}</p>
         <h3 className="text-xl font-bold text-white">{brief.title}</h3>
         <p className="text-sm text-[#b8b5c9]">{brief.doing}</p>
-        <p className="text-sm text-gray-200"><span className="font-bold text-white">Remember: </span>{brief.why}</p>
+        <p className="text-sm text-gray-200"><span className="font-bold text-white">{t("training.remember")}: </span>{brief.why}</p>
         <div className="flex justify-end">
           <button type="button" onClick={onStart} className="rounded-lg bg-[#34D399] px-5 py-3 text-sm font-bold text-[#06140d] hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
-            Start the real task →
+            {t("training.start")}
           </button>
         </div>
       </section>
@@ -228,20 +231,20 @@ export default function TaskBrief({ brief, onStart }: TaskBriefProps) {
 
   return (
     <section
-      aria-label={`Practice round: ${brief.title}`}
+      aria-label={`${t("training.practice")}: ${brief.title}`}
       className="mx-auto max-w-xl space-y-4 rounded-2xl border border-[#f6c453]/40 bg-[#111329] p-5"
     >
       <header>
-        <p className="text-[10px] font-bold tracking-widest text-[#f6c453]" style={MONO}>▶ TRAINING SIM</p>
+        <p className="text-[10px] font-bold tracking-widest text-[#f6c453]" style={MONO}>▶ {t("training.simulation")}</p>
         <h3 className="text-xl font-bold text-white">{brief.title}</h3>
         <p className="mt-1 text-sm text-[#b8b5c9]">
-          <span className="font-bold text-white">Mission: </span>
+          <span className="font-bold text-white">{t("training.mission")} </span>
           {brief.doing}
         </p>
       </header>
 
       {/* Step bar */}
-      <ol className="flex gap-2" aria-label="Practice steps">
+      <ol className="flex gap-2" aria-label={t("training.practice")}>
         {STEPS.map((s, i) => (
           <li
             key={s}
@@ -256,19 +259,19 @@ export default function TaskBrief({ brief, onStart }: TaskBriefProps) {
             style={MONO}
           >
             {i < step ? "✔ " : `${i + 1} `}
-            {s}
+            {t(s)}
           </li>
         ))}
       </ol>
 
-      <Stage scene={scene} reveal={reveal} label={phase === "watch" ? "WATCH THIS ONE" : "YOUR TURN"} />
+      <Stage scene={scene} reveal={reveal} label={phase === "watch" ? t("training.watchThis") : t("training.yourTurnLabel")} />
 
       {/* Coach line */}
       <div role="status" aria-live="polite" className="min-h-[3rem] text-sm">
         {phase === "watch" && (
           <p className="text-white">
             <span aria-hidden>🎮 </span>
-            <span className="font-bold">The game plays this move: </span>
+            <span className="font-bold">{t("training.watchMove")} </span>
             <span className="text-[#34D399]">“{actions![watch!.pick]}”</span>. {watch!.because}
           </p>
         )}
@@ -316,7 +319,7 @@ export default function TaskBrief({ brief, onStart }: TaskBriefProps) {
 
       {phase === "done" && (
         <div className="rounded-xl border-2 border-[#34D399] bg-[#0c2118] p-4">
-          <p className="text-[10px] font-bold tracking-widest text-[#34D399]" style={MONO}>REMEMBER</p>
+          <p className="text-[10px] font-bold tracking-widest text-[#34D399]" style={MONO}>{t("training.remember")}</p>
           <p className="mt-1 text-sm text-white">{brief.why}</p>
         </div>
       )}
@@ -327,7 +330,7 @@ export default function TaskBrief({ brief, onStart }: TaskBriefProps) {
           onClick={onStart}
           className="text-xs text-gray-400 underline hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
-          Skip demo
+          {t("training.skip")}
         </button>
 
         {phase === "watch" && (
@@ -336,11 +339,11 @@ export default function TaskBrief({ brief, onStart }: TaskBriefProps) {
             onClick={() => setPhase("try")}
             className="rounded-lg bg-[#f6c453] px-5 py-3 text-sm font-bold text-[#1a1304] hover:brightness-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            Got it. My turn →
+            {t("training.gotIt")}
           </button>
         )}
         {phase === "try" && (
-          <span className="text-xs text-gray-400">Make your move above</span>
+          <span className="text-xs text-gray-400">{t("training.makeMove")}</span>
         )}
         {phase === "done" && (
           <button
@@ -348,7 +351,7 @@ export default function TaskBrief({ brief, onStart }: TaskBriefProps) {
             onClick={onStart}
             className="rounded-lg bg-[#34D399] px-5 py-3 text-sm font-bold text-[#06140d] hover:brightness-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            Start the real task →
+            {t("training.start")}
           </button>
         )}
       </div>

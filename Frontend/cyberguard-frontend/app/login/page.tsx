@@ -33,9 +33,10 @@ import CyberShell from "@/components/layout/CyberShell";
 import { API_BASE_URL } from "@/lib/api";
 
 import PageCompanion from "@/components/layout/PageCompanion";
+import { useI18n } from "@/lib/i18n";
+import { MODULE_TRANSLATION_KEYS, type ModId } from "@/components/ui/moduleMarks";
 
 /* ---------- the four missions (colour + a one-line promise each) ---------- */
-type ModId = "vault" | "mirage" | "whisper" | "oracle";
 const MODULES: { id: ModId; name: string; color: string; topic: string; line: string }[] = [
   { id: "vault", name: "LOCKEDOUT", color: "#34D399", topic: "Passwords", line: "Lock every account." },
   { id: "mirage", name: "PHISHED", color: "#22D3EE", topic: "Phishing", line: "Cut the line before it bites." },
@@ -111,6 +112,7 @@ function ModIcon({ id, color }: { id: ModId; color: string }) {
 }
 
 export default function Login() {
+  const { t, locale } = useI18n();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
@@ -125,6 +127,9 @@ export default function Login() {
   const router = useRouter();
 
   const mod = MODULES[active];
+  const modKeys = MODULE_TRANSLATION_KEYS[mod.id];
+  const modName = locale === "ar" ? t(modKeys.name) : mod.name;
+  const modLine = locale === "ar" ? t(modKeys.promise) : mod.line;
   const typing = username.length > 0 || password.length > 0;
 
   /* LAYOUT: lock the page itself so the browser never shows a page-level scrollbar.
@@ -163,7 +168,7 @@ export default function Login() {
 
       if (!res.ok) {
         const errorData = await res.json();
-        throw new Error(errorData.detail || "Login failed");
+        throw new Error(errorData.detail || (locale === "ar" ? t("auth.loginFailed") : "Login failed"));
       }
 
       const data = await res.json();
@@ -175,10 +180,12 @@ export default function Login() {
 
       // Updated: Removed age_group since tiers were dropped
       login(data.token, data.email);
-      alert(`Welcome back, Agent ${username}.`);
-    } catch (err: any) {
+      alert(locale === "ar" ? `مرحبًا بعودتك أيها العميل ${username}.` : `Welcome back, Agent ${username}.`);
+    } catch (err: unknown) {
       console.error("Login failed:", err);
-      setError(err.message); // CHANGED: shown inside the card instead of alert()
+      setError(locale === "ar"
+        ? err instanceof TypeError ? t("auth.serverUnavailable") : t("auth.invalidCredentials")
+        : err instanceof Error ? err.message : "Login failed"); // CHANGED: shown inside the card instead of alert()
     } finally {
       setBusy(false);
     }
@@ -191,7 +198,11 @@ export default function Login() {
 
         <PageCompanion
           mood={error ? "breach" : busy ? "alert" : "calm"}
-          message={error ? "Access denied. Check your details." : busy ? "Verifying your clearance..." : mod.line}
+          message={error
+            ? locale === "ar" ? "تم رفض الدخول. تحقق من بياناتك." : "Access denied. Check your details."
+            : busy
+              ? locale === "ar" ? "جارٍ التحقق من بياناتك..." : "Verifying your clearance..."
+              : modLine}
         />
 
         {/* ---- Backdrop: glyph rain in the four mission colours ---- */}
@@ -213,10 +224,10 @@ export default function Login() {
           style={{ "--c": mod.color } as CSSProperties}
         >
           {/* ======== LEFT: the four doors (hidden on phones / small screens) ======== */}
-          <aside className="fit-pad fit-stack hidden flex-col justify-between overflow-hidden border-e border-white/10 bg-black/20 md:flex" aria-label="CyberGuard missions">
+          <aside className="fit-pad fit-stack hidden flex-col justify-between overflow-hidden border-e border-white/10 bg-black/20 md:flex" aria-label={t("auth.missions")}>
             <div>
               {/* logo: a vault dial made of four mission-coloured arcs. Its size follows the screen height. */}
-              <svg viewBox="0 0 100 100" className="aspect-square" style={{ height: "clamp(3.5rem, 12dvh, 6rem)" }} role="img" aria-label="CyberGuard vault dial">
+              <svg viewBox="0 0 100 100" className="aspect-square" style={{ height: "clamp(3.5rem, 12dvh, 6rem)" }} role="img" aria-label={t("auth.vaultDial")}>
                 <g className="lg-dial">
                   {MODULES.map((m, i) => (
                     <circle key={m.id} cx="50" cy="50" r="40" fill="none" stroke={m.color} strokeWidth="6" strokeLinecap="round" strokeDasharray="54 197.3" transform={`rotate(${i * 90 - 90} 50 50)`} opacity={i === active ? 1 : 0.5} />
@@ -226,8 +237,8 @@ export default function Login() {
                 <path d="M43 48l5 5 9-11" fill="none" stroke={mod.color} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
               <p className="cg-kicker fit-hide-short mt-4">{"// CYBERGUARD"}</p>
-              <h1 className="cg-title fit-title mt-1">Four doors.<br />One agent.</h1>
-              <p className="fit-hide-short mt-2 text-xs text-text-secondary font-hud">Sign in to resume your training.</p>
+              <h1 className="cg-title fit-title mt-1">{t("auth.fourDoors")}<br />{t("auth.oneAgent")}</h1>
+              <p className="fit-hide-short mt-2 text-xs text-text-secondary font-hud">{t("auth.resumeTraining")}</p>
             </div>
 
             {/* the four missions: the active one is lit. Button padding shrinks on short screens. */}
@@ -248,10 +259,10 @@ export default function Login() {
                   >
                     <ModIcon id={m.id} color={m.color} />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[11px] font-bold tracking-[0.2em]" style={{ ...MONO, color: i === active ? m.color : "#f5f3ff" }}>{m.name}</span>
-                      <span className="block text-[11px] text-text-secondary">{m.topic}</span>
+                      <span className="block text-[11px] font-bold tracking-[0.2em]" style={{ ...MONO, color: i === active ? m.color : "#f5f3ff" }}>{locale === "ar" ? t(MODULE_TRANSLATION_KEYS[m.id].name) : m.name}</span>
+                      <span className="block text-[11px] text-text-secondary">{locale === "ar" ? t(MODULE_TRANSLATION_KEYS[m.id].topic) : m.topic}</span>
                     </span>
-                    <span className="text-[10px]" style={{ ...MONO, color: i === active ? m.color : "#77748c" }}>{i === active ? "OPEN" : "LOCKED"}</span>
+                    <span className="text-[10px]" style={{ ...MONO, color: i === active ? m.color : "#77748c" }}>{i === active ? t("auth.missionOpen") : t("auth.missionLocked")}</span>
                   </button>
                 </li>
               ))}
@@ -265,21 +276,21 @@ export default function Login() {
               <span className="h-2.5 w-2.5 rounded-full bg-brick" />
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
               <span className="h-2.5 w-2.5 rounded-full bg-cyan" />
-              <span className="ms-auto text-[10px] tracking-[0.2em]" style={{ ...MONO, color: mod.color }}>{mod.name}</span>
+              <span className="ms-auto text-[10px] tracking-[0.2em]" style={{ ...MONO, color: mod.color }}>{modName}</span>
             </div>
 
             <div>
-              <p className="cg-kicker fit-hide-short mb-1">{"// SECURE ACCESS TERMINAL"}</p>
-              <h2 className="cg-title fit-title font-bold" style={{ color: mod.color }}>Welcome Back, Agent</h2>
+              <p className="cg-kicker fit-hide-short mb-1">{t("auth.secureTerminal")}</p>
+              <h2 className="cg-title fit-title font-bold" style={{ color: mod.color }}>{t("auth.welcomeBack")}</h2>
               {/* the active mission's promise, with a blinking cursor */}
               <p className="mt-1 min-h-[1.25rem] text-xs text-text-secondary font-hud">
-                {mod.line}<span className="lg-blink" style={{ color: mod.color }}>_</span>
+                {modLine}<span className="lg-blink" style={{ color: mod.color }}>_</span>
               </p>
             </div>
 
             <form onSubmit={handleLogin} className="fit-stack" aria-busy={busy}>
               <div>
-                <label htmlFor="lg-user" className="cg-label">Username</label>
+                <label htmlFor="lg-user" className="cg-label">{t("auth.username")}</label>
                 <input
                   id="lg-user"
                   type="text"
@@ -288,12 +299,12 @@ export default function Login() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="cg-input"
-                  placeholder="Your username"
+                  placeholder={t("auth.yourUsername")}
                 />
               </div>
 
               <div>
-                <label htmlFor="lg-pass" className="cg-label">Password</label>
+                <label htmlFor="lg-pass" className="cg-label">{t("auth.password")}</label>
                 <div className="relative">
                   <input
                     id="lg-pass"
@@ -309,14 +320,14 @@ export default function Login() {
                   <button
                     type="button"
                     onClick={() => setShowPw((s) => !s)}
-                    aria-label={showPw ? "Hide password" : "Show password"}
+                    aria-label={showPw ? t("auth.hidePassword") : t("auth.showPassword")}
                     className="absolute end-3 top-1/2 -translate-y-1/2 text-[10px] font-bold tracking-widest text-text-secondary hover:text-white"
                     style={MONO}
                   >
-                    {showPw ? "HIDE" : "SHOW"}
+                    {locale === "ar" ? t(showPw ? "auth.hidePassword" : "auth.showPassword") : showPw ? "HIDE" : "SHOW"}
                   </button>
                 </div>
-                {caps && <p className="mt-1 text-[11px] text-warning" style={MONO} role="status">&#9650; CAPS LOCK IS ON</p>}
+                {caps && <p className="mt-1 text-[11px] text-warning" style={MONO} role="status">&#9650; {locale === "ar" ? "مفتاح الأحرف الكبيرة يعمل" : "CAPS LOCK IS ON"}</p>}
               </div>
 
               {/* inline error (replaces the old alert) */}
@@ -327,20 +338,20 @@ export default function Login() {
               )}
 
               <button type="submit" disabled={busy} className="cg-btn w-full font-hud uppercase font-bold tracking-wider disabled:cursor-wait disabled:opacity-60">
-                {busy ? "VERIFYING..." : "Sign In →"}
+                {busy ? t("auth.signingIn") : `${t("auth.login")} →`}
               </button>
 
               <p className="text-center text-xs text-text-secondary font-hud">
                 <Link href="/forgot-password" className="font-semibold hover:underline" style={{ color: mod.color }}>
-                  Forgot your password?
+                  {t("auth.forgotPassword")}
                 </Link>
               </p>
             </form>
 
             <p className="text-center text-xs text-text-secondary font-hud">
-              New to the game?{" "}
+              {t("auth.newHere")}{" "}
               <Link href="/register" className="font-semibold hover:underline" style={{ color: mod.color }}>
-                Create an account
+                {t("auth.createAccount")}
               </Link>
             </p>
           </div>

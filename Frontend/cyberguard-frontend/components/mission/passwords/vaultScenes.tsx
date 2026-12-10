@@ -20,6 +20,7 @@
 
 import type { Beat, Mood } from "@/lib/mission/types";
 import type { AppState } from "../scenes";
+import { useI18n } from "@/lib/i18n";
 
 export type VaultScene = "alert" | "leak" | "forge" | "gate" | "vault";
 
@@ -31,7 +32,7 @@ export function vaultSceneFor(beat: Beat): VaultScene {
   return PREFIX[beat.id.split("-")[1]] ?? "vault";
 }
 
-const LABEL: Record<VaultScene, string> = { alert: "THE ALERT", leak: "THE LEAK", forge: "THE FORGE", gate: "THE GATE", vault: "THE VAULT" };
+const LABEL: Record<VaultScene, string> = { alert: "التنبيه", leak: "التسرّب", forge: "الصياغة", gate: "البوابة", vault: "الخزنة" };
 const TINT: Record<VaultScene, string> = { alert: "52,211,153", leak: "251,75,91", forge: "52,211,153", gate: "76,201,255", vault: "52,211,153" };
 
 /* Animation CSS (MissionPlayer injects it only for Module 1). */
@@ -67,7 +68,9 @@ export const VAULT_CSS = `
 const GLYPHS = ["123456", "qwerty", "letmein", "password1", "maya2008", "********", "2FA", "KEY", "HASH", "ADMIN"];
 
 export function VaultBackdrop({ scene }: { scene: VaultScene }) {
+  const { locale } = useI18n();
   const t = TINT[scene];
+  const arabicGlyphs: Record<string, string> = { KEY: "مفتاح", HASH: "تجزئة", ADMIN: "مسؤول" };
   return (
     <div
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
@@ -90,7 +93,7 @@ export function VaultBackdrop({ scene }: { scene: VaultScene }) {
         }}
       />
       {/* a huge slow vault dial in the corner */}
-      <svg className="vc-spin absolute -end-44 -top-44 h-[560px] w-[560px] opacity-20" viewBox="0 0 200 200">
+      <svg style={{ direction: "ltr" }} className="vc-spin absolute -end-44 -top-44 h-[560px] w-[560px] opacity-20" viewBox="0 0 200 200">
         <circle cx="100" cy="100" r="92" fill="none" stroke={`rgb(${t})`} strokeWidth="1" strokeDasharray="2 6" />
         <circle cx="100" cy="100" r="64" fill="none" stroke={`rgb(${t})`} strokeWidth="1" />
         {Array.from({ length: 8 }).map((_, i) => <line key={i} x1="100" y1="36" x2="100" y2="52" stroke={`rgb(${t})`} strokeWidth="2" transform={`rotate(${i * 45} 100 100)`} />)}
@@ -102,7 +105,7 @@ export function VaultBackdrop({ scene }: { scene: VaultScene }) {
           className="vc-drift absolute text-xs font-bold tracking-[0.3em]"
           style={{ ...MONO, left: `${(i * 10 + 4) % 94}%`, color: `rgba(${t},.55)`, animationDuration: `${16 + (i % 4) * 4}s`, animationDelay: `${i * 1.6}s` }}
         >
-          {g}
+          {locale === "ar" ? arabicGlyphs[g] ?? g : g}
         </span>
       ))}
     </div>
@@ -114,12 +117,12 @@ export function VaultBackdrop({ scene }: { scene: VaultScene }) {
    ====================================================================== */
 
 /* THE ALERT: a dotted world map; an unknown login pings across it toward your laptop. */
-function AlertScene({ mood }: { mood: Mood }) {
+function AlertScene({ mood, isArabic }: { mood: Mood; isArabic: boolean }) {
   const alert = mood === "alert", bad = mood === "breach", ok = mood === "safe";
   const c = bad ? "#fb4b5b" : ok ? "#34D399" : alert ? "#f6c453" : "#4cc9ff";
   const live = alert || bad;
   return (
-    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label="A world map where a login from an unknown device reaches toward your laptop">
+    <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={isArabic ? "خريطة عالمية توضّح محاولة تسجيل دخول من جهاز مجهول إلى حاسوبك المحمول" : "A world map where a login from an unknown device reaches toward your laptop"}>
       <defs>
         <linearGradient id="vcAlertBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0a1b17" /><stop offset="1" stopColor="#050a08" /></linearGradient>
         <pattern id="vcDots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#4cc9ff" opacity=".5" /></pattern>
@@ -139,7 +142,7 @@ function AlertScene({ mood }: { mood: Mood }) {
         <g transform="translate(262 62)" opacity={ok ? 0.4 : 1}>
           {live && <circle className="vc-ring" r="12" fill="none" stroke={c} strokeWidth="2" />}
           <circle r="7" fill="#0a0f0d" stroke={c} strokeWidth="3" />
-          <text y="-14" textAnchor="middle" fontSize="7" fontWeight="700" fill={c} style={MONO}>{ok ? "BLOCKED" : "UNKNOWN DEVICE"}</text>
+          <text y="-14" textAnchor="middle" fontSize="7" fontWeight="700" fill={c} style={MONO}>{ok ? isArabic ? "مُحظور" : "BLOCKED" : isArabic ? "جهاز مجهول" : "UNKNOWN DEVICE"}</text>
           {ok && <path d="M-6 -6 L6 6 M6 -6 L-6 6" stroke="#34D399" strokeWidth="3" strokeLinecap="round" />}
         </g>
       )}
@@ -160,8 +163,8 @@ function AlertScene({ mood }: { mood: Mood }) {
         <g className="vc-float">
           <rect x="14" y="12" width="132" height="34" rx="7" fill="#111a17" stroke={c} strokeWidth="1.5" />
           <circle cx="28" cy="29" r="6" fill={c} /><text x="28" y="32" textAnchor="middle" fontSize="9" fontWeight="700" fill="#0a0f0d">!</text>
-          <text x="40" y="26" fontSize="7.5" fontWeight="700" fill="#f5f3ff">{bad ? "Recovery email changed" : "New sign-in alert"}</text>
-          <text x="40" y="38" fontSize="6.5" fill="#b8b5c9">{bad ? "You didn't do this" : "Unknown device, another country"}</text>
+          <text x="40" y="26" fontSize="7.5" fontWeight="700" fill="#f5f3ff">{isArabic ? bad ? "تغيّر بريد الاسترداد" : "تنبيه تسجيل دخول جديد" : bad ? "Recovery email changed" : "New sign-in alert"}</text>
+          <text x="40" y="38" fontSize="6.5" fill="#b8b5c9">{isArabic ? bad ? "لم تفعل ذلك" : "جهاز مجهول، في بلد آخر" : bad ? "You didn't do this" : "Unknown device, another country"}</text>
         </g>
       )}
     </svg>
@@ -172,22 +175,24 @@ function AlertScene({ mood }: { mood: Mood }) {
 const TILES = ["MAIL", "SCHOOL", "SNAP", "GAME", "SHOP", "STREAM"];
 const KEYCOL = ["#4cc9ff", "#34D399", "#f6c453", "#ee2a7b", "#8b5cf6", "#fb923c"];
 
-function LeakScene({ mood }: { mood: Mood }) {
+function LeakScene({ mood, isArabic }: { mood: Mood; isArabic: boolean }) {
   const fall = mood === "alert" || mood === "breach";
   const ok = mood === "safe";
   const c = mood === "breach" ? "#fb4b5b" : ok ? "#34D399" : "#f6c453";
   return (
-    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label="Account tiles that topple like dominoes when one shared password leaks">
+    <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={isArabic ? "مربعات الحسابات تتساقط كقطع الدومينو عند تسرّب كلمة مرور مشتركة" : "Account tiles that topple like dominoes when one shared password leaks"}>
       <defs>
         <linearGradient id="vcLeakBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1f0d10" /><stop offset="1" stopColor="#050a08" /></linearGradient>
       </defs>
       <rect width="320" height="250" fill="url(#vcLeakBg)" />
       <text x="160" y="26" textAnchor="middle" fontSize="9" fontWeight="700" fill={c} style={MONO}>
-        {ok ? "ONE KEY PER DOOR" : mood === "breach" ? "ONE LEAK, EVERY DOOR" : fall ? "THE LEAK SPREADS..." : "ONE PASSWORD, SIX ACCOUNTS"}
+        {isArabic
+          ? ok ? "مفتاح لكل باب" : mood === "breach" ? "تسرّب واحد، كل الأبواب" : fall ? "ينتشر التسرّب..." : "كلمة مرور واحدة، ستة حسابات"
+          : ok ? "ONE KEY PER DOOR" : mood === "breach" ? "ONE LEAK, EVERY DOOR" : fall ? "THE LEAK SPREADS..." : "ONE PASSWORD, SIX ACCOUNTS"}
       </text>
       {/* the leak: a cracked cloud on the left */}
       {fall && <path className="vc-float" d="M20 62 a10 10 0 0 1 2 -19 a14 14 0 0 1 27 -4 a11 11 0 0 1 14 10 a9 9 0 0 1 -3 13 z" fill="#14100a" stroke="#fb4b5b" strokeWidth="2" />}
-      {fall && <text x="40" y="58" textAnchor="middle" fontSize="7" fontWeight="700" fill="#fb4b5b" style={MONO}>BREACH</text>}
+      {fall && <text x="40" y="58" textAnchor="middle" fontSize="7" fontWeight="700" fill="#fb4b5b" style={MONO}>{isArabic ? "اختراق" : "BREACH"}</text>}
       {/* tiles */}
       {TILES.map((t, i) => {
         const x = 18 + i * 50;
@@ -195,7 +200,7 @@ function LeakScene({ mood }: { mood: Mood }) {
           <g key={t} className={fall ? "vc-fall" : ""} style={{ transformOrigin: `${x + 36}px 196px`, animationDelay: `${i * 0.28}s` }}>
             <rect x={x} y="122" width="36" height="74" rx="4" fill="#0e1714" stroke={ok ? KEYCOL[i] : fall ? "#fb4b5b" : "#cfd3ee"} strokeWidth="2.5" />
             <rect x={x} y="122" width="36" height="12" rx="4" fill={ok ? KEYCOL[i] : "#243029"} />
-            <text x={x + 18} y="164" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#f5f3ff" style={MONO}>{t}</text>
+            <text x={x + 18} y="164" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#f5f3ff" style={MONO}>{isArabic ? ({ MAIL: "بريد", SCHOOL: "مدرسة", SNAP: "SNAP", GAME: "لعبة", SHOP: "متجر", STREAM: "بث" }[t]) : t}</text>
           </g>
         );
       })}
@@ -219,19 +224,21 @@ function LeakScene({ mood }: { mood: Mood }) {
 }
 
 /* THE FORGE: a chain of word-links leading to a padlock. More links = more length = a stronger lock. */
-function ForgeScene({ mood }: { mood: Mood }) {
+function ForgeScene({ mood, isArabic }: { mood: Mood; isArabic: boolean }) {
   const alert = mood === "alert", bad = mood === "breach", ok = mood === "safe";
   const words = ["lantern", "orbit", "pickle", "drizzle", "cactus"];
   const links = ok ? 5 : bad ? 3 : alert ? 1 : 2;
   const c = bad ? "#fb4b5b" : ok ? "#34D399" : alert ? "#f6c453" : "#4cc9ff";
   return (
-    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label="A chain of word links protecting a padlock: the longer the chain, the stronger the lock">
+    <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={isArabic ? "سلسلة من الكلمات تحمي قفلًا؛ كلما طالت السلسلة، زادت قوة القفل" : "A chain of word links protecting a padlock: the longer the chain, the stronger the lock"}>
       <defs>
         <linearGradient id="vcForgeBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0b1d17" /><stop offset="1" stopColor="#050a08" /></linearGradient>
       </defs>
       <rect width="320" height="250" fill="url(#vcForgeBg)" />
       <text x="160" y="30" textAnchor="middle" fontSize="9" fontWeight="700" fill={c} style={MONO}>
-        {ok ? "LONG AND UNRELATED = STRONG" : bad ? "CHAIN BROKEN" : alert ? "SHORT PASSWORD: CRACKING..." : "BUILD THE CHAIN"}
+        {isArabic
+          ? ok ? "طويلة وغير مترابطة = قوية" : bad ? "انقطعت السلسلة" : alert ? "كلمة قصيرة: جارٍ التخمين..." : "ابنِ السلسلة"
+          : ok ? "LONG AND UNRELATED = STRONG" : bad ? "CHAIN BROKEN" : alert ? "SHORT PASSWORD: CRACKING..." : "BUILD THE CHAIN"}
       </text>
       {/* sparks while forging */}
       {(ok || mood === "calm") && [0, 1, 2, 3].map((i) => <circle key={i} className="vc-glint" cx={40 + i * 60} cy={78 + (i % 2) * 14} r="2" fill="#f6c453" style={{ animationDelay: `${i * 0.35}s` }} />)}
@@ -251,7 +258,7 @@ function ForgeScene({ mood }: { mood: Mood }) {
         <g>
           <rect x="10" y="142" width="46" height="5" rx="2.5" fill="#243029" />
           <rect className="vc-blink" x="10" y="142" width="38" height="5" rx="2.5" fill="#fb4b5b" />
-          <text x="60" y="148" fontSize="6.5" fontWeight="700" fill="#fb4b5b" style={MONO}>4 chars: falls fast</text>
+          <text x="60" y="148" fontSize="6.5" fontWeight="700" fill="#fb4b5b" style={MONO}>{isArabic ? "4 أحرف: تُخترق سريعًا" : "4 chars: falls fast"}</text>
         </g>
       )}
       {/* the padlock */}
@@ -261,21 +268,21 @@ function ForgeScene({ mood }: { mood: Mood }) {
         <circle cx="20" cy="27" r="4" fill={c} className={bad ? "vc-blink" : ""} /><rect x="18.5" y="30" width="3" height="9" fill={c} />
       </g>
       {/* length meter */}
-      <text x="14" y="196" fontSize="7" fontWeight="700" fill="#b8b5c9" style={MONO}>LENGTH</text>
+      <text x="14" y="196" fontSize="7" fontWeight="700" fill="#b8b5c9" style={MONO}>{isArabic ? "الطول" : "LENGTH"}</text>
       <rect x="14" y="202" width="292" height="8" rx="4" fill="#243029" />
       <rect x="14" y="202" width={(292 * links) / 5} height="8" rx="4" fill={c} />
-      <text x="306" y="196" textAnchor="end" fontSize="7" fontWeight="700" fill={c} style={MONO}>{links * 5}+ chars</text>
+      <text x="306" y="196" textAnchor="end" fontSize="7" fontWeight="700" fill={c} style={MONO}>{links * 5}+ {isArabic ? "حرفًا" : "chars"}</text>
     </svg>
   );
 }
 
 /* THE GATE: two locks (password + second step). Alert = a storm of approve-prompts. */
-function GateScene({ mood }: { mood: Mood }) {
+function GateScene({ mood, isArabic }: { mood: Mood; isArabic: boolean }) {
   const alert = mood === "alert", bad = mood === "breach", ok = mood === "safe";
   const c = bad ? "#fb4b5b" : ok ? "#34D399" : alert ? "#f6c453" : "#4cc9ff";
   const locked = (on: boolean) => (on ? "#34D399" : bad ? "#fb4b5b" : "#77748c");
   return (
-    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label="A gate with two locks, a password and a second step, and a phone showing sign-in prompts">
+    <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={isArabic ? "بوابة بقفلين، كلمة مرور وخطوة ثانية، وهاتف يعرض طلبات تسجيل الدخول" : "A gate with two locks, a password and a second step, and a phone showing sign-in prompts"}>
       <defs>
         <linearGradient id="vcGateBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0a1a25" /><stop offset="1" stopColor="#050a08" /></linearGradient>
       </defs>
@@ -287,26 +294,26 @@ function GateScene({ mood }: { mood: Mood }) {
       <g transform="translate(88 92)">
         <rect width="64" height="56" rx="8" fill="#0e1714" stroke={locked(!bad)} strokeWidth="2.5" />
         <path d="M18 18 v-6 a14 14 0 0 1 28 0 v6" fill="none" stroke={locked(!bad)} strokeWidth="3" />
-        <text x="32" y="44" textAnchor="middle" fontSize="7" fontWeight="700" fill="#f5f3ff" style={MONO}>PASSWORD</text>
+        <text x="32" y="44" textAnchor="middle" fontSize="7" fontWeight="700" fill="#f5f3ff" style={MONO}>{isArabic ? "كلمة المرور" : "PASSWORD"}</text>
       </g>
       {/* lock 2: second step */}
       <g transform="translate(168 92)">
         <rect width="64" height="56" rx="8" fill="#0e1714" stroke={ok ? "#34D399" : bad ? "#fb4b5b" : alert ? "#f6c453" : "#77748c"} strokeWidth="2.5" />
         <path d="M18 18 v-6 a14 14 0 0 1 28 0 v6" fill="none" stroke={ok ? "#34D399" : bad ? "#fb4b5b" : "#77748c"} strokeWidth="3" />
-        <text x="32" y="44" textAnchor="middle" fontSize="7" fontWeight="700" fill="#f5f3ff" style={MONO}>2ND STEP</text>
+        <text x="32" y="44" textAnchor="middle" fontSize="7" fontWeight="700" fill="#f5f3ff" style={MONO}>{isArabic ? "الخطوة 2" : "2ND STEP"}</text>
       </g>
       {/* the prompt storm */}
       {alert && [0, 1, 2, 3].map((i) => (
         <g key={i} className="vc-blink" style={{ animationDelay: `${i * 0.18}s` }} transform={`translate(${178 + (i % 2) * 8} ${44 + i * 14})`}>
           <rect width="104" height="16" rx="4" fill="#12202a" stroke="#f6c453" strokeWidth="1.2" />
-          <text x="52" y="11" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#f6c453" style={MONO}>APPROVE SIGN-IN?</text>
+          <text x="52" y="11" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#f6c453" style={MONO}>{isArabic ? "توافق على الدخول؟" : "APPROVE SIGN-IN?"}</text>
         </g>
       ))}
       {/* the phone with a code */}
       <g transform="translate(124 160)">
         <rect width="72" height="86" rx="10" fill="#0a0f0d" stroke={c} strokeWidth="3" />
         <rect x="6" y="10" width="60" height="66" rx="5" fill="#111a17" />
-        <text x="36" y="30" textAnchor="middle" fontSize="6" fill="#b8b5c9" style={MONO}>{bad ? "APPROVED?!" : "YOUR CODE"}</text>
+        <text x="36" y="30" textAnchor="middle" fontSize="6" fill="#b8b5c9" style={MONO}>{isArabic ? bad ? "تمت الموافقة؟!" : "رمزك" : bad ? "APPROVED?!" : "YOUR CODE"}</text>
         <text x="36" y="52" textAnchor="middle" fontSize="13" fontWeight="700" fill={bad ? "#fb4b5b" : "#34D399"} style={MONO}>{bad ? "X X X" : "482 913"}</text>
         <rect x="14" y="62" width="44" height="4" rx="2" fill="#243029" /><rect className="vc-pulse" x="14" y="62" width={ok ? 44 : 22} height="4" rx="2" fill={c} />
       </g>
@@ -315,11 +322,11 @@ function GateScene({ mood }: { mood: Mood }) {
 }
 
 /* THE VAULT: a big circular door. Alert = attempts counting up. Breach = the door is forced ajar. */
-function VaultScene({ mood }: { mood: Mood }) {
+function VaultScene({ mood, isArabic }: { mood: Mood; isArabic: boolean }) {
   const alert = mood === "alert", bad = mood === "breach", ok = mood === "safe";
   const c = bad ? "#fb4b5b" : ok ? "#34D399" : alert ? "#f6c453" : "#4cc9ff";
   return (
-    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label="A steel vault door that holds against attacks or is forced open">
+    <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={isArabic ? "باب خزنة فولاذي يصمد أمام الهجمات أو يُفتح بالقوة" : "A steel vault door that holds against attacks or is forced open"}>
       <defs>
         <radialGradient id="vcVaultBg" cx="0.5" cy="0.45" r="0.8"><stop offset="0" stopColor="#10241d" /><stop offset="1" stopColor="#050a08" /></radialGradient>
       </defs>
@@ -342,10 +349,12 @@ function VaultScene({ mood }: { mood: Mood }) {
       </g>
       {/* attempts counter + status LEDs */}
       <g style={MONO} textAnchor="middle" fontSize="8" fontWeight="700">
-        {alert && (<><text className="vc-flipA" x="160" y="226" fill="#f6c453">ATTEMPT 3,412...</text><text className="vc-flipB" x="160" y="226" fill="#fb4b5b">ATTEMPT 3,413...</text></>)}
-        {bad && <text x="160" y="226" fill="#fb4b5b">DOOR FORCED</text>}
-        {ok && <text x="160" y="226" fill="#34D399">SEALED: ALL DEFENCES HOLD</text>}
-        {mood === "calm" && <text x="160" y="226" fill="#b8b5c9">IDLE</text>}
+        {alert && (isArabic
+          ? <><text className="vc-flipA" x="160" y="226" fill="#f6c453">محاولة 3,412...</text><text className="vc-flipB" x="160" y="226" fill="#fb4b5b">محاولة 3,413...</text></>
+          : <><text className="vc-flipA" x="160" y="226" fill="#f6c453">ATTEMPT 3,412...</text><text className="vc-flipB" x="160" y="226" fill="#fb4b5b">ATTEMPT 3,413...</text></>)}
+        {bad && <text x="160" y="226" fill="#fb4b5b">{isArabic ? "فُتح الباب بالقوة" : "DOOR FORCED"}</text>}
+        {ok && <text x="160" y="226" fill="#34D399">{isArabic ? "مُحكم الإغلاق: كل وسائل الدفاع صامدة" : "SEALED: ALL DEFENCES HOLD"}</text>}
+        {mood === "calm" && <text x="160" y="226" fill="#b8b5c9">{isArabic ? "خامل" : "IDLE"}</text>}
       </g>
       {[0, 1, 2].map((i) => <circle key={i} cx={140 + i * 20} cy="240" r="3" fill={bad ? "#fb4b5b" : ok ? "#34D399" : "#77748c"} className={alert ? "vc-blink" : ""} style={{ animationDelay: `${i * 0.25}s` }} />)}
     </svg>
@@ -356,20 +365,26 @@ function VaultScene({ mood }: { mood: Mood }) {
    STAGE: the framed picture in the left column, plus status chips
    ====================================================================== */
 export function VaultStage({ scene, mood, app }: { scene: VaultScene; mood: Mood; app: AppState }) {
+  const { locale } = useI18n();
+  const isArabic = locale === "ar";
   return (
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#050a08] shadow-2xl" style={{ boxShadow: "0 0 30px color-mix(in srgb, var(--c) 25%, transparent)" }}>
       <div key={scene} className="rise-in">
-        {scene === "alert" && <AlertScene mood={mood} />}
-        {scene === "leak" && <LeakScene mood={mood} />}
-        {scene === "forge" && <ForgeScene mood={mood} />}
-        {scene === "gate" && <GateScene mood={mood} />}
-        {scene === "vault" && <VaultScene mood={mood} />}
+        {scene === "alert" && <AlertScene mood={mood} isArabic={isArabic} />}
+        {scene === "leak" && <LeakScene mood={mood} isArabic={isArabic} />}
+        {scene === "forge" && <ForgeScene mood={mood} isArabic={isArabic} />}
+        {scene === "gate" && <GateScene mood={mood} isArabic={isArabic} />}
+        {scene === "vault" && <VaultScene mood={mood} isArabic={isArabic} />}
       </div>
-      <p className="border-t border-white/10 bg-[#070711]/80 py-2 text-center text-xs tracking-[0.4em] text-[#b8b5c9]" style={MONO}>{LABEL[scene]}</p>
+      <p className="border-t border-white/10 bg-[#070711]/80 py-2 text-center text-xs tracking-[0.4em] text-[#b8b5c9]" style={MONO}>{isArabic ? LABEL[scene] : ({ alert: "THE ALERT", leak: "THE LEAK", forge: "THE FORGE", gate: "THE GATE", vault: "THE VAULT" }[scene])}</p>
       {/* status chips: fill in when the passphrase and 2FA tasks are completed */}
       <div className="flex justify-center gap-2 border-t border-white/10 bg-[#070711]/60 px-3 py-2 text-[9px] font-bold tracking-[0.15em]" style={MONO}>
-        <span className="rounded-full border px-2 py-0.5" style={{ borderColor: app.pass ? "#34D399" : "#77748c", color: app.pass ? "#34D399" : "#77748c" }}>PASSPHRASE: {app.pass ? "STRONG" : "WEAK"}</span>
-        <span className="rounded-full border px-2 py-0.5" style={{ borderColor: app.otp ? "#34D399" : "#77748c", color: app.otp ? "#34D399" : "#77748c" }}>2FA: {app.otp ? "ON" : "OFF"}</span>
+        <span className="rounded-full border px-2 py-0.5" style={{ borderColor: app.pass ? "#34D399" : "#77748c", color: app.pass ? "#34D399" : "#77748c" }}>
+          {isArabic ? "عبارة المرور: " : "PASSPHRASE: "}{app.pass ? isArabic ? "قوية" : "STRONG" : isArabic ? "ضعيفة" : "WEAK"}
+        </span>
+        <span className="rounded-full border px-2 py-0.5" style={{ borderColor: app.otp ? "#34D399" : "#77748c", color: app.otp ? "#34D399" : "#77748c" }}>
+          2FA: {app.otp ? isArabic ? "مفعّل" : "ON" : isArabic ? "متوقف" : "OFF"}
+        </span>
       </div>
     </div>
   );

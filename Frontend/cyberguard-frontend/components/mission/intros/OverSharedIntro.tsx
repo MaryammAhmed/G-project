@@ -19,6 +19,7 @@
 import { useEffect, useState } from "react";
 import { ensureAudio, sfx } from "@/lib/mission/audio";
 import type { SfxKind } from "@/lib/mission/audio";
+import { useI18n } from "@/lib/i18n";
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
 const GOLD = "#FBBF24";
@@ -45,6 +46,30 @@ const WEEK = [
   { d: "WED", i: "\u{1F50E}", t: "check first" },
   { d: "THU", i: "\u{1F6E1}\uFE0F", t: "trick the AI" },
   { d: "FRI", i: "\u{1F510}", t: "limit access" },
+];
+
+const KICKERS_AR: Partial<Record<Visual, string>> = {
+  brain: "ما دردشة الذكاء الاصطناعي؟",
+  types: "نوعان من الذكاء الاصطناعي",
+  trip: "إلى أين تذهب الرسالة؟",
+  prompt: "حيلة المخترق",
+  sure: "نبرة واثقة",
+  week: "أسبوعكِ بدور مايا",
+};
+const LINES_AR: Partial<Record<Visual, string>> = {
+  brain: "يتوقع الكلمات، لكنه لا يفكر.",
+  types: "بعض الدردشات تتحدث، وبعضها يتصرف أيضًا.",
+  trip: "تنتقل رسالتكِ إلى شركة.",
+  prompt: "قد يعطي النص المخفي أوامر.",
+  sure: "الثقة لا تعني الصواب.",
+  week: "خمسة أيام، وخمس عادات.",
+};
+const WEEK_AR = [
+  { d: "الاثنين", t: "شاركي أقل" },
+  { d: "الثلاثاء", t: "اجمعي القرائن" },
+  { d: "الأربعاء", t: "تحقّقي أولًا" },
+  { d: "الخميس", t: "اخدعي الذكاء الاصطناعي" },
+  { d: "الجمعة", t: "حدّدي الصلاحيات" },
 ];
 
 const CSS = `
@@ -82,60 +107,60 @@ function Words({ text }: { text: string }) {
   );
 }
 
-function Picture({ v }: { v: Visual }) {
+function Picture({ v, arabic }: { v: Visual; arabic: boolean }) {
   if (v === "brain")
     return (
-      <svg viewBox="0 0 200 200" className="h-48 w-48 sm:h-56 sm:w-56" aria-hidden="true">
+      <svg style={{ direction: "ltr" }} viewBox="0 0 200 200" className="h-48 w-48 sm:h-56 sm:w-56" aria-hidden="true">
         <circle cx="100" cy="100" r="50" fill="#14100a" stroke={GOLD} strokeWidth="3" className="oi-pulse" />
         <circle cx="100" cy="100" r="30" fill="none" stroke={GOLD} strokeWidth="1.5" strokeDasharray="4 4" />
         {[0, 45, 90, 135].map((deg) => (
           <line key={deg} x1="100" y1="100" x2={100 + 40 * Math.cos((deg * Math.PI) / 180)} y2={100 + 40 * Math.sin((deg * Math.PI) / 180)} stroke={GOLD} strokeWidth="2" opacity="0.5" />
         ))}
         <text x="100" y="105" textAnchor="middle" fontSize="24" fill={GOLD}>1s + 0s</text>
-        <text x="100" y="160" textAnchor="middle" fontSize="9" fill="#b8b5c9" style={MONO}>just math &amp; patterns</text>
+        <text x="100" y="160" textAnchor="middle" fontSize="9" fill="#b8b5c9" style={MONO}>{arabic ? "مجرد رياضيات وأنماط" : "just math &amp; patterns"}</text>
       </svg>
     );
   if (v === "types")
     return (
-      <svg viewBox="0 0 250 200" className="h-48 w-64 sm:h-56 sm:w-72" aria-hidden="true">
+      <svg style={{ direction: "ltr" }} viewBox="0 0 250 200" className="h-48 w-64 sm:h-56 sm:w-72" aria-hidden="true">
         <g transform="translate(15, 40)">
           <rect x="0" y="0" width="60" height="50" rx="8" fill="#1a1204" stroke="#60a5fa" strokeWidth="2" />
           <text x="30" y="30" textAnchor="middle" fontSize="20">{"\u{1F4CA}"}</text>
-          <text x="30" y="70" textAnchor="middle" fontSize="8" fill="#60a5fa" style={MONO}>Machine</text>
-          <text x="30" y="80" textAnchor="middle" fontSize="8" fill="#60a5fa" style={MONO}>Learning</text>
+          <text x="30" y="70" textAnchor="middle" fontSize="8" fill="#60a5fa" style={MONO}>{arabic ? "تعلّم" : "Machine"}</text>
+          <text x="30" y="80" textAnchor="middle" fontSize="8" fill="#60a5fa" style={MONO}>{arabic ? "الآلة" : "Learning"}</text>
         </g>
         <g transform="translate(95, 40)">
           <rect x="0" y="0" width="60" height="50" rx="8" fill="#1a1204" stroke={GOLD} strokeWidth="3" className="oi-pulse" />
           <text x="30" y="30" textAnchor="middle" fontSize="20">{"\u{1F4AC}"}</text>
-          <text x="30" y="70" textAnchor="middle" fontSize="8" fill={GOLD} style={MONO}>AI chat</text>
-          <text x="30" y="80" textAnchor="middle" fontSize="8" fill={GOLD} style={MONO}>(talks)</text>
+          <text x="30" y="70" textAnchor="middle" fontSize="8" fill={GOLD} style={MONO}>{arabic ? "دردشة ذكاء" : "AI chat"}</text>
+          <text x="30" y="80" textAnchor="middle" fontSize="8" fill={GOLD} style={MONO}>{arabic ? "اصطناعي" : "(talks)"}</text>
         </g>
         <g transform="translate(175, 40)">
           <rect x="0" y="0" width="60" height="50" rx="8" fill="#1a1204" stroke="#a78bfa" strokeWidth="2" />
           <text x="30" y="30" textAnchor="middle" fontSize="20">{"\u{1F916}"}</text>
-          <text x="30" y="70" textAnchor="middle" fontSize="8" fill="#a78bfa" style={MONO}>AI that</text>
-          <text x="30" y="80" textAnchor="middle" fontSize="8" fill="#a78bfa" style={MONO}>takes actions</text>
+          <text x="30" y="70" textAnchor="middle" fontSize="8" fill="#a78bfa" style={MONO}>{arabic ? "ذكاء اصطناعي" : "AI that"}</text>
+          <text x="30" y="80" textAnchor="middle" fontSize="8" fill="#a78bfa" style={MONO}>{arabic ? "ينفّذ إجراءات" : "takes actions"}</text>
         </g>
-        <text x="125" y="150" textAnchor="middle" fontSize="10" fill="#fb4b5b" style={MONO}>We study these two {"\u2191"}</text>
+        <text x="125" y="150" textAnchor="middle" fontSize="10" fill="#fb4b5b" style={MONO}>{arabic ? "سنتعلّم عن هذين النوعين" : "We study these two"} {"\u2191"}</text>
       </svg>
     );
   if (v === "trip")
     return (
-      <svg viewBox="0 0 300 200" className="h-48 w-72 sm:h-56 sm:w-80" aria-hidden="true">
+      <svg style={{ direction: "ltr" }} viewBox="0 0 300 200" className="h-48 w-72 sm:h-56 sm:w-80" aria-hidden="true">
         <g transform="translate(14,70)">
           <rect width="64" height="64" rx="10" fill="#14100a" stroke={GOLD} strokeWidth="3" />
           <text x="32" y="38" textAnchor="middle" fontSize="24">{"\u{1F4F1}"}</text>
-          <text x="32" y="82" textAnchor="middle" fontSize="8" fill="#b8b5c9" style={MONO}>your phone</text>
+          <text x="32" y="82" textAnchor="middle" fontSize="8" fill="#b8b5c9" style={MONO}>{arabic ? "هاتفكِ" : "your phone"}</text>
         </g>
         <line className="oi-dash" x1="82" y1="102" x2="116" y2="102" stroke={GOLD} strokeWidth="2" strokeDasharray="5 5" />
         <g transform="translate(118,60)">
           <rect width="72" height="84" rx="10" fill="#14100a" stroke="#fb923c" strokeWidth="3" />
           <text x="36" y="40" textAnchor="middle" fontSize="26">{"\u{1F5A5}\uFE0F"}</text>
-          <text x="36" y="62" textAnchor="middle" fontSize="8" fill="#fb923c" style={MONO}>company</text>
-          <text x="36" y="73" textAnchor="middle" fontSize="8" fill="#fb923c" style={MONO}>servers</text>
+          <text x="36" y="62" textAnchor="middle" fontSize="8" fill="#fb923c" style={MONO}>{arabic ? "خوادم" : "company"}</text>
+          <text x="36" y="73" textAnchor="middle" fontSize="8" fill="#fb923c" style={MONO}>{arabic ? "الشركة" : "servers"}</text>
         </g>
         <line className="oi-dash" x1="194" y1="102" x2="222" y2="102" stroke="#fb4b5b" strokeWidth="2" strokeDasharray="5 5" />
-        {["saved", "read", "trained"].map((t, i) => (
+        {(arabic ? ["محفوظة", "مقروءة", "مستخدمة للتدريب"] : ["saved", "read", "trained"]).map((t, i) => (
           <g key={t} transform={`translate(224, ${48 + i * 38})`}>
             <rect width="66" height="28" rx="6" fill="#14100a" stroke="#fb4b5b" strokeWidth="1.5" />
             <text x="33" y="18" textAnchor="middle" fontSize="9" fill="#fb4b5b" style={MONO}>{t}?</text>
@@ -145,7 +170,7 @@ function Picture({ v }: { v: Visual }) {
     );
   if (v === "prompt")
     return (
-      <svg viewBox="0 0 240 200" className="h-48 w-64 sm:h-56 sm:w-72" aria-hidden="true">
+      <svg style={{ direction: "ltr" }} viewBox="0 0 240 200" className="h-48 w-64 sm:h-56 sm:w-72" aria-hidden="true">
         <rect x="10" y="20" width="100" height="46" rx="8" fill="#14100a" stroke="#4ade80" strokeWidth="2" />
         <text x="60" y="38" textAnchor="middle" fontSize="8" fill="#4ade80" style={MONO}>YOU TYPE</text>
         <text x="60" y="54" textAnchor="middle" fontSize="8" fill="#f5f3ff" style={MONO}>&quot;Summarise this page&quot;</text>
@@ -157,12 +182,12 @@ function Picture({ v }: { v: Visual }) {
         <line className="oi-dash" x1="140" y1="142" x2="168" y2="108" stroke="#fb4b5b" strokeWidth="2" strokeDasharray="4 4" />
         <circle cx="190" cy="98" r="28" fill="#1a1204" stroke={GOLD} strokeWidth="3" className="oi-pulse" />
         <text x="190" y="104" textAnchor="middle" fontSize="18">{"\u{1F4AC}"}</text>
-        <text x="190" y="146" textAnchor="middle" fontSize="8" fill="#b8b5c9" style={MONO}>AI follows both</text>
+        <text x="190" y="146" textAnchor="middle" fontSize="8" fill="#b8b5c9" style={MONO}>{arabic ? "يتبع الذكاء الاصطناعي كليهما" : "AI follows both"}</text>
       </svg>
     );
   if (v === "sure")
     return (
-      <svg viewBox="0 0 200 200" className="h-48 w-48 sm:h-56 sm:w-56" aria-hidden="true">
+      <svg style={{ direction: "ltr" }} viewBox="0 0 200 200" className="h-48 w-48 sm:h-56 sm:w-56" aria-hidden="true">
         <rect x="16" y="26" width="168" height="62" rx="14" fill="#14100a" stroke={GOLD} strokeWidth="3" />
         <text x="100" y="52" textAnchor="middle" fontSize="11" fill="#f5f3ff" style={MONO}>&quot;I&apos;m 100% sure!&quot;</text>
         <text x="100" y="72" textAnchor="middle" fontSize="9" fill={GOLD} style={MONO}>Capital of Australia: Sydney</text>
@@ -174,29 +199,34 @@ function Picture({ v }: { v: Visual }) {
       </svg>
     );
   if (v === "week")
-    // Five days, one per level. The inner <g> carries the animation, the outer <g> carries the position
-    // (a CSS animation on the same element would overwrite its transform attribute).
-    return (
-      <svg viewBox="0 0 330 130" className="h-36 w-80 sm:h-40 sm:w-96" aria-hidden="true">
-        {WEEK.slice(0, 4).map((_, k) => (
-          <line key={k} className="oi-dash" x1={52 + k * 66} y1="52" x2={78 + k * 66} y2="52" stroke={GOLD} strokeWidth="2" strokeDasharray="4 4" opacity="0.6" />
-        ))}
-        {WEEK.map((w, k) => (
-          <g key={w.d} transform={`translate(${34 + k * 66} 52)`}>
-            <g className="oi-fade" style={{ animationDelay: `${0.2 + k * 0.35}s` }}>
-              <circle r="22" fill="#14100a" stroke={GOLD} strokeWidth="2.5" />
-              <text y="7" textAnchor="middle" fontSize="20">{w.i}</text>
-              <text y="40" textAnchor="middle" fontSize="9" fontWeight="700" fill={GOLD} style={MONO}>{w.d}</text>
-              <text y="53" textAnchor="middle" fontSize="7.5" fill="#b8b5c9" style={MONO}>{w.t}</text>
+    {
+      // Five days, one per level. The inner <g> carries the animation, the outer <g> carries the position
+      // (a CSS animation on the same element would overwrite its transform attribute).
+      const week = WEEK.map((w, i) => ({ ...w, ...(arabic ? WEEK_AR[i] : {}) }));
+      return (
+        <svg style={{ direction: "ltr" }} viewBox="0 0 330 130" className="h-36 w-80 sm:h-40 sm:w-96" aria-hidden="true">
+          {week.slice(0, 4).map((_, k) => (
+            <line key={k} className="oi-dash" x1={52 + k * 66} y1="52" x2={78 + k * 66} y2="52" stroke={GOLD} strokeWidth="2" strokeDasharray="4 4" opacity="0.6" />
+          ))}
+          {week.map((w, k) => (
+            <g key={w.d} transform={`translate(${34 + k * 66} 52)`}>
+              <g className="oi-fade" style={{ animationDelay: `${0.2 + k * 0.35}s` }}>
+                <circle r="22" fill="#14100a" stroke={GOLD} strokeWidth="2.5" />
+                <text y="7" textAnchor="middle" fontSize="20">{w.i}</text>
+                <text y="40" textAnchor="middle" fontSize={arabic ? "6.5" : "9"} fontWeight="700" fill={GOLD} style={MONO}>{w.d}</text>
+                <text y="53" textAnchor="middle" fontSize={arabic ? "6" : "7.5"} fill="#b8b5c9" style={MONO}>{w.t}</text>
+              </g>
             </g>
-          </g>
-        ))}
-      </svg>
-    );
+          ))}
+        </svg>
+      );
+    }
   return null;
 }
 
 export default function OracleIntro({ onDone }: { onDone: () => void }) {
+  const { locale } = useI18n();
+  const arabic = locale === "ar";
   const [shot, setShot] = useState(0);
   const current = SHOTS[shot];
   const isTitle = current.visual === "title";
@@ -233,7 +263,7 @@ export default function OracleIntro({ onDone }: { onDone: () => void }) {
       className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden text-[#f5f3ff]"
       style={{ background: "radial-gradient(40rem 28rem at 50% 40%, rgba(251,191,36,.20), #070503 70%)" }}
       role="dialog"
-      aria-label="Mission 4 intro"
+      aria-label={arabic ? "مقدمة المهمة 4" : "Mission 4 intro"}
       onClick={() => { if (!isTitle) next(); }}
     >
       <style>{CSS}</style>
@@ -247,25 +277,25 @@ export default function OracleIntro({ onDone }: { onDone: () => void }) {
         className="absolute end-5 top-[calc(12vh+12px)] z-10 rounded-lg border border-white/20 px-3 py-1.5 text-xs text-[#b8b5c9] transition hover:border-white/50 hover:text-white"
         style={MONO}
       >
-        Skip intro &#9656;
+        {arabic ? "تخطي المقدمة" : "Skip intro"} &#9656;
       </button>
 
       <div key={shot} className="oi-fade flex flex-col items-center gap-5 px-6 text-center">
         {!isTitle && (
           <>
-            {current.kicker && <p className="text-[11px] tracking-[0.35em]" style={{ ...MONO, color: GOLD }}>{current.kicker}</p>}
-            <Picture v={current.visual} />
-            <p className="max-w-xl text-3xl font-bold sm:text-4xl"><Words text={current.line} /></p>
+            {(arabic ? KICKERS_AR[current.visual] : current.kicker) && <p className="text-[11px] tracking-[0.35em]" style={{ ...MONO, color: GOLD }}>{arabic ? KICKERS_AR[current.visual] : current.kicker}</p>}
+            <Picture v={current.visual} arabic={arabic} />
+            <p className="max-w-xl text-3xl font-bold sm:text-4xl"><Words text={arabic ? LINES_AR[current.visual] ?? current.line : current.line} /></p>
           </>
         )}
 
         {isTitle && (
           <>
-            <p className="text-[11px] tracking-[0.5em]" style={{ ...MONO, color: GOLD }}>CYBERGUARD  |  MISSION 04</p>
+            <p className="text-[11px] tracking-[0.5em]" style={{ ...MONO, color: GOLD }}>{arabic ? "سايبرغارد  |  المهمة 04" : "CYBERGUARD  |  MISSION 04"}</p>
             <h1 className="oi-glitch relative text-5xl font-black tracking-[0.12em] sm:text-7xl" style={{ textShadow: "3px 0 #fb4b5b, -3px 0 #4cc9ff, 0 0 40px rgba(251,191,36,.6)" }}>
-              OverShared
+              {arabic ? "مشاركة أكثر من اللازم" : "OverShared"}
             </h1>
-            <p className="max-w-md text-sm text-[#b8b5c9]">Use AI chats without giving yourself away.</p>
+            <p className="max-w-md text-sm text-[#b8b5c9]">{arabic ? "استخدمي دردشات الذكاء الاصطناعي من دون كشف معلوماتكِ." : "Use AI chats without giving yourself away."}</p>
             <button
               type="button"
               autoFocus
@@ -273,7 +303,7 @@ export default function OracleIntro({ onDone }: { onDone: () => void }) {
               className="rounded-xl px-8 py-3 text-sm font-bold tracking-[0.25em] text-[#070711] transition hover:brightness-110 active:scale-95"
               style={{ ...MONO, background: GOLD, boxShadow: "0 0 30px rgba(251,191,36,.5)" }}
             >
-              &#9656; BEGIN
+              &#9656; {arabic ? "ابدئي" : "BEGIN"}
             </button>
           </>
         )}
@@ -288,7 +318,7 @@ export default function OracleIntro({ onDone }: { onDone: () => void }) {
 
       {!isTitle && (
         <p className="absolute bottom-[calc(12vh+30px)] text-[10px] tracking-[0.25em] text-[#77748c]" style={MONO} aria-hidden="true">
-          TAP FOR NEXT
+          {arabic ? "اضغطي للانتقال" : "TAP FOR NEXT"}
         </p>
       )}
 

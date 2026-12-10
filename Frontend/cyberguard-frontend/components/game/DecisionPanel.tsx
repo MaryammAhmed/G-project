@@ -28,6 +28,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Choice } from "@/lib/mission/types";
+import { useI18n } from "@/lib/i18n";
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
 // At most four answer buttons are drawn (A to D).
@@ -71,6 +72,7 @@ export default function DecisionPanel({
   onContinue,
   onSpeak,
 }: DecisionPanelProps) {
+  const { t, locale } = useI18n();
   const [picked, setPicked] = useState<Choice | null>(null);  // the choice the player clicked (null = nothing yet)
   const [feedback, setFeedback] = useState<DecisionFeedback | null>(null);  // the explanation text, once it has loaded (null while loading)
   // A ref that says "this component is still on screen". Used to ignore a late AI reply after the player has moved on.
@@ -101,8 +103,10 @@ export default function DecisionPanel({
       // The request failed: use a built-in sentence so the player never sees an empty box.
       result = {
         text: choice.correct
-          ? "That was the safe choice."
-          : "That choice puts you at risk. Review the clues and try to spot why.",
+          ? (locale === "ar" ? "كان هذا الخيار الآمن." : "That was the safe choice.")
+          : (locale === "ar"
+              ? "هذا الخيار يعرّضك للخطر. راجِع الأدلة وحاول اكتشاف السبب."
+              : "That choice puts you at risk. Review the clues and try to spot why."),
         source: "fallback",
       };
     }
@@ -116,7 +120,7 @@ export default function DecisionPanel({
 
   return (
     <>
-      <div className="space-y-2" role="group" aria-label="Choose your response">
+      <div className="space-y-2" role="group" aria-label={t("game.chooseResponse")}>
         {choices.slice(0, MAX_OPTIONS).map((c, i) => {
           // Is this the button the player clicked?
           const isPicked = picked?.id === c.id;
@@ -139,12 +143,12 @@ export default function DecisionPanel({
               <span className="flex-1">{c.text}</span>
               {picked && isPicked && (
                 <span className="shrink-0 text-[10px] font-bold tracking-widest" style={{ ...MONO, color: c.correct ? "#34D399" : "#fb4b5b" }}>
-                  {c.correct ? "SAFE MOVE" : "SHIELD LOST"}
+                  {c.correct ? t("game.safeMove") : t("game.shieldLost")}
                 </span>
               )}
               {picked && c.correct && !isPicked && (
                 <span className="shrink-0 text-[10px] font-bold tracking-widest" style={{ ...MONO, color: "var(--c)" }}>
-                  SAFER MOVE
+                  {t("game.saferMove")}
                 </span>
               )}
             </button>
@@ -156,7 +160,7 @@ export default function DecisionPanel({
         <div className="space-y-2 rounded-2xl border border-white/10 bg-[#111329]/80 p-4">
           <div className="skeleton h-3 w-5/6 rounded bg-white/15" />
           <div className="skeleton h-3 w-2/3 rounded bg-white/15" />
-          <p className="text-xs text-[#77748c]" style={MONO}>🤖 CIPHER IS ANALYZING...</p>
+          <p className="text-xs text-[#77748c]" style={MONO}>{t("game.analyzing")}</p>
         </div>
       )}
 
@@ -166,7 +170,7 @@ export default function DecisionPanel({
             className="text-xs font-bold uppercase tracking-[0.2em]"
             style={{ ...MONO, color: picked.correct ? "#34D399" : "#fb4b5b" }}
           >
-            {picked.correct ? `Safe move  +${points} XP` : "Shield lost"}
+            {picked.correct ? `${t("game.safeMove")}  +${points} XP` : t("game.shieldLost")}
           </p>
           {/* FIX: each feedback bullet is its own list item, so it shows on its own line */}
           <ul className="list-disc space-y-2 ps-5 marker:text-[var(--c)]">
@@ -177,7 +181,7 @@ export default function DecisionPanel({
             ))}
           </ul>
           <p className="text-[10px] uppercase tracking-widest text-[#77748c]" style={MONO}>
-            {feedback.source === "ai" ? "AI mentor feedback" : "Quick note (AI mentor offline)"}
+            {feedback.source === "ai" ? t("game.aiFeedback") : t("game.offlineFeedback")}
             {framework ? `  |  ${framework}` : ""}
           </p>
           <button
@@ -185,7 +189,7 @@ export default function DecisionPanel({
             className="rounded-xl px-6 py-3 text-sm font-semibold tracking-wide text-[#070711] transition hover:brightness-110 active:scale-95"
             style={{ background: "var(--c)" }}
           >
-            Continue
+            {t("game.continue")}
           </button>
         </div>
       )}

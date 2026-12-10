@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import type { Mood } from "@/lib/mission/types";
+import { useI18n } from "@/lib/i18n";
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
 
@@ -47,6 +48,8 @@ export default function ProfileGuess({
   onComplete: (xp: number, mistakes: number) => void;
   onMood?: (mood: Mood) => void;
 }) {
+  const { locale } = useI18n();
+  const isArabic = locale === "ar";
   const [marks, setMarks] = useState<Record<string, Choice | null>>({});  // password id -> what the player chose ("guess" or "holds")
   const [done, setDone] = useState(false);  // true after "Check the profile" is pressed
   // The check button is enabled only when every password has an answer.
@@ -81,7 +84,9 @@ export default function ProfileGuess({
           <Icon d={ICON_LOCK} className="h-4 w-4" />
         </span>
         <p className="text-sm font-semibold text-[#f5f3ff]">
-          You are a stranger with Maya&apos;s public profile. Which of her passwords could you guess?
+          {isArabic
+            ? "تخيّل أنك شخص غريب يطّلع على ملف Maya الشخصي العام. أي كلمات مرور قد تستطيع تخمينها؟"
+            : "You are a stranger with Maya&apos;s public profile. Which of her passwords could you guess?"}
         </p>
       </div>
 
@@ -89,8 +94,8 @@ export default function ProfileGuess({
       <article className="overflow-hidden rounded-2xl bg-white text-[#1b1d2a] shadow-lg shadow-black/40">
         {/* Cover */}
         <div className="relative h-20 sm:h-24" style={{ background: "linear-gradient(120deg, #ff9a8b 0%, #ff6a88 45%, #8f6bff 100%)" }}>
-          <span className="absolute right-3 top-2 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-[#5b5470]" style={MONO}>
-            PUBLIC · FICTIONAL
+          <span className="absolute end-3 top-2 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-[#5b5470]" style={MONO}>
+            {isArabic ? "عام · خيالي" : "PUBLIC · FICTIONAL"}
           </span>
         </div>
 
@@ -106,26 +111,28 @@ export default function ProfileGuess({
             </div>
             <div className="pb-1">
               <p className="text-lg font-bold leading-tight">Maya Hassan</p>
-              <p className="text-sm text-[#6b6882]">@maya.hassan · Class of 2026</p>
+              <p className="text-sm text-[#6b6882]">@maya.hassan · {isArabic ? "دفعة 2026" : "Class of 2026"}</p>
             </div>
           </div>
 
           {/* Bio */}
-          <p className="mt-3 text-sm">Dog mom to Biscuit 🐶 · Drawing, music, and too much iced coffee ☕</p>
+          <p className="mt-3 text-sm">
+            {isArabic ? "تحب كلبها Biscuit 🐶 · الرسم والموسيقى وكثيرًا من القهوة المثلجة ☕" : "Dog mom to Biscuit 🐶 · Drawing, music, and too much iced coffee ☕"}
+          </p>
 
           {/* Details */}
           <ul className="mt-3 grid gap-2 text-sm text-[#3b3850] sm:grid-cols-2">
-            <li className="flex items-center gap-2"><Icon d={ICON_SCHOOL} className="h-4 w-4 text-[#8f6bff]" /> Studies at North High</li>
-            <li className="flex items-center gap-2"><Icon d={ICON_CAKE} className="h-4 w-4 text-[#ff6a88]" /> Born 2008 · Birthday in June</li>
-            <li className="flex items-center gap-2"><Icon d={ICON_PIN} className="h-4 w-4 text-[#8f6bff]" /> Cairo, Egypt</li>
-            <li className="flex items-center gap-2"><Icon d={ICON_HEART} className="h-4 w-4 text-[#ff6a88]" /> Best friend: Biscuit</li>
+            <li className="flex items-center gap-2"><Icon d={ICON_SCHOOL} className="h-4 w-4 text-[#8f6bff]" /> {isArabic ? "تدرس في North High" : "Studies at North High"}</li>
+            <li className="flex items-center gap-2"><Icon d={ICON_CAKE} className="h-4 w-4 text-[#ff6a88]" /> {isArabic ? "مواليد 2008 · عيد ميلادها في يونيو" : "Born 2008 · Birthday in June"}</li>
+            <li className="flex items-center gap-2"><Icon d={ICON_PIN} className="h-4 w-4 text-[#8f6bff]" /> {isArabic ? "القاهرة، مصر" : "Cairo, Egypt"}</li>
+            <li className="flex items-center gap-2"><Icon d={ICON_HEART} className="h-4 w-4 text-[#ff6a88]" /> {isArabic ? "أفضل صديق: Biscuit" : "Best friend: Biscuit"}</li>
           </ul>
 
           {/* Stats */}
           <div className="mt-3 flex gap-5 border-t border-[#eceaf5] pt-3 text-sm">
-            <p><span className="font-bold">248</span> <span className="text-[#6b6882]">posts</span></p>
-            <p><span className="font-bold">1.2k</span> <span className="text-[#6b6882]">followers</span></p>
-            <p><span className="font-bold">390</span> <span className="text-[#6b6882]">following</span></p>
+            <p><span className="font-bold">248</span> <span className="text-[#6b6882]">{isArabic ? "منشورًا" : "posts"}</span></p>
+            <p><span className="font-bold">1.2k</span> <span className="text-[#6b6882]">{isArabic ? "متابعًا" : "followers"}</span></p>
+            <p><span className="font-bold">390</span> <span className="text-[#6b6882]">{isArabic ? "يتابع" : "following"}</span></p>
           </div>
 
           {/* Post */}
@@ -138,11 +145,13 @@ export default function ProfileGuess({
               🐶
             </div>
             <div className="min-w-0">
-              <p className="text-sm">“Birthday month is June. The 14th is my favourite day.”</p>
+              <p className="text-sm">
+                {isArabic ? "«شهر عيد ميلادي هو يونيو. يوم 14 هو يومي المفضل.»" : "“Birthday month is June. The 14th is my favourite day.”"}
+              </p>
               <p className="mt-1 flex items-center gap-3 text-xs text-[#6b6882]">
                 <span className="flex items-center gap-1"><Icon d={ICON_HEART} className="h-3.5 w-3.5" /> 86</span>
                 <span className="flex items-center gap-1"><Icon d={ICON_CHAT} className="h-3.5 w-3.5" /> 12</span>
-                <span>2 days ago</span>
+                <span>{isArabic ? "قبل يومين" : "2 days ago"}</span>
               </p>
             </div>
           </div>
@@ -151,7 +160,9 @@ export default function ProfileGuess({
 
       {/* Password list */}
       <div className="flex items-center justify-between px-1">
-        <p className="text-sm font-semibold text-[#f5f3ff]">Would a stranger guess it from that profile?</p>
+        <p className="text-sm font-semibold text-[#f5f3ff]">
+          {isArabic ? "هل يستطيع شخص غريب تخمينها من هذا الملف؟" : "Would a stranger guess it from that profile?"}
+        </p>
         {!done && (
           <p className="text-xs text-[#9a97ad]" style={MONO}>{answeredCount}/{PASSWORDS.length}</p>
         )}
@@ -182,14 +193,14 @@ export default function ProfileGuess({
                   <span
                     className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#070711]"
                     style={{ background: accent }}
-                    aria-label={correct ? "Correct" : "Not quite"}
+                    aria-label={correct ? (isArabic ? "صحيح" : "Correct") : (isArabic ? "ليس تمامًا" : "Not quite")}
                   >
                     <Icon d={correct ? ICON_CHECK : ICON_CROSS} className="h-4 w-4" />
                   </span>
                 )}
               </div>
 
-              <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label={`Your answer for ${item.text}`}>
+              <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label={`${isArabic ? "إجابتك عن" : "Your answer for"} ${item.text}`}>
                 <button
                   type="button"
                   aria-pressed={picked === "guess"}
@@ -197,7 +208,7 @@ export default function ProfileGuess({
                   className="rounded-lg border border-white/20 px-3 py-2.5 text-xs font-medium text-[#f5f3ff] transition-colors hover:bg-white/5"
                   style={optionStyle("guess")}
                 >
-                  🕵️ A stranger could guess this
+                  🕵️ {isArabic ? "قد يخمّنها شخص غريب" : "A stranger could guess this"}
                 </button>
                 <button
                   type="button"
@@ -206,16 +217,37 @@ export default function ProfileGuess({
                   className="rounded-lg border border-white/20 px-3 py-2.5 text-xs font-medium text-[#f5f3ff] transition-colors hover:bg-white/5"
                   style={optionStyle("holds")}
                 >
-                  🛡️ This would hold
+                  🛡️ {isArabic ? "هذه تصمد" : "This would hold"}
                 </button>
               </div>
 
               {show && (
                 <div className="mt-2 space-y-1">
                   <p className="text-sm" style={{ color: correct ? "var(--c)" : "#f6c453" }}>
-                    {correct ? "That matches the profile." : "Not quite."} {item.why}
+                    {isArabic
+                      ? `${correct ? "هذا يطابق الملف الشخصي." : "ليس تمامًا."} ${
+                          item.id === "name"
+                            ? "اسمها مع سنة الميلاد الموجودة في الملف."
+                            : item.id === "dog"
+                              ? "اسم الكلب ويوم عيد ميلادها."
+                              : item.id === "school"
+                                ? "اسم المدرسة معلن، والرمز الواحد لا يخفيه."
+                                : "أربع كلمات لا علاقة بينها، ولا توجد أي منها في الملف."
+                        }`
+                      : `${correct ? "That matches the profile." : "Not quite."} ${item.why}`}
                   </p>
-                  <p className="text-xs text-[#9a97ad]" style={MONO}>Clue: {item.clue}</p>
+                  <p className="text-xs text-[#9a97ad]" style={MONO}>
+                    {isArabic ? "الدليل:" : "Clue:"}{" "}
+                    {isArabic
+                      ? item.id === "name"
+                        ? "الاسم + سنة الميلاد"
+                        : item.id === "dog"
+                          ? "اسم الكلب + عيد الميلاد"
+                          : item.id === "school"
+                            ? "اسم المدرسة"
+                            : "لا شيء في الملف"
+                      : item.clue}
+                  </p>
                 </div>
               )}
             </li>
@@ -231,18 +263,22 @@ export default function ProfileGuess({
           className="w-full rounded-xl px-6 py-3 text-sm font-semibold text-[#070711] transition-opacity disabled:opacity-40 sm:w-auto"
           style={{ background: "var(--c, #67e8f9)" }}
         >
-          Check the profile
+          {isArabic ? "تحقّق من الملف" : "Check the profile"}
         </button>
       ) : (
         <>
-          <p className="text-sm text-[#d9d6e8]">Names, pets, schools, and birthdays are already public. A passphrase of unrelated words is not.</p>
+          <p className="text-sm text-[#d9d6e8]">
+            {isArabic
+              ? "الأسماء والحيوانات الأليفة والمدارس وأعياد الميلاد معلومات عامة. أما عبارة المرور المكوّنة من كلمات لا علاقة بينها فليست كذلك."
+              : "Names, pets, schools, and birthdays are already public. A passphrase of unrelated words is not."}
+          </p>
           <button
             type="button"
             onClick={() => onComplete(Math.max(0, 50 - mistakes * 12), Math.min(2, mistakes))}
             className="w-full rounded-xl px-6 py-3 text-sm font-semibold text-[#070711] sm:w-auto"
             style={{ background: "var(--c, #67e8f9)" }}
           >
-            Continue
+            {isArabic ? "متابعة" : "Continue"}
           </button>
         </>
       )}

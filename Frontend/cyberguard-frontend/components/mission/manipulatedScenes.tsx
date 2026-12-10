@@ -17,10 +17,11 @@
 */
 
 import type { Beat, Mood } from "@/lib/mission/types";
+import { useI18n } from "@/lib/i18n";
 
 export type WhisperScene = "call" | "chat" | "door" | "profile" | "mind";
 
-const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
+const MONO = { fontFamily: "var(--font-mono), Tahoma, Arial, ui-monospace, monospace" };
 const PREFIX: Record<string, WhisperScene> = { call: "call", chat: "chat", door: "door", prof: "profile", mind: "mind" };
 
 /* "m3-chat-2" -> "chat" -> the chat scene (falls back to call). */
@@ -67,7 +68,12 @@ export const WHISPER_CSS = `
 const GLYPHS = ["TRUST?", "URGENT", "VERIFY", "HELLO?", "ACT NOW", "SECRET", "IT DESK", "CODE?"];
 
 export function WhisperBackdrop({ scene }: { scene: WhisperScene }) {
+  const { locale } = useI18n();
+  const ar = locale === "ar";
   const t = TINT[scene];
+  const glyphs = ar
+    ? ["ثقة؟", "عاجل", "تحقق", "ألو؟", "نفّذ الآن", "سر", "مكتب IT", "رمز؟"]
+    : GLYPHS;
   return (
     <div
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
@@ -90,13 +96,13 @@ export function WhisperBackdrop({ scene }: { scene: WhisperScene }) {
         }}
       />
       {/* "whisper" sound rings rising from the bottom */}
-      <svg className="absolute inset-x-0 bottom-0 h-64 w-full opacity-40" viewBox="0 0 800 200" preserveAspectRatio="none">
+      <svg style={{ direction: "ltr" }} className="absolute inset-x-0 bottom-0 h-64 w-full opacity-40" viewBox="0 0 800 200" preserveAspectRatio="none">
         {[0, 1, 2].map((i) => (
           <circle key={i} className="wh-ring" cx="400" cy="200" r="90" fill="none" stroke={`rgb(${t})`} strokeWidth="1.5" style={{ animationDelay: `${i * 0.8}s` }} />
         ))}
       </svg>
       {/* drifting words: the phrases attackers love */}
-      {GLYPHS.map((g, i) => (
+      {glyphs.map((g, i) => (
         <span
           key={g}
           className="wh-drift absolute text-xs font-bold tracking-[0.3em]"
@@ -114,13 +120,13 @@ export function WhisperBackdrop({ scene }: { scene: WhisperScene }) {
    ====================================================================== */
 
 /* THE CALL: skyline, a phone that rings and whose caller ID flickers. */
-function CallScene({ mood }: { mood: Mood }) {
+function CallScene({ mood, ar }: { mood: Mood; ar: boolean }) {
   const ringing = mood === "alert";
   const bad = mood === "breach";
   const ok = mood === "safe";
   const live = ringing || bad;
   return (
-    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label="A phone call whose caller ID flickers between a trusted name and an unknown number">
+    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label={ar ? "مكالمة يتذبذب معرّف المتصل بينها اسم موثوق ورقم مجهول" : "A phone call whose caller ID flickers between a trusted name and an unknown number"} style={ar ? { direction: "ltr", fontFamily: "Tahoma, Arial, sans-serif" } : { direction: "ltr" }}>
       <defs>
         <linearGradient id="whCallBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1a1040" /><stop offset="1" stopColor="#0b0b18" /></linearGradient>
       </defs>
@@ -144,8 +150,8 @@ function CallScene({ mood }: { mood: Mood }) {
           <g>
             <text x="160" y="62" textAnchor="middle" fontSize="16" fontWeight="700" fill="#f5f3ff">7:42</text>
             <rect x="124" y="84" width="72" height="30" rx="6" fill="#1d2042" />
-            <text x="132" y="97" fontSize="7" fontWeight="700" fill="#f5f3ff">Mom</text>
-            <text x="132" y="108" fontSize="6" fill="#b8b5c9">pls grab milk after school</text>
+            <text x="160" y="97" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#f5f3ff">{ar ? "تقنية المعلومات" : "School IT"}</text>
+            <text x="160" y="108" textAnchor="middle" fontSize="5.5" fill="#b8b5c9">{ar ? "مكالمة واردة..." : "incoming call..."}</text>
           </g>
         )}
         {live && (
@@ -153,10 +159,17 @@ function CallScene({ mood }: { mood: Mood }) {
             <circle cx="160" cy="78" r="18" fill="#2a2150" stroke={bad ? "#fb4b5b" : "#A855F7"} strokeWidth="2" />
             <text x="160" y="85" textAnchor="middle" fontSize="20" fontWeight="700" fill="#f5f3ff">?</text>
             <g>
-              <text className="wh-flipA" x="160" y="118" textAnchor="middle" fontSize="8" fontWeight="700" fill="#4ade80">Mr. Davies, IT</text>
-              <text className="wh-flipB" x="160" y="118" textAnchor="middle" fontSize="7" fontWeight="700" fill="#fb4b5b">Unknown number</text>
+              {ar ? (
+                <text className="wh-flipA" textAnchor="middle" fontSize="7" fontWeight="700" fill="#4ade80" direction="rtl">
+                  <tspan x="160" y="111">السيد ديفيز</tspan>
+                  <tspan x="160" y="121">تقنية المعلومات</tspan>
+                </text>
+              ) : (
+                <text className="wh-flipA" x="160" y="118" textAnchor="middle" fontSize="8" fontWeight="700" fill="#4ade80">Mr. Davies, IT</text>
+              )}
+              <text className="wh-flipB" x="160" y="118" textAnchor="middle" fontSize="7" fontWeight="700" fill="#fb4b5b">{ar ? "رقم مجهول" : "Unknown number"}</text>
             </g>
-            <text x="160" y="132" textAnchor="middle" fontSize="6" fill="#b8b5c9">{bad ? "LINE OPEN: HE IS LISTENING" : "incoming call..."}</text>
+            <text x="160" y="132" textAnchor="middle" fontSize="6" fill="#b8b5c9">{bad ? (ar ? "الخط مفتوح: هو يستمع" : "LINE OPEN: HE IS LISTENING") : (ar ? "مكالمة واردة..." : "incoming call...")}</text>
             {/* voice waveform */}
             {Array.from({ length: 9 }).map((_, i) => (
               <rect key={i} className="wh-bar" x={128 + i * 9} y="148" width="5" height="26" rx="2" fill={bad ? "#fb4b5b" : "#A855F7"} style={{ animationDelay: `${i * 0.1}s` }} />
@@ -169,8 +182,8 @@ function CallScene({ mood }: { mood: Mood }) {
           <g>
             <circle cx="160" cy="100" r="24" fill="none" stroke="#4ade80" strokeWidth="3" />
             <path d="M149 100 l8 8 l15 -16" fill="none" stroke="#4ade80" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-            <text x="160" y="150" textAnchor="middle" fontSize="8" fontWeight="700" fill="#4ade80">CALL ENDED</text>
-            <text x="160" y="164" textAnchor="middle" fontSize="6" fill="#b8b5c9">verified by callback</text>
+            <text x="160" y="150" textAnchor="middle" fontSize="8" fontWeight="700" fill="#4ade80">{ar ? "انتهت المكالمة" : "CALL ENDED"}</text>
+            <text x="160" y="164" textAnchor="middle" fontSize="6" fill="#b8b5c9">{ar ? "تم التحقق بإعادة الاتصال" : "verified by callback"}</text>
           </g>
         )}
       </g>
@@ -179,12 +192,12 @@ function CallScene({ mood }: { mood: Mood }) {
 }
 
 /* THE DM: a chat window whose avatar flickers between a friendly face and a mask. */
-function ChatScene({ mood }: { mood: Mood }) {
+function ChatScene({ mood, ar }: { mood: Mood; ar: boolean }) {
   const alert = mood === "alert";
   const bad = mood === "breach";
   const ok = mood === "safe";
   return (
-    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label="A chat where a friend's avatar flickers between a face and a mask, and a login code arrives">
+    <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={ar ? "محادثة تتغير فيها صورة صديق بين وجه وقناع، ويصل رمز دخول" : "A chat where a friend's avatar flickers between a face and a mask, and a login code arrives"}>
       <defs>
         <linearGradient id="whChatBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2a0f3a" /><stop offset="1" stopColor="#0b0b18" /></linearGradient>
       </defs>
@@ -205,30 +218,30 @@ function ChatScene({ mood }: { mood: Mood }) {
         </g>
       </g>
       <text x="130" y="44" fontSize="9" fontWeight="700" fill="#f5f3ff">Noor</text>
-      <text x="130" y="55" fontSize="6" fill="#4ade80">active now</text>
+      <text x="130" y="55" fontSize="6" fill="#4ade80">{ar ? "نشط الآن" : "active now"}</text>
       <line x1="89" y1="68" x2="231" y2="68" stroke="#2a2150" />
       {/* bubbles */}
       <rect x="98" y="78" width="96" height="20" rx="9" fill="#1d2042" />
-      <text x="106" y="91" fontSize="7" fill="#f5f3ff">omg are u there??</text>
+      <text x="106" y="91" fontSize="7" fill="#f5f3ff">{ar ? "أين أنت؟" : "omg are u there??"}</text>
       <rect x="98" y="104" width="112" height="20" rx="9" fill="#1d2042" />
-      <text x="106" y="117" fontSize="7" fill="#f5f3ff">i&apos;m locked out of everything</text>
+      <text x="106" y="117" fontSize="7" fill="#f5f3ff">{ar ? "حساباتي كلها مقفلة" : "i&apos;m locked out of everything"}</text>
       <rect x="150" y="130" width="74" height="18" rx="9" fill="#A855F7" />
-      <text x="158" y="142" fontSize="7" fill="#0b0b18">what happened?</text>
+      <text x="158" y="142" fontSize="7" fill="#0b0b18">{ar ? "ماذا حدث؟" : "what happened?"}</text>
       {/* typing dots */}
       {alert && [0, 1, 2].map((i) => <circle key={i} className="wh-blink" cx={108 + i * 9} cy="162" r="2.4" fill="#b8b5c9" style={{ animationDelay: `${i * 0.25}s` }} />)}
       {/* the SMS code (alert) */}
       {alert && (
         <g className="wh-pulse">
           <rect x="98" y="176" width="124" height="38" rx="8" fill="#2a2410" stroke="#f6c453" strokeWidth="1.5" />
-          <text x="160" y="190" textAnchor="middle" fontSize="6" fill="#f6c453">SMS: your login code</text>
+          <text x="160" y="190" textAnchor="middle" fontSize="6" fill="#f6c453">{ar ? "رسالة: رمز دخولك" : "SMS: your login code"}</text>
           <text x="160" y="206" textAnchor="middle" fontSize="14" fontWeight="700" fill="#f6c453" style={MONO}>482913</text>
         </g>
       )}
       {bad && (
         <g>
           <rect x="94" y="170" width="132" height="40" rx="8" fill="#2a0d16" stroke="#fb4b5b" strokeWidth="2" />
-          <text x="160" y="188" textAnchor="middle" fontSize="8" fontWeight="700" fill="#fb4b5b">NEW LOGIN</text>
-          <text x="160" y="201" textAnchor="middle" fontSize="6" fill="#f5f3ff">unknown device took your account</text>
+          <text x="160" y="188" textAnchor="middle" fontSize="8" fontWeight="700" fill="#fb4b5b">{ar ? "تسجيل دخول جديد" : "NEW LOGIN"}</text>
+          <text x="160" y="201" textAnchor="middle" fontSize="6" fill="#f5f3ff">{ar ? "جهاز مجهول استولى على حسابك" : "unknown device took your account"}</text>
         </g>
       )}
       {ok && (
@@ -242,13 +255,13 @@ function ChatScene({ mood }: { mood: Mood }) {
 }
 
 /* THE DOOR: a keycard door; a tailgater approaches; a labelled USB glints on the floor. */
-function DoorScene({ mood }: { mood: Mood }) {
+function DoorScene({ mood, ar }: { mood: Mood; ar: boolean }) {
   const alert = mood === "alert";
   const bad = mood === "breach";
   const ok = mood === "safe";
   const led = bad ? "#4ade80" : alert ? "#f6c453" : "#fb4b5b";
   return (
-    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label="A keycard door where a stranger tries to follow someone in, and a USB stick lies on the floor">
+    <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={ar ? "باب شارة يحاول غريب التسلل خلف شخص، ويوجد قرص USB" : "A keycard door where a stranger tries to follow someone in, and a USB stick lies on the floor"}>
       <defs>
         <linearGradient id="whDoorBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#241c0c" /><stop offset="1" stopColor="#0b0b18" /></linearGradient>
       </defs>
@@ -285,7 +298,7 @@ function DoorScene({ mood }: { mood: Mood }) {
         <rect x="0" y="0" width="30" height="12" rx="2" fill="#1d2042" stroke="#A855F7" strokeWidth="1.5" />
         <rect x="-8" y="3" width="9" height="6" fill="#cfd3ee" />
         <rect x="6" y="2" width="16" height="8" rx="1" fill="#f6c453" />
-        <text x="14" y="8.4" textAnchor="middle" fontSize="4" fontWeight="700" fill="#0b0b18">ANSWERS</text>
+        <text x="14" y="8.4" textAnchor="middle" fontSize="4" fontWeight="700" fill="#0b0b18">{ar ? "إجابات" : "ANSWERS"}</text>
         <circle className="wh-glint" cx="26" cy="-4" r="2" fill="#f5f3ff" />
       </g>
     </svg>
@@ -293,13 +306,15 @@ function DoorScene({ mood }: { mood: Mood }) {
 }
 
 /* THE PROFILE: a public profile card with data tags the attacker's lens is collecting. */
-function ProfileScene({ mood }: { mood: Mood }) {
+function ProfileScene({ mood, ar }: { mood: Mood; ar: boolean }) {
   const bad = mood === "breach";
   const ok = mood === "safe";
-  const tags: [string, number, number][] = [["BDAY 03/14", 12, 44], ["PET: BISCUIT", 6, 104], ["BUS 14 @ 7:10", 8, 168], ["ID #20417", 228, 50], ["jordan.r2008@", 218, 112], ["MR. DAVIES", 230, 172]];
+  const tags: [string, number, number][] = ar
+    ? [["الميلاد 03/14", 12, 44], ["الحيوان: BISCUIT", 6, 104], ["الباص 14 @ 7:10", 8, 168], ["الرقم #20417", 228, 50], ["jordan.r2008@", 218, 112], ["السيد DAVIES", 230, 172]]
+    : [["BDAY 03/14", 12, 44], ["PET: BISCUIT", 6, 104], ["BUS 14 @ 7:10", 8, 168], ["ID #20417", 228, 50], ["jordan.r2008@", 218, 112], ["MR. DAVIES", 230, 172]];
   const line = ok ? "#4a4780" : bad ? "#fb4b5b" : "#4cc9ff";
   return (
-    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label="A public profile with personal details being collected by an attacker's magnifying glass">
+    <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={ar ? "ملف شخصي عام يجمع مهاجم تفاصيله من خلال عدسة" : "A public profile with personal details being collected by an attacker's magnifying glass"}>
       <defs>
         <linearGradient id="whProfBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0f2236" /><stop offset="1" stopColor="#0b0b18" /></linearGradient>
       </defs>
@@ -342,16 +357,16 @@ function ProfileScene({ mood }: { mood: Mood }) {
 }
 
 /* THE MIND: a head protected by a shield while manipulation tendrils close in. */
-function MindScene({ mood }: { mood: Mood }) {
+function MindScene({ mood, ar }: { mood: Mood; ar: boolean }) {
   const bad = mood === "breach";
   const ok = mood === "safe";
   const col = bad ? "#fb4b5b" : ok ? "#4ade80" : "#A855F7";
   const words: { t: string; x: number; y: number; left: boolean }[] = [
-    { t: "AUTHORITY", x: 10, y: 64, left: true }, { t: "URGENCY", x: 10, y: 118, left: true }, { t: "FEAR", x: 10, y: 172, left: true },
-    { t: "FRIENDLY", x: 310, y: 82, left: false }, { t: "SECRECY", x: 310, y: 150, left: false },
+    { t: ar ? "سلطة" : "AUTHORITY", x: 10, y: 64, left: true }, { t: ar ? "إلحاح" : "URGENCY", x: 10, y: 118, left: true }, { t: ar ? "خوف" : "FEAR", x: 10, y: 172, left: true },
+    { t: ar ? "ودّ" : "FRIENDLY", x: 310, y: 82, left: false }, { t: ar ? "سرية" : "SECRECY", x: 310, y: 150, left: false },
   ];
   return (
-    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label="A head protected by a shield while manipulation tactics approach">
+    <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={ar ? "رأس محمي بدرع بينما تتقدم أساليب التلاعب" : "A head protected by a shield while manipulation tactics approach"}>
       <defs>
         <radialGradient id="whMindBg" cx="0.5" cy="0.45" r="0.7"><stop offset="0" stopColor="#241448" /><stop offset="1" stopColor="#0b0b18" /></radialGradient>
       </defs>
@@ -374,9 +389,9 @@ function MindScene({ mood }: { mood: Mood }) {
       <path d="M152 70 C128 70 114 92 118 114 C120 128 114 134 114 144 C114 154 124 156 132 156 L132 184 L186 184 L186 150 C206 140 212 116 204 96 C196 76 176 70 152 70 Z" fill="#1d1840" stroke={col} strokeWidth="2.5" />
       <circle className={ok ? "" : "wh-blink"} cx="170" cy="106" r="3" fill={col} />
       {/* the thought: "PAUSE. VERIFY. REPORT." inside the head */}
-      <text x="158" y="130" textAnchor="middle" fontSize="6.5" fontWeight="700" fill={ok ? "#4ade80" : "#b8b5c9"} style={MONO}>PAUSE</text>
-      <text x="158" y="140" textAnchor="middle" fontSize="6.5" fontWeight="700" fill={ok ? "#4ade80" : "#b8b5c9"} style={MONO}>VERIFY</text>
-      <text x="158" y="150" textAnchor="middle" fontSize="6.5" fontWeight="700" fill={ok ? "#4ade80" : "#b8b5c9"} style={MONO}>REPORT</text>
+      <text x="158" y="130" textAnchor="middle" fontSize="6.5" fontWeight="700" fill={ok ? "#4ade80" : "#b8b5c9"} style={MONO}>{ar ? "توقف" : "PAUSE"}</text>
+      <text x="158" y="140" textAnchor="middle" fontSize="6.5" fontWeight="700" fill={ok ? "#4ade80" : "#b8b5c9"} style={MONO}>{ar ? "تحقق" : "VERIFY"}</text>
+      <text x="158" y="150" textAnchor="middle" fontSize="6.5" fontWeight="700" fill={ok ? "#4ade80" : "#b8b5c9"} style={MONO}>{ar ? "أبلغ" : "REPORT"}</text>
     </svg>
   );
 }
@@ -385,20 +400,22 @@ function MindScene({ mood }: { mood: Mood }) {
    STAGE: the framed picture on the left column
    ====================================================================== */
 export function WhisperStage({ scene, mood }: { scene: WhisperScene; mood: Mood }) {
+  const { locale } = useI18n();
+  const ar = locale === "ar";
   return (
     <div
       className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b18] shadow-2xl"
       style={{ boxShadow: "0 0 30px color-mix(in srgb, var(--c) 25%, transparent)" }}
     >
       <div key={scene} className="rise-in">
-        {scene === "call" && <CallScene mood={mood} />}
-        {scene === "chat" && <ChatScene mood={mood} />}
-        {scene === "door" && <DoorScene mood={mood} />}
-        {scene === "profile" && <ProfileScene mood={mood} />}
-        {scene === "mind" && <MindScene mood={mood} />}
+        {scene === "call" && <CallScene mood={mood} ar={ar} />}
+        {scene === "chat" && <ChatScene mood={mood} ar={ar} />}
+        {scene === "door" && <DoorScene mood={mood} ar={ar} />}
+        {scene === "profile" && <ProfileScene mood={mood} ar={ar} />}
+        {scene === "mind" && <MindScene mood={mood} ar={ar} />}
       </div>
       <p className="border-t border-white/10 bg-[#070711]/80 py-2 text-center text-xs tracking-[0.4em] text-[#b8b5c9]" style={MONO}>
-        {LABEL[scene]}
+        {ar ? { call: "المكالمة", chat: "الرسالة الخاصة", door: "الباب", profile: "الملف الشخصي", mind: "العقل" }[scene] : LABEL[scene]}
       </p>
     </div>
   );

@@ -9,8 +9,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { Mission } from "@/lib/mission/types";
 import { missionLevel } from "@/lib/mission/make";
+import { localizeMission } from "@/lib/mission/localization";
 import { useAuth } from "@/context/AuthContext";
 import { fetchProgress, levelUnlocked } from "@/lib/progress";
+import { useI18n } from "@/lib/i18n";
 import MissionPlayer from "./MissionPlayer";
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
@@ -27,6 +29,7 @@ export default function LevelPlay({
   fontClass: string;
 }) {
   const { token } = useAuth();
+  const { locale } = useI18n();
   const [gate, setGate] = useState<"check" | "ok" | "locked" | "missing">("check");
 
   useEffect(() => {
@@ -65,7 +68,7 @@ export default function LevelPlay({
 
   return (
     <MissionPlayer
-      mission={missionLevel(mission, level)}
+      mission={missionLevel(localizeMission(mission, locale), level)}
       level={level}
       hubHref={hubHref}
       fontClass={fontClass}

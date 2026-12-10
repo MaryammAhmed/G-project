@@ -20,7 +20,7 @@ export const socialLevels: LevelSpec[] = [
     icon: "📞",
     incident: "Someone calls a student during exam week, claims to be school IT, and wants a password. They use urgency and a job title.",
     beats: [
-      story("m3-call-1", "Your phone rings in the hallway. The caller says they are school IT and your portal will lock before the exam if you do not help right now."),
+      story("m3-call-1", "Your phone rings in the hallway. The caller says they are school IT and your portal will lock before the exam if you do not help right now.", "alert"),
       story("m3-call-2", "They know your teacher's name. They sound annoyed, like you are wasting their time.", "alert"),
       decide("m3-call-3", "They want your student ID and your password. What do you do?", "A real office does not need your password.", [
         { text: "Give both. Exams matter, and they are IT.", fallback: whyCall, severe: true },
