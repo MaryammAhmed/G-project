@@ -88,7 +88,7 @@ export default function Home() {
           {/* Sign In: outlined button, goes to /login */}
           <Link
             href="/login"
-            className="min-h-10 whitespace-nowrap rounded-full border border-fuchsia-400/40 px-2.5 py-2 text-xs font-semibold text-fuchsia-200 transition-all hover:bg-fuchsia-500/10 sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-base lg:px-7"
+            className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full border border-fuchsia-400/40 px-2.5 py-2 text-xs leading-none font-semibold text-fuchsia-200 transition-all hover:bg-fuchsia-500/10 sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-base lg:px-7"
           >
             {t("nav.signIn")}
           </Link>
@@ -96,7 +96,7 @@ export default function Home() {
               hover:scale-105 = grows slightly on hover, active:scale-95 = shrinks when pressed */}
           <Link
             href="/register"
-            className="min-h-10 whitespace-nowrap rounded-full bg-gradient-to-r from-fuchsia-500 to-purple-500 px-2.5 py-2 text-xs font-bold text-white shadow-lg shadow-fuchsia-500/30 transition-all hover:scale-105 active:scale-95 sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-base lg:px-7"
+            className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full bg-gradient-to-r from-fuchsia-500 to-purple-500 px-2.5 py-2 text-xs leading-none font-bold text-white shadow-lg shadow-fuchsia-500/30 transition-all hover:scale-105 active:scale-95 sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-base lg:px-7"
           >
             {t("nav.playNow")}
           </Link>
