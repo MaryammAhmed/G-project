@@ -15,6 +15,7 @@
 */
 
 import { useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n";
 import { ensureAudio, sfx } from "@/lib/mission/audio";
 import type { SfxKind } from "@/lib/mission/audio";
 
@@ -52,10 +53,10 @@ const CSS = `
 `;
 
 /* The picture for each shot (simple SVGs on a 200 x 200 canvas). */
-function Picture({ v }: { v: Visual }) {
+function Picture({ v, ar }: { v: Visual; ar: boolean }) {
   if (v === "school")
     return (
-      <svg viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
+      <svg style={{ direction: "ltr" }} viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
         {[[20, 30], [150, 40], [90, 20], [60, 50], [175, 15]].map(([x, y], i) => <circle key={i} className="wi-star" cx={x} cy={y} r="1.5" fill="#fff" style={{ animationDelay: `${i * 0.5}s` }} />)}
         <circle cx="160" cy="34" r="12" fill="#f5f3ff" /><circle cx="154" cy="31" r="11" fill="#070711" />
         <rect x="30" y="96" width="140" height="84" fill="#120f2b" stroke="#3b3470" strokeWidth="2" />
@@ -66,7 +67,7 @@ function Picture({ v }: { v: Visual }) {
     );
   if (v === "wave")
     return (
-      <svg viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
+      <svg style={{ direction: "ltr" }} viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
         {Array.from({ length: 21 }).map((_, i) => (
           <rect key={i} className="wi-bars" x={10 + i * 9} y={100 - 40 + Math.abs(10 - i) * 2.5} width="5" height={80 - Math.abs(10 - i) * 5} rx="2.5" fill="#A855F7" style={{ animationDelay: `${(i % 7) * 0.12}s` }} />
         ))}
@@ -74,18 +75,18 @@ function Picture({ v }: { v: Visual }) {
     );
   if (v === "callerid")
     return (
-      <svg viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
+      <svg style={{ direction: "ltr" }} viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
         <rect x="55" y="20" width="90" height="160" rx="14" fill="#0b0b18" stroke="#A855F7" strokeWidth="3" />
         <circle cx="100" cy="70" r="18" fill="#2a2150" stroke="#A855F7" strokeWidth="2" />
         <text x="100" y="77" textAnchor="middle" fontSize="20" fontWeight="700" fill="#f5f3ff">?</text>
-        <text className="wi-flipA" x="100" y="112" textAnchor="middle" fontSize="9" fontWeight="700" fill="#4ade80">Mr. Davies, IT</text>
-        <text className="wi-flipB" x="100" y="112" textAnchor="middle" fontSize="8" fontWeight="700" fill="#fb4b5b">Unknown number</text>
+        <text className="wi-flipA" x="100" y="112" textAnchor="middle" fontSize="9" fontWeight="700" fill="#4ade80">{ar ? "السيد Davies، تقنية المعلومات" : "Mr. Davies, IT"}</text>
+        <text className="wi-flipB" x="100" y="112" textAnchor="middle" fontSize="8" fontWeight="700" fill="#fb4b5b">{ar ? "رقم مجهول" : "Unknown number"}</text>
         <circle cx="78" cy="150" r="9" fill="#fb4b5b" /><circle cx="122" cy="150" r="9" fill="#4ade80" />
       </svg>
     );
   if (v === "clock")
     return (
-      <svg viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
+      <svg style={{ direction: "ltr" }} viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
         <circle cx="100" cy="100" r="74" fill="#12122a" stroke="#fb4b5b" strokeWidth="4" />
         {Array.from({ length: 12 }).map((_, i) => <line key={i} x1="100" y1="34" x2="100" y2={i % 3 === 0 ? 46 : 40} stroke="#f5f3ff" strokeWidth="2" transform={`rotate(${i * 30} 100 100)`} />)}
         <line className="wi-hand" x1="100" y1="100" x2="100" y2="48" stroke="#fb4b5b" strokeWidth="3" strokeLinecap="round" />
@@ -98,6 +99,8 @@ function Picture({ v }: { v: Visual }) {
 }
 
 export default function WhisperIntro({ onDone }: { onDone: () => void }) {
+  const { locale } = useI18n();
+  const ar = locale === "ar";
   const [shot, setShot] = useState(0);
   const current = SHOTS[shot];
   const isTitle = current.visual === "title";
@@ -128,7 +131,7 @@ export default function WhisperIntro({ onDone }: { onDone: () => void }) {
       className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden text-[#f5f3ff]"
       style={{ background: "radial-gradient(40rem 28rem at 50% 40%, rgba(168,85,247,.22), #05050c 70%)" }}
       role="dialog"
-      aria-label="Mission 3 intro"
+      aria-label={ar ? "مقدمة المهمة 3" : "Mission 3 intro"}
     >
       <style>{CSS}</style>
 
@@ -142,26 +145,32 @@ export default function WhisperIntro({ onDone }: { onDone: () => void }) {
         className="absolute end-5 top-[calc(12vh+12px)] z-10 rounded-lg border border-white/20 px-3 py-1.5 text-xs text-[#b8b5c9] transition hover:border-white/50 hover:text-white"
         style={MONO}
       >
-        Skip intro &#9656;
+        {ar ? "تخطي المقدمة" : "Skip intro"} &#9656;
       </button>
 
       {/* one shot at a time; key={shot} replays the fade-in */}
       <div key={shot} className="wi-fade flex flex-col items-center gap-6 px-6 text-center">
         {!isTitle && (
           <>
-            {current.kicker && <p className="text-[11px] tracking-[0.35em] text-[#A855F7]" style={MONO}>{current.kicker}</p>}
-            <Picture v={current.visual} />
-            <p className="max-w-xl text-2xl font-bold sm:text-3xl">{current.line}</p>
+            {current.kicker && <p className="text-[11px] tracking-[0.35em] text-[#A855F7]" style={MONO}>{ar ? "ثانوية إلمهرست | الاثنين | 7:42 صباحًا" : current.kicker}</p>}
+            <Picture v={current.visual} ar={ar} />
+            <p className="max-w-xl text-2xl font-bold sm:text-3xl">{ar ? [
+              "معظم الهجمات لا تبدأ بسطر برمجي.",
+              "بل تبدأ بصوت.",
+              "وباسم تثق به.",
+              "وبموعد نهائي غير موجود.",
+              "",
+            ][shot] : current.line}</p>
           </>
         )}
 
         {isTitle && (
           <>
-            <p className="text-[11px] tracking-[0.5em] text-[#A855F7]" style={MONO}>CYBERGUARD  |  MISSION 03</p>
+            <p className="text-[11px] tracking-[0.5em] text-[#A855F7]" style={MONO}>{ar ? "CYBERGUARD | المهمة 03" : "CYBERGUARD  |  MISSION 03"}</p>
             <h1 className="wi-glitch relative text-5xl font-black tracking-[0.12em] sm:text-7xl" style={{ textShadow: "3px 0 #ee2a7b, -3px 0 #4cc9ff, 0 0 40px rgba(168,85,247,.6)" }}>
-              Manipulated
+              {ar ? "المُتلاعب به" : "Manipulated"}
             </h1>
-            <p className="max-w-md text-sm text-[#b8b5c9]">Social engineering: hacking people, not computers.</p>
+            <p className="max-w-md text-sm text-[#b8b5c9]">{ar ? "الهندسة الاجتماعية: اختراق الناس، لا أجهزة الكمبيوتر." : "Social engineering: hacking people, not computers."}</p>
             <button
               type="button"
               autoFocus
@@ -169,7 +178,7 @@ export default function WhisperIntro({ onDone }: { onDone: () => void }) {
               className="rounded-xl px-8 py-3 text-sm font-bold tracking-[0.25em] text-[#070711] transition hover:brightness-110 active:scale-95"
               style={{ ...MONO, background: "#A855F7", boxShadow: "0 0 30px rgba(168,85,247,.5)" }}
             >
-              &#9656; BEGIN
+              &#9656; {ar ? "ابدأ" : "BEGIN"}
             </button>
           </>
         )}

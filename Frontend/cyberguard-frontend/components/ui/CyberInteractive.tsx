@@ -238,7 +238,10 @@ export function CyberCard({
 export interface TerminalHeaderProps {
   title?: string;                                    // e.g. "cyberguard@realm:~/missions"
   status?: "ONLINE" | "OFFLINE" | "ALERT" | "SECURE";
+  statusLabel?: string;
+  statusPrefix?: string;
   clearance?: string;                                // e.g. "AGENT" (age tiers were removed)
+  clearancePrefix?: string;
   accent?: Accent;
   right?: ReactNode;                                 // optional extra (XP, user name...)
   className?: string;
@@ -254,7 +257,10 @@ const STATUS_COLOR: Record<NonNullable<TerminalHeaderProps["status"]>, string> =
 export function TerminalHeader({
   title = "cyberguard@realm:~",
   status = "ONLINE",
+  statusLabel = status,
+  statusPrefix = "STATUS",
   clearance = "AGENT", // was "TIER 1"; the platform now has one audience
+  clearancePrefix = "CLEARANCE",
   accent = "cyan",
   right,
   className = "",
@@ -292,12 +298,12 @@ export function TerminalHeader({
           style={{ background: statusColor, boxShadow: `0 0 8px ${statusColor}` }}
           aria-hidden="true"
         />
-        STATUS: {status}
+        {statusPrefix}: {statusLabel}
       </p>
 
       {/* CLEARANCE chip */}
       <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#f6c453]">
-        CLEARANCE: {clearance}
+        {clearancePrefix}: {clearance}
       </p>
 
       {right}

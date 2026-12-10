@@ -1,3 +1,5 @@
+import { FINALE_ARABIC } from "./finaleBank.ar";
+
 /*
   The Takeover question bank. 84 school-life questions, 21 per realm.
   Each run draws 3 from each realm (12 total). Defender only. Fictional data.
@@ -29,6 +31,8 @@ export type FinaleQuestion = {
   correct: 0 | 1 | 2 | 3;
   why: string;
 };
+
+export type FinaleLocale = "en" | "ar";
 
 export const REALM_STANDARDS: Record<1 | 2 | 3 | 4, string> = {
   1: "NIST SP 800-63B-4",
@@ -433,11 +437,29 @@ function shuffleChoices(item: FinaleQuestion): FinaleQuestion {
 }
 
 /** Three questions from each realm, shuffled into one 12-question run. */
-export function drawFinaleRound(): FinaleQuestion[] {
+export function drawFinaleRound(locale: FinaleLocale = "en"): FinaleQuestion[] {
   const picked: FinaleQuestion[] = [];
   for (const realm of [1, 2, 3, 4] as const) {
     const pool = shuffle(FINALE_BANK.filter((item) => item.realm === realm));
-    picked.push(...pool.slice(0, 3).map(shuffleChoices));
+    picked.push(
+      ...pool.slice(0, 3).map((item) => {
+        if (locale === "en") return shuffleChoices(item);
+
+        const translation = FINALE_ARABIC[item.id];
+        if (!translation) {
+          throw new Error(`Missing Arabic finale translation for ${item.id}`);
+        }
+
+        const arabicChoices = translation.choices.slice(1);
+        arabicChoices.splice(item.correct, 0, translation.choices[0]);
+        return shuffleChoices({
+          ...item,
+          prompt: translation.prompt,
+          choices: arabicChoices as FinaleQuestion["choices"],
+          why: translation.why,
+        });
+      }),
+    );
   }
   return shuffle(picked);
 }

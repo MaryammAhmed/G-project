@@ -8,6 +8,8 @@ import { TerminalHeader } from "@/components/ui/CyberInteractive";
 import CompanionSkeleton from "@/components/mission/CompanionSkeleton";
 import type { Mood } from "@/lib/mission/types";
 import { API_BASE_URL } from "@/lib/api";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
+import { localizeMissionBadge } from "@/lib/mission/localization";
 
 const API = API_BASE_URL;
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
@@ -39,8 +41,15 @@ const MODULE_META: Record<number, { icon: string; title: string; color: string }
   3: { icon: "🎭", title: "Manipulated", color: "#A855F7" },
   4: { icon: "🤖", title: "Overshared", color: "#FBBF24" },
 };
+const MODULE_TITLE_KEYS: Record<number, TranslationKey> = {
+  1: "profile.module.vault",
+  2: "profile.module.phish",
+  3: "profile.module.social",
+  4: "profile.module.ai",
+};
 
 export default function ProfilePage() {
+  const { locale, t } = useI18n();
   const router = useRouter();
   const [progress, setProgress] = useState<ProgressResponse | null>(null);
   const [username, setUsername] = useState<string>("Agent");
@@ -81,7 +90,7 @@ export default function ProfilePage() {
   };
 
   const handleDelete = async () => {
-    if (!confirm("This will permanently delete your account, all progress, and all data. This cannot be undone. Continue?")) return;
+    if (!confirm(t("profile.deleteConfirm"))) return;
 
     setBusy(true);
     const token = localStorage.getItem("token");
@@ -97,7 +106,7 @@ export default function ProfilePage() {
       router.push("/login");
     } else {
       const body = await res.json().catch(() => ({}));
-      alert("Delete failed: " + (body.detail || res.status));
+      alert(t("profile.deleteFailed") + (body.detail || res.status));
     }
   };
 
@@ -113,9 +122,9 @@ export default function ProfilePage() {
   if (error) return (
     <CyberShell variant="app" accent="brick">
       <div className="p-8 text-red-500 font-mono text-center">
-        <p className="text-2xl font-bold mb-4">SYSTEM ERROR</p>
+        <p className="text-2xl font-bold mb-4">{t("profile.systemError")}</p>
         <p>{error}</p>
-        <button onClick={() => router.push("/map")} className="mt-6 px-4 py-2 border border-red-500 rounded hover:bg-red-500/20">RETURN TO MAP</button>
+        <button onClick={() => router.push("/map")} className="mt-6 px-4 py-2 border border-red-500 rounded hover:bg-red-500/20">{t("profile.returnToMap")}</button>
       </div>
     </CyberShell>
   );
@@ -123,7 +132,7 @@ export default function ProfilePage() {
   if (!progress) return (
     <CyberShell variant="app" accent="cyan">
       <div className="grid h-screen place-items-center text-cyan-300 font-mono tracking-widest animate-pulse">
-        DECRYPTING AGENT FILE...
+        {t("profile.decrypting")}
       </div>
     </CyberShell>
   );
@@ -138,10 +147,13 @@ export default function ProfilePage() {
           <TerminalHeader
             title="cyberguard_XD"
             status="ONLINE"
-            clearance="AGENT"
+            statusLabel={t("profile.online")}
+            statusPrefix={t("terminal.statusPrefix")}
+            clearance={t("profile.agentClearance")}
+            clearancePrefix={t("terminal.clearancePrefix")}
             right={
               <Link href="/map" className="rounded-full border border-cyan-300/40 bg-cyan-300/10 px-3 py-1 text-[10px] font-bold tracking-[0.2em] text-cyan-200 transition hover:border-cyan-200 hover:bg-cyan-300/20" style={MONO}>
-                &larr; BACK TO MAP
+                &larr; {t("mission.backToMap")}
               </Link>
             }
           />
@@ -161,28 +173,28 @@ export default function ProfilePage() {
                 <h1 className="text-3xl font-black tracking-widest text-[#f5f3ff] uppercase" style={MONO}>
                   {username}
                 </h1>
-                <p className="text-xs tracking-[0.3em] text-cyan-400" style={MONO}>CLEARANCE: AGENT | ACTIVE</p>
+                <p className="text-xs tracking-[0.3em] text-cyan-400" style={MONO}>{t("profile.clearance")}</p>
               </div>
 
               {/* --- STATS SECTION --- */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="rounded-xl border border-amber-300/30 bg-amber-300/5 p-4 text-center">
-                  <p className="text-[10px] tracking-widest text-amber-300/70 mb-1" style={MONO}>TOTAL XP</p>
+                  <p className="text-[10px] tracking-widest text-amber-300/70 mb-1" style={MONO}>{t("profile.totalXp")}</p>
                   <p className="text-3xl font-black text-amber-300" style={MONO}>{progress.total_score}</p>
                 </div>
                 <div className="rounded-xl border border-cyan-300/30 bg-cyan-300/5 p-4 text-center">
-                  <p className="text-[10px] tracking-widest text-cyan-300/70 mb-1" style={MONO}>MODULES SECURED</p>
+                  <p className="text-[10px] tracking-widest text-cyan-300/70 mb-1" style={MONO}>{t("profile.modulesSecured")}</p>
                   <p className="text-3xl font-black text-cyan-300" style={MONO}>{completedCount} / 4</p>
                 </div>
                 <div className="rounded-xl border border-emerald-300/30 bg-emerald-300/5 p-4 text-center">
-                  <p className="text-[10px] tracking-widest text-emerald-300/70 mb-1" style={MONO}>TOTAL ATTEMPTS</p>
+                  <p className="text-[10px] tracking-widest text-emerald-300/70 mb-1" style={MONO}>{t("profile.totalAttempts")}</p>
                   <p className="text-3xl font-black text-emerald-300" style={MONO}>{totalAttempts}</p>
                 </div>
               </div>
 
               {/* --- MODULES SECTION --- */}
               <div className="space-y-4">
-                <h2 className="text-sm font-bold tracking-[0.3em] text-[#f5f3ff] border-b border-white/10 pb-2" style={MONO}>MISSION ARCHIVES</h2>
+                <h2 className="text-sm font-bold tracking-[0.3em] text-[#f5f3ff] border-b border-white/10 pb-2" style={MONO}>{t("profile.archives")}</h2>
                 <div className="grid gap-4 md:grid-cols-2">
                   {progress.modules.map((m) => {
                     const meta = MODULE_META[m.module];
@@ -203,21 +215,21 @@ export default function ProfilePage() {
                           <div>
                             <p className="text-[10px] tracking-widest mb-1" style={{ ...MONO, color: meta.color }}>MODULE 0{m.module}</p>
                             <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                              <span>{meta.icon}</span> {meta.title}
+                              <span>{meta.icon}</span> {locale === "ar" ? t(MODULE_TITLE_KEYS[m.module]) : meta.title}
                             </h3>
                           </div>
-                          <span className="text-2xl" title={isDone ? "Secured" : isUnlocked ? "Unlocked" : "Locked"}>
+                          <span className="text-2xl" title={isDone ? t("profile.secured") : isUnlocked ? t("profile.unlocked") : t("profile.locked")}>
                             {isDone ? "✅" : isUnlocked ? "🔓" : "🔒"}
                           </span>
                         </div>
                         
                         <div className="grid grid-cols-2 gap-2 text-xs" style={MONO}>
                           <div className="rounded bg-black/40 p-2 border border-white/5">
-                            <span className="block text-[9px] text-gray-500 mb-0.5">BEST SCORE</span>
+                            <span className="block text-[9px] text-gray-500 mb-0.5">{t("profile.bestScore")}</span>
                             <span className="text-amber-300">{m.best_score} XP</span>
                           </div>
                           <div className="rounded bg-black/40 p-2 border border-white/5">
-                            <span className="block text-[9px] text-gray-500 mb-0.5">ATTEMPTS</span>
+                            <span className="block text-[9px] text-gray-500 mb-0.5">{t("profile.attempts")}</span>
                             <span className="text-white">{m.attempts}</span>
                           </div>
                         </div>
@@ -228,7 +240,7 @@ export default function ProfilePage() {
               </div>
 
               <div className="space-y-3 pt-4 border-t border-white/10">
-                <h2 className="text-sm font-bold tracking-[0.3em] text-[#f5f3ff]" style={MONO}>LEVEL BADGES</h2>
+                <h2 className="text-sm font-bold tracking-[0.3em] text-[#f5f3ff]" style={MONO}>{t("profile.levelBadges")}</h2>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {(progress.levels ?? []).map((level) => {
                     const color = BADGE_COLORS[level.module - 1] ?? "#f5f3ff";
@@ -246,12 +258,12 @@ export default function ProfilePage() {
                         <div className="mx-auto grid h-12 w-12 place-items-center rounded-full border text-xl" style={{ borderColor: color }}>
                           {level.completed ? level.badge_icon : "🔒"}
                         </div>
-                        <p className="mt-2 text-[10px] tracking-widest" style={{ ...MONO, color }}>{level.badge_title.toUpperCase()}</p>
+                        <p className="mt-2 text-[10px] tracking-widest" style={{ ...MONO, color }}>{localizeMissionBadge(level.module, level.level, locale, level.badge_title).toUpperCase()}</p>
                       </div>
                     );
                   })}
                 </div>
-                {completedCount === 4 && <Badge icon="⭐" label="CyberGuard Elite" color="#f5f3ff" />}
+                {completedCount === 4 && <Badge icon="⭐" label={locale === "ar" ? "نخبة CyberGuard" : "CyberGuard Elite"} color="#f5f3ff" />}
               </div>
 
               {/* --- DANGER ZONE / ACTIONS --- */}
@@ -261,7 +273,7 @@ export default function ProfilePage() {
                   className="flex-1 rounded-xl border border-white/20 bg-white/5 py-3 text-xs font-bold tracking-widest text-white transition hover:bg-white/10"
                   style={MONO}
                 >
-                  🚪 LOGOUT
+                  {t("profile.logout")}
                 </button>
                 <button
                   onClick={handleDelete}
@@ -269,14 +281,14 @@ export default function ProfilePage() {
                   className="flex-1 rounded-xl border border-rose-500/50 bg-rose-500/10 py-3 text-xs font-bold tracking-widest text-rose-400 transition hover:bg-rose-500/20 disabled:opacity-50"
                   style={MONO}
                 >
-                  {busy ? "DELETING DATA..." : "⚠️ DELETE ACCOUNT"}
+                  {busy ? t("profile.deleting") : t("profile.deleteAccount")}
                 </button>
               </div>
               
             </div>
             
             {/* The skeleton companion sits in the bottom right of the main frame */}
-            <div className="pointer-events-none fixed bottom-4 right-4 z-50 origin-bottom-right scale-75 sm:scale-100">
+            <div className="pointer-events-none fixed bottom-4 end-4 z-50 origin-bottom-right scale-75 sm:scale-100">
               <CompanionSkeleton mood={skeletonMood} />
             </div>
 

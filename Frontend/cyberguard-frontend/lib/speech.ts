@@ -9,7 +9,8 @@ import { API_BASE_URL } from "@/lib/api";
 
 const API = API_BASE_URL;
 
-const pending: string[] = [];
+type SpeechLocale = "en" | "ar";
+const pending: { text: string; locale: SpeechLocale }[] = [];
 const cache = new Map<string, ArrayBuffer>();
 let current: AudioBufferSourceNode | null = null;
 let element: HTMLAudioElement | null = null;
@@ -37,13 +38,14 @@ if (typeof window !== "undefined") {
   );
 }
 
-function browserSpeak(text: string): Promise<void> {
+function browserSpeak(text: string, locale: SpeechLocale): Promise<void> {
   return new Promise((resolve) => {
     if (typeof window === "undefined" || !window.speechSynthesis) {
       resolve();
       return;
     }
     const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = locale === "ar" ? "ar-SA" : "en-US";
     utterance.rate = 1;
     utterance.pitch = 1;
     utterance.onend = () => resolve();
@@ -135,11 +137,16 @@ async function drain(token: number) {
   if (busy) return;
   busy = true;
   while (pending.length && token === generation) {
-    const text = pending.shift() as string;
+    const item = pending.shift() as { text: string; locale: SpeechLocale };
+    const { text, locale } = item;
+    if (locale === "ar") {
+      await browserSpeak(text, locale);
+      continue;
+    }
     const wav = await fetchWav(text);
     if (token !== generation) break;
     if (!wav) {
-      await browserSpeak(text);
+      await browserSpeak(text, locale);
       continue;
     }
     const played = await playWav(wav.slice(0), token);
@@ -151,10 +158,11 @@ async function drain(token: number) {
 }
 
 /** Queue a line. A new line waits until the one already speaking finishes. */
-export function speak(text: string) {
+export function speak(text: string, locale?: SpeechLocale) {
   if (typeof window === "undefined" || !text.trim()) return;
   unlockAudio();
-  pending.push(text);
+  const activeLocale = locale ?? (document.documentElement.lang === "ar" ? "ar" : "en");
+  pending.push({ text, locale: activeLocale });
   drain(generation);
 }
 

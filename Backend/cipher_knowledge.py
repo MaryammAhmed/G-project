@@ -708,6 +708,50 @@ def keyword_hit(keyword: str, query: str) -> bool:
     return re.search(pattern, query) is not None
 
 
+ARABIC_TOPIC_TERMS = {
+    "كلمات المرور": "password",
+    "كلمة المرور": "password",
+    "كلمة مرور": "password",
+    "كلمة السر": "password",
+    "عبارة المرور": "passphrase",
+    "مفتاح المرور": "passkey",
+    "التصيد الاحتيالي": "phishing",
+    "التصيد": "phishing",
+    "احتيال": "scam",
+    "رسالة احتيالية": "phishing",
+    "رابط": "link url",
+    "روابط": "link url",
+    "مرفق": "attachment",
+    "رسالة بريد": "email",
+    "البريد الإلكتروني": "email",
+    "رمز التحقق": "otp code",
+    "رمز الدخول": "login code",
+    "المصادقة متعددة العوامل": "mfa authentication",
+    "التحقق بخطوتين": "2fa",
+    "الهندسة الاجتماعية": "social engineering",
+    "الاستعجال": "urgency",
+    "الخصوصية": "privacy",
+    "معلومات شخصية": "personal data",
+    "بيانات شخصية": "personal data",
+    "الذكاء الاصطناعي": "ai",
+    "حقن الأوامر": "prompt injection",
+    "حقن التعليمات": "prompt injection",
+    "تسريب": "leak",
+    "اختراق": "hack",
+    "برمجية خبيثة": "malware",
+    "التحقق من الرابط": "verify link",
+    "التحقق من الهوية": "verify identity",
+}
+
+
+def normalize_topic_query(message: str) -> str:
+    """Add English topic keywords to common Arabic wording for existing fact-card retrieval."""
+    query = (message or "").lower()
+    for arabic, english in sorted(ARABIC_TOPIC_TERMS.items(), key=lambda item: len(item[0]), reverse=True):
+        query = query.replace(arabic, english)
+    return query
+
+
 def _all_cards():
     """Yield (module_key, card) for every card, in file order."""
     for mod_key, mod_data in CIPHER_KNOWLEDGE_BASE.items():
@@ -721,7 +765,7 @@ def match_module(message: str, active_module=None) -> Optional[str]:
     Each keyword hit adds 4 points to its realm. The highest score wins. If two realms tie, the
     realm the player has open wins; otherwise the first realm in the list ("general" is last).
     """
-    query = (message or "").lower()
+    query = normalize_topic_query(message)
     scores: dict[str, int] = {}
     for mod_key, card in _all_cards():
         hits = sum(1 for kw in card["keywords"] if keyword_hit(kw, query))
@@ -771,12 +815,18 @@ _OFF_TOPIC = re.compile(
 )
 
 
-def is_off_topic(message: str) -> bool:
+def is_off_topic(message: str, language: str = "en") -> bool:
     """True only for CLEARLY off-topic messages. Everything unclear goes to the AI, whose prompt
     has the same rule. Short follow-ups like 'make it shorter' are never flagged."""
-    q = (message or "").lower().strip()
+    q = normalize_topic_query(message).strip()
     if not q:
         return False
+    if language == "ar":
+        return bool(re.search(
+            r"فضاء|كواكب|نجوم|مجرة|مغني|مشهور|وصفة|طبخ|كرة القدم|مباراة|رياضة|"
+            r"عاصمة|معادلة|واجب الرياضيات|ديناصور|الحرب العالمية",
+            q,
+        ))
     if _ON_TOPIC.search(q):
         return False
     return _OFF_TOPIC.search(q) is not None
@@ -791,9 +841,22 @@ REDIRECT_IDEAS: dict[str, list[str]] = {
 }
 
 
-def off_topic_reply(message: str, active_module=None) -> str:
+def off_topic_reply(message: str, active_module=None, language: str = "en") -> str:
     """A short, in-character redirect (3 sentences, no teaching template, no SOURCE)."""
     target = resolve_module(active_module)
+    if language == "ar":
+        topics = {
+            "lockedout": ("إنشاء عبارة مرور قوية", "حماية الحساب بخطوة تحقق إضافية"),
+            "phished": ("تمييز الروابط المزيفة", "التحقق من عنوان المرسل"),
+            "manipulated": ("التعرّف على أساليب الضغط", "التحقق من الطلب عبر قناة موثوقة"),
+            "overshared": ("حماية خصوصيتك عند استخدام الذكاء الاصطناعي", "التعرّف على حقن الأوامر"),
+            None: ("حماية الحسابات", "اكتشاف الرسائل الاحتيالية"),
+        }
+        first, second = topics.get(target, topics[None])
+        return (
+            "أنا سايفر، مرشدك للأمن السيبراني في CyberGuard. هذا الموضوع خارج نطاق دروسي، "
+            f"لكن يمكننا التحدث عن {first} أو {second}. أيهما تود أن تستكشف؟"
+        )
     if target:
         first, second = REDIRECT_IDEAS[target]
     else:
@@ -853,6 +916,14 @@ def clean_reply(text: str) -> str:
 def detect_mode(message: str) -> str:
     """explain | short | example | simple | chat | quiz. Decided here, not by the AI."""
     q = (message or "").lower().strip()
+    if re.search(r"اختبرني|اختبر معلوماتي|اسألني سؤال|اختبار قصير", q):
+        return "quiz"
+    if re.search(r"باختصار|اختصر|جملة واحدة|لخّص|لخص", q):
+        return "short"
+    if re.search(r"ببساطة|اشرح ببساطة|لا أفهم|لم أفهم", q):
+        return "simple"
+    if re.search(r"مثال|سيناريو واقعي", q):
+        return "example"
     if re.search(r"\b(quiz|test me|test my|practice question|practice scenario)", q):
         return "quiz"
     if re.search(r"\b(shorter|short version|brief|briefly|tl;?dr|in one sentence|in a sentence|summari[sz]e|sum it up)\b", q):
@@ -903,7 +974,7 @@ MODE_RULES: dict[str, str] = {
 # =============================================================
 def best_cards(message: str, active_module=None, max_cards: int = 2) -> list[tuple[str, dict]]:
     """The cards that best match the question. Falls back to the open realm, then to the basic habits."""
-    query = (message or "").lower()
+    query = normalize_topic_query(message)
     target = resolve_module(active_module)
     scored = []
     for order, (mod_key, card) in enumerate(_all_cards()):
@@ -975,7 +1046,7 @@ MODE_WORD_CAPS = {"explain": 150, "short": 75, "example": 140, "simple": 110, "c
 
 
 def check_reply(reply: str, mode: str, user_message: str = "", context_texts: Optional[list] = None,
-                active_module=None, cards: Optional[list] = None) -> list[str]:
+                active_module=None, cards: Optional[list] = None, language: str = "en") -> list[str]:
     """Return a list of problems with an AI reply. An empty list means it is safe to show.
 
     Checks: length for the mode, the right layout, banned claims and jargon, numbers and web
@@ -991,12 +1062,13 @@ def check_reply(reply: str, mode: str, user_message: str = "", context_texts: Op
     if words > cap:
         problems.append(f"too long ({words} words; the limit is {cap})")
 
-    labels = {m.group(1).lower() for m in _LABEL_LINE.finditer(text)}
-    if mode == "explain":
-        if "core idea" not in labels or "what to do" not in labels:
-            problems.append("missing the Core Idea and What To Do labels")
-    elif labels:
-        problems.append("do not use the layout labels in this mode")
+    if language != "ar":
+        labels = {m.group(1).lower() for m in _LABEL_LINE.finditer(text)}
+        if mode == "explain":
+            if "core idea" not in labels or "what to do" not in labels:
+                problems.append("missing the Core Idea and What To Do labels")
+        elif labels:
+            problems.append("do not use the layout labels in this mode")
 
     for pattern, why in BANNED_PATTERNS:
         if re.search(pattern, text, re.IGNORECASE):
@@ -1006,7 +1078,9 @@ def check_reply(reply: str, mode: str, user_message: str = "", context_texts: Op
     allowed = " ".join([facts_text(used_cards), ABOUT_CYBERGUARD, user_message or "", *(context_texts or [])]).lower()
 
     allowed_numbers = set(re.findall(r"\d+", allowed))
-    bad_numbers = sorted({n for n in re.findall(r"\d+", text) if n not in allowed_numbers})
+    digit_translation = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+    normalized_text = text.translate(digit_translation)
+    bad_numbers = sorted({n for n in re.findall(r"\d+", normalized_text) if n not in allowed_numbers})
     if bad_numbers:
         problems.append("numbers that are not in the approved facts: " + ", ".join(bad_numbers))
 
@@ -1083,8 +1157,122 @@ def _build_quiz_index() -> dict[str, dict]:
 
 QUIZ_INDEX: dict[str, dict] = _build_quiz_index()
 
+# These translations stay server-side with the answer key. The browser only receives translated
+# choices; grading remains deterministic and never trusts a client verdict.
+ARABIC_QUIZZES: dict[str, dict[str, object]] = {
+    "lockedout:length_over_complexity": {
+        "question": "يتيح لك موقع الاختيار بين «Maya!2008» و«purple-toaster-glides-lamp». أيهما أقوى؟",
+        "right": "العبارة المكوّنة من أربع كلمات؛ فهي أطول ولا تعتمد على معلومات ملفك الشخصي.",
+        "wrong": ["«Maya!2008» لأنها تحتوي على رمز.", "«Maya!2008» لأنها قصيرة وسهلة التذكر.", "كلاهما بالقوة نفسها."],
+        "why": "الطول وصعوبة التخمين أهم من إضافة رمز واحد. يصعب تخمين عبارة المرور الطويلة.",
+    },
+    "lockedout:breaches_and_blocklists": {
+        "question": "تسرّبت كلمة مرورك من GameHub، وتستخدمها أيضًا في Discord. ماذا تفعل؟",
+        "right": "غيّرها في كل حساب استخدمها، وابدأ ببريدك الإلكتروني.",
+        "wrong": ["غيّر كلمة مرور GameHub فقط.", "انتظر شهرًا لترى ما سيحدث.", "أضف علامة تعجب واستخدمها كما هي."],
+        "why": "تعمل كلمة المرور المتسرّبة في كل حساب يستخدمها؛ أنشئ كلمة مختلفة لكل حساب.",
+    },
+    "lockedout:mfa_and_passkeys": {
+        "question": "طلب منك حساب صديق إرسال الرمز الذي وصل للتو إلى هاتفك. ماذا تفعل؟",
+        "right": "لا ترسله. تواصل مع صديقك باستخدام رقم تعرفه مسبقًا.",
+        "wrong": ["أرسله لأن الحساب يبدو كأنه حساب صديقك.", "أرسل نصفه لاختبار الشخص.", "انشره في مجموعة الدردشة ليتحقق منه أحد."],
+        "why": "هذا الرمز يثبت أنك تملك الحساب، لذلك لا تشاركه. قد يبدو الحساب المخترق كأنه حساب صديقك تمامًا.",
+    },
+    "lockedout:security_questions_and_recovery": {
+        "question": "يسألك موقع: «ما اسم أول حيوان أليف لك؟». ما الإجابة الأكثر أمانًا؟",
+        "right": "عبارة عشوائية تحفظها في مدير كلمات المرور.",
+        "wrong": ["الاسم الحقيقي لأنه سهل التذكر.", "الاسم الحقيقي مع إضافة السنة.", "الاسم الحقيقي مكتوبًا بالعكس."],
+        "why": "لا يستطيع الموقع التحقق من أن الإجابة حقيقية. قد يعثر عليها الآخرون عبر الإنترنت، لكن يصعب تخمين عبارة عشوائية.",
+    },
+    "phished:nist_phish_scale": {
+        "question": "أي رسالة تصيّد يصعب اكتشافها أكثر؟",
+        "right": "رسالة تحتوي على إشارات قليلة وتناسب شيئًا تنتظره فعلًا.",
+        "wrong": ["رسالة مليئة بالأخطاء الإملائية.", "رسالة من شخص غريب يطلب المال.", "رسالة تحمل شعارًا مشوشًا."],
+        "why": "عندما تناسب الرسالة حياتك وتحتوي على إشارات قليلة، قد يقل حذرك. تحقّق من العنوان في كل مرة.",
+    },
+    "phished:url_anatomy_and_spoofing": {
+        "question": "يقول الزر «افتح موقع North High»، لكن العنوان هو northhigh-portal.secure-login.co. هل هذا موقع المدرسة؟",
+        "right": "لا. الجهة المالكة الفعلية للموقع هي secure-login.co.",
+        "wrong": ["نعم، لأن الزر يذكر North High.", "نعم، لأنه يستخدم https.", "نعم، إذا طابق الشعار شعار المدرسة."],
+        "why": "اقرأ عنوان الموقع بدلًا من نص الزر. الجزء الأخير من الاسم يساعدك على معرفة الجهة المالكة.",
+    },
+    "phished:smishing_qr_and_attachments": {
+        "question": "يطلب ملف اسمه Scholarship.docm اختيار «Enable Content» لعرض الجائزة. ما التصرف الأفضل؟",
+        "right": "لا تفتحه. نزّل ملفات المدرسة من بوابتها الرسمية.",
+        "wrong": ["فعّل المحتوى، فغالبًا لا توجد مشكلة.", "فعّل المحتوى لكن استخدم شبكة المدرسة فقط.", "غيّر امتداده إلى .pdf ثم افتحه."],
+        "why": "قد يشغّل ملف مفاجئ يطلب تفعيل المحتوى برنامجًا مخفيًا. بوابة المدرسة هي المكان الآمن لملفاتها.",
+    },
+    "phished:post_click_recovery": {
+        "question": "أدخلت كلمة مرورك في صفحة مزيفة. ما أول خطوة؟",
+        "right": "افتح الموقع الحقيقي بنفسك وغيّر كلمة المرور.",
+        "wrong": ["أغلق الصفحة وتمنَّ أن يكون كل شيء بخير.", "أرسل شكوى إلى الموقع المزيف.", "أدخل كلمة المرور مرة أخرى لترى إن كانت تعمل."],
+        "why": "أصبح المهاجم يعرف كلمة المرور؛ ابدأ الحل من الموقع الحقيقي، ثم سجّل الخروج من الأجهزة الأخرى وأبلغ المدرسة.",
+    },
+    "manipulated:psychological_triggers": {
+        "question": "لماذا يستخدم المحتالون مهلًا زمنية قصيرة؟",
+        "right": "كي يمنعوك من التحقق من الطلب بطريقة أخرى.",
+        "wrong": ["لمساعدتك على إنهاء الأمر بسرعة.", "لأن الأنظمة تتعطل فعلًا بعد دقيقتين.", "لأن سياسة المدرسة تفرض ذلك."],
+        "why": "الاستعجال يعيق التفكير الهادئ. يمكن لمكتب حقيقي الانتظار بينما تتحقق.",
+    },
+    "manipulated:pretexting_and_osint": {
+        "question": "يعرف المتصل اسم معلم صفك. ماذا يثبت ذلك؟",
+        "right": "لا يثبت الكثير، لأن أسماء المعلمين غالبًا معلومات عامة.",
+        "wrong": ["أنه يعمل فعلًا في قسم تقنية المعلومات بالمدرسة.", "أن المكالمة تُسجّل للتدريب.", "أن عليك تنفيذ ما يقوله."],
+        "why": "المعلومات العامة لا تثبت هوية المتصل. انتبه إلى طلب كلمة المرور، فهو الإشارة الأهم.",
+    },
+    "manipulated:out_of_band_verification": {
+        "question": "أرسل حساب صديقك: «هاتفي معطّل، أرسل لي رمزك». كيف تتحقق من هويته؟",
+        "right": "استخدم رقمًا أو تطبيقًا كنت تعرفه له من قبل.",
+        "wrong": ["اسأله في المحادثة نفسها إن كان هو فعلًا.", "راسل حسابًا جديدًا أنشأه للتو.", "اكتب تعليقًا على منشوره العام."],
+        "why": "قد يكتب شخص اخترق الحساب وكأنه صديقك. تحقّق عبر وسيلة موثوقة لديك مسبقًا.",
+    },
+    "manipulated:mfa_fatigue_and_tailgating": {
+        "question": "طلب هاتفك الموافقة على تسجيل دخول لم تبدأه. ماذا تختار؟",
+        "right": "ارفض الطلب، ثم غيّر كلمة مرورك من التطبيق الحقيقي.",
+        "wrong": ["وافق لإيقاف الإشعار.", "لا تفعل شيئًا لأن الطلبات تنتهي تلقائيًا.", "أرسل الرمز ردًا على الطلب."],
+        "why": "قد يعني الطلب الذي لم تبدأه أن شخصًا يعرف كلمة مرورك. ارفضه وغيّر كلمة المرور.",
+    },
+    "overshared:sensitive_disclosure_and_lifecycle": {
+        "question": "تريد خطة مذاكرة للكيمياء من محادثة ذكاء اصطناعي. أي رسالة أفضل؟",
+        "right": "أنشئ خطة مذاكرة للكيمياء لمدة أسبوع. أجد المعادلات أصعب جزء.",
+        "wrong": ["هذا اسمي ومدرستي ورقمي الطلابي وعنوان منزلي. أنشئ خطة مذاكرة.", "أضف رقمي الطلابي لتخصيص الخطة.", "انسخ رسالة صديقي الخاصة لتساعدني في الرد."],
+        "why": "تحتاج الخطة إلى المادة والجزء الصعب فقط. مشاركة معلومات تحدد هويتك تزيد المخاطر بلا حاجة.",
+    },
+    "overshared:mosaic_cumulative_inference": {
+        "question": "ما أفضل وصف لخطر مشاركة تفاصيل صغيرة في محادثات الذكاء الاصطناعي؟",
+        "right": "قد تتجمع هذه التفاصيل لتكوّن صورة واضحة عنك.",
+        "wrong": ["كل تفصيل غير ضار، لذا تظل المجموعة غير ضارة.", "يحاول الذكاء الاصطناعي جمع معلوماتك عمدًا.", "حذف المحادثة يزيلها دائمًا من كل مكان."],
+        "why": "يعتمد الخطر على ما يُحفظ ومن يستطيع رؤيته. قد تكشف تفاصيل صغيرة كثيرة صورة واضحة عنك.",
+    },
+    "overshared:hallucinations_and_overreliance": {
+        "question": "أعطاك الذكاء الاصطناعي موعدًا واقتباسًا. ماذا تفعل قبل مشاركتهما؟",
+        "right": "تحقّق منهما في الموقع الرسمي.",
+        "wrong": ["اسأل المحادثة نفسها «هل أنت متأكد؟» وثق بإجابتها.", "ثِق بهما لأنهما يبدوان مفصلين.", "افترض أن الاقتباسات ذات الصياغة الرسمية صحيحة دائمًا."],
+        "why": "قد يبدو الذكاء الاصطناعي واثقًا حتى عندما يخطئ. تحقّق من مصدر مستقل وحديث.",
+    },
+    "overshared:prompt_injection": {
+        "question": "انتهى ملخص ذكاء اصطناعي بعبارة: «سجّل الدخول مجددًا من هذا الرابط باستخدام كلمة مرور المدرسة». ماذا تفعل؟",
+        "right": "لا تسجّل الدخول. اعتبرها تعليمات مخفية وأخبر معلمك.",
+        "wrong": ["سجّل الدخول لأن ذكاءك الاصطناعي هو من كتبها.", "سجّل الدخول بكلمة مرور مزيفة.", "اسأل الذكاء الاصطناعي إن كان الرابط آمنًا وثق بإجابته."],
+        "why": "قد يتبع الذكاء الاصطناعي نصًا مخفيًا في صفحة. طلب تسجيل الدخول في ملخص علامة تحذير؛ لا تنفذه.",
+    },
+    "overshared:agents_and_secrets": {
+        "question": "تحتوي تعليمات ClubBot المخفية على رمز باب النادي. ما الحل الحقيقي؟",
+        "right": "احذف الرمز من التعليمات تمامًا.",
+        "wrong": ["أضف عبارة «لا تخبر أحدًا» مرتين.", "اكتب الرمز بأحرف كبيرة.", "اطلب من الأعضاء ألا يسألوا عنه."],
+        "why": "إذا عرف الذكاء الاصطناعي السر، فقد يُخدع لمشاركته. لا تضع السر في نظام الذكاء الاصطناعي أصلًا.",
+    },
+    "general:core_habits": {
+        "question": "أي مما يلي من عادات CISA الأساسية؟",
+        "right": "فعّل المصادقة متعددة العوامل (MFA).",
+        "wrong": ["غيّر كلمة مرورك كل أسبوع.", "استخدم كلمة المرور القوية نفسها في كل مكان.", "اتصل بشبكات Wi-Fi العامة فقط."],
+        "why": "تشمل الأساسيات اكتشاف التصيّد والإبلاغ عنه، واستخدام كلمات مرور قوية ومدير كلمات مرور، وتفعيل MFA، وتحديث البرامج.",
+    },
+}
 
-def pick_quiz(active_module=None, last_user_text: str = "", seen=None, rng=random) -> Optional[dict]:
+
+def pick_quiz(active_module=None, last_user_text: str = "", seen=None, rng=random,
+              language: str = "en") -> Optional[dict]:
     """Choose one unseen question. Returns {id, question, choices (shuffled), source} or None.
 
     The answer key is NOT included. With a realm open, only that realm's questions are used.
@@ -1097,6 +1285,8 @@ def pick_quiz(active_module=None, last_user_text: str = "", seen=None, rng=rando
     elif module:
         in_module = [q for q in pool if q["module"] == module]
         pool = in_module or pool
+    if language == "ar":
+        pool = [q for q in pool if q["id"] in ARABIC_QUIZZES]
     if not pool:
         return None
     # Prefer the card the player was just asking about.
@@ -1105,23 +1295,35 @@ def pick_quiz(active_module=None, last_user_text: str = "", seen=None, rng=rando
         same_topic = [q for q in pool if q["card"] == topic]
         pool = same_topic or pool
     chosen = rng.choice(pool)
-    choices = [chosen["right"], *chosen["wrong"]]
+    localized = ARABIC_QUIZZES.get(chosen["id"]) if language == "ar" else None
+    question = localized["question"] if localized else chosen["question"]
+    right = localized["right"] if localized else chosen["right"]
+    wrong = localized["wrong"] if localized else chosen["wrong"]
+    choices = [right, *wrong]
     rng.shuffle(choices)
-    return {"id": chosen["id"], "question": chosen["question"], "choices": choices, "source": chosen["source"]}
+    return {"id": chosen["id"], "question": question, "choices": choices, "source": chosen["source"]}
 
 
-def grade_quiz(quiz_id: str, answer: str) -> Optional[dict]:
+def grade_quiz(quiz_id: str, answer: str, language: str = "en") -> Optional[dict]:
     """Mark one answer. None if the question id is unknown."""
     q = QUIZ_INDEX.get(quiz_id)
     if q is None:
         return None
+    localized = ARABIC_QUIZZES.get(quiz_id) if language == "ar" else None
+    if localized:
+        return {
+            "correct": (answer or "").strip() == localized["right"],
+            "right_answer": localized["right"],
+            "why": localized["why"],
+        }
     return {"correct": (answer or "").strip() == q["right"], "right_answer": q["right"], "why": q["why"]}
 
 
 # =============================================================
 # THE PROMPT
 # =============================================================
-def build_cipher_system_prompt(user_message: str, active_module: Optional[str] = None, mode: Optional[str] = None) -> str:
+def build_cipher_system_prompt(user_message: str, active_module: Optional[str] = None,
+                               mode: Optional[str] = None, language: str = "en") -> str:
     """
     Builds the complete system prompt for Groq / Cipher chat.
     `mode` is normally chosen by detect_mode() in the route and passed in.
@@ -1135,6 +1337,14 @@ def build_cipher_system_prompt(user_message: str, active_module: Optional[str] =
         realm_line = "The player has no single realm open."
     # Topics Cipher can suggest when it redirects an off-topic question.
     redirect_menu = "\n".join(f"- {idea}" for ideas in REDIRECT_IDEAS.values() for idea in ideas)
+    language_rules = (
+        "Respond in clear, accessible Arabic suitable for 8th-grade learners. Explain cybersecurity "
+        "concepts naturally in Arabic. Keep product names and standard identifiers unchanged. "
+        "For explain mode, use these Arabic headings: الفكرة الأساسية، مثال من الحياة، ما الذي يمكنك فعله، للتعمق. "
+        "Never change the meaning of an approved fact."
+        if language == "ar"
+        else "Respond in English."
+    )
 
     return f"""You are Cipher, the friendly cybersecurity mentor inside CyberGuard (a cybersecurity and AI safety learning game for high school students and non-technical users, ages 16-18).
 
@@ -1168,6 +1378,8 @@ Do NOT answer it. Reply in 2-3 friendly, in-character sentences: say you are Cyb
 
 HOW TO TALK:
 Plain, warm, jargon-free language. Speak to the player as "you". Be kind and never mock a mistake. Use no markdown symbols (no **, no #).
+LANGUAGE:
+{language_rules}
 
 {MODE_RULES[mode]}
 

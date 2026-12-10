@@ -17,6 +17,7 @@
 import { useEffect, useState } from "react";
 import { ensureAudio, sfx } from "@/lib/mission/audio";
 import type { SfxKind } from "@/lib/mission/audio";
+import { useI18n } from "@/lib/i18n";
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
 const G = "#34D399";
@@ -54,10 +55,10 @@ const CSS = `
 `;
 
 /* The picture for each shot (simple SVGs on a 200 x 200 canvas). */
-function Picture({ v }: { v: Visual }) {
+function Picture({ v, isArabic }: { v: Visual; isArabic: boolean }) {
   if (v === "keys")
     return (
-      <svg viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
+      <svg style={{ direction: "ltr" }} viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
         <g className="vi-spin">
           {Array.from({ length: 6 }).map((_, i) => (
             <g key={i} transform={`rotate(${i * 60} 100 100)`}>
@@ -72,18 +73,18 @@ function Picture({ v }: { v: Visual }) {
     );
   if (v === "form")
     return (
-      <svg viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
+      <svg style={{ direction: "ltr" }} viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
         <rect x="26" y="34" width="148" height="132" rx="12" fill="#0b1411" stroke={G} strokeWidth="3" />
         <rect x="42" y="56" width="116" height="18" rx="5" fill="#16231e" /><text x="50" y="69" fontSize="9" fill="#b8b5c9" style={MONO}>user@gmail.com</text>
         <rect x="42" y="88" width="116" height="18" rx="5" fill="#16231e" />
         {Array.from({ length: 9 }).map((_, i) => <circle key={i} className="vi-dot" cx={52 + i * 12} cy="97" r="3.2" fill={G} style={{ animationDelay: `${i * 0.18}s` }} />)}
         <rect x="42" y="124" width="116" height="24" rx="7" fill={G} />
-        <text x="100" y="140" textAnchor="middle" fontSize="10" fontWeight="700" fill="#071410" style={MONO}>LOG IN</text>
+        <text x="100" y="140" textAnchor="middle" fontSize="10" fontWeight="700" fill="#071410" style={MONO}>{isArabic ? "دخول" : "LOG IN"}</text>
       </svg>
     );
   if (v === "copies")
     return (
-      <svg viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
+      <svg style={{ direction: "ltr" }} viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
         <g transform="translate(24 100)"><circle r="12" fill="none" stroke="#fb4b5b" strokeWidth="4" /><rect x="10" y="-3" width="38" height="6" fill="#fb4b5b" /><rect x="38" y="3" width="5" height="9" fill="#fb4b5b" /></g>
         {Array.from({ length: 5 }).map((_, i) => {
           const y = 28 + i * 36;
@@ -103,7 +104,7 @@ function Picture({ v }: { v: Visual }) {
     );
   if (v === "door")
     return (
-      <svg viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
+      <svg style={{ direction: "ltr" }} viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
         <circle cx="100" cy="100" r="84" fill="#0c1613" stroke={G} strokeWidth="5" />
         {Array.from({ length: 12 }).map((_, i) => {
           const a = (i / 12) * Math.PI * 2;
@@ -121,6 +122,8 @@ function Picture({ v }: { v: Visual }) {
 }
 
 export default function VaultIntro({ onDone }: { onDone: () => void }) {
+  const { locale } = useI18n();
+  const isArabic = locale === "ar";
   const [shot, setShot] = useState(0);
   const current = SHOTS[shot];
   const isTitle = current.visual === "title";
@@ -151,7 +154,7 @@ export default function VaultIntro({ onDone }: { onDone: () => void }) {
       className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden text-[#f5f3ff]"
       style={{ background: "radial-gradient(40rem 28rem at 50% 40%, rgba(52,211,153,.20), #030706 70%)" }}
       role="dialog"
-      aria-label="Mission 1 intro"
+      aria-label={isArabic ? "مقدمة المهمة 1" : "Mission 1 intro"}
     >
       <style>{CSS}</style>
 
@@ -165,26 +168,46 @@ export default function VaultIntro({ onDone }: { onDone: () => void }) {
         className="absolute end-5 top-[calc(12vh+12px)] z-10 rounded-lg border border-white/20 px-3 py-1.5 text-xs text-[#b8b5c9] transition hover:border-white/50 hover:text-white"
         style={MONO}
       >
-        Skip intro &#9656;
+        {isArabic ? "تخطَّ المقدمة" : "Skip intro"} &#9656;
       </button>
 
       {/* one shot at a time; key={shot} replays the fade-in */}
       <div key={shot} className="vi-fade flex flex-col items-center gap-6 px-6 text-center">
         {!isTitle && (
           <>
-            {current.kicker && <p className="text-[11px] tracking-[0.35em]" style={{ ...MONO, color: G }}>{current.kicker}</p>}
-            <Picture v={current.visual} />
-            <p className="max-w-xl text-2xl font-bold sm:text-3xl">{current.line}</p>
+            {current.kicker && (
+              <p className="text-[11px] tracking-[0.35em]" style={{ ...MONO, color: G }}>
+                {isArabic ? "مدرسة NORTH HIGH  |  الاثنين  |  6:52 صباحًا" : current.kicker}
+              </p>
+            )}
+            <Picture v={current.visual} isArabic={isArabic} />
+            <p className="max-w-xl text-2xl font-bold sm:text-3xl">
+              {isArabic
+                ? [
+                    "كل حساب تملكه باب مغلق، لكنك تستخدم مفتاحًا واحدًا لفتحها جميعًا.",
+                    "يصنع معظم الناس كل هذه المفاتيح بالطريقة نفسها.",
+                    "تسرّب واحد. نسخة واحدة. تُفتح كل الأبواب.",
+                    "اليوم ستتعلم كيف تبني بابًا لا يستطيع أحد فتحه.",
+                    "",
+                  ][shot]
+                : current.line}
+            </p>
           </>
         )}
 
         {isTitle && (
           <>
-            <p className="text-[11px] tracking-[0.5em]" style={{ ...MONO, color: G }}>CYBERGUARD  |  MISSION 01</p>
+            <p className="text-[11px] tracking-[0.5em]" style={{ ...MONO, color: G }}>
+              CYBERGUARD  |  {isArabic ? "المهمة" : "MISSION"} 01
+            </p>
             <h1 className="vi-glitch relative text-5xl font-black tracking-[0.12em] sm:text-7xl" style={{ textShadow: "3px 0 #fb4b5b, -3px 0 #4cc9ff, 0 0 40px rgba(52,211,153,.6)" }}>
-              LOCKED OUT
+              {isArabic ? "تعذّر الدخول" : "LOCKED OUT"}
             </h1>
-            <p className="max-w-md text-sm text-[#b8b5c9]">Passwords, passphrases and two-step sign-in: locking your accounts for real.</p>
+            <p className="max-w-md text-sm text-[#b8b5c9]">
+              {isArabic
+                ? "كلمات المرور وعبارات المرور والتحقق بخطوتين: تعلّم كيف تحمي حساباتك فعلًا."
+                : "Passwords, passphrases and two-step sign-in: locking your accounts for real."}
+            </p>
             <button
               type="button"
               autoFocus
@@ -192,7 +215,7 @@ export default function VaultIntro({ onDone }: { onDone: () => void }) {
               className="rounded-xl px-8 py-3 text-sm font-bold tracking-[0.25em] text-[#070711] transition hover:brightness-110 active:scale-95"
               style={{ ...MONO, background: G, boxShadow: "0 0 30px rgba(52,211,153,.5)" }}
             >
-              &#9656; BEGIN
+              &#9656; {isArabic ? "ابدأ" : "BEGIN"}
             </button>
           </>
         )}

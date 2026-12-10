@@ -27,6 +27,7 @@ import CyberShell from "@/components/layout/CyberShell";
 import PageCompanion from "@/components/layout/PageCompanion";
 import { AUTH_CSS, AuthRain } from "@/components/ui/moduleMarks";
 import { API_BASE_URL } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
 const CODE_LEN = 6;
@@ -83,6 +84,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 `;
 
 function VerifyOtpInner() {
+  const { t, locale } = useI18n();
   const [code, setCode] = useState("");     // what the user is typing into the box
   const [error, setError] = useState("");   // holds an error message, if any
 
@@ -134,7 +136,10 @@ function VerifyOtpInner() {
 
   const submit = async () => {
     if (busy || ok) return;
-    if (code.length < CODE_LEN) { setError(`Enter all ${CODE_LEN} digits.`); return; }
+    if (code.length < CODE_LEN) {
+      setError(t("auth.enterAllDigits").replace("{count}", String(CODE_LEN)));
+      return;
+    }
     setError("");
     setBusy(true);
     try {
@@ -155,10 +160,10 @@ function VerifyOtpInner() {
         window.setTimeout(() => router.push("/map"), 900); // short success animation, then into the app
       } else {
         // Wrong/expired code: show whatever message the backend gave us
-        setError(typeof data.detail === "string" ? data.detail : "Invalid code");
+        setError(locale === "ar" ? t("auth.invalidCode") : typeof data.detail === "string" ? data.detail : "Invalid code");
       }
     } catch {
-      setError("Could not reach the server. Is it running?");
+      setError(t("auth.serverUnavailable"));
     } finally {
       setBusy(false);
     }
@@ -175,13 +180,13 @@ function VerifyOtpInner() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username }),
       });
-      setInfo("A new code is on its way.");
+      setInfo(t("auth.newCodeSent"));
       setCode("");
       setLeft(300);
       setCool(30);
       inputRef.current?.focus();
     } catch {
-      setError("Could not request a new code.");
+      setError(t("auth.requestCodeFailed"));
     }
   };
 
@@ -195,10 +200,10 @@ function VerifyOtpInner() {
         <PageCompanion
           mood={ok ? "safe" : error ? "breach" : "calm"}
           message={
-            ok ? "Access granted. Setting sail..."
-            : error ? "That code didn't work. Check your email and try again."
-            : left === 0 ? "This code has expired. Request a new one."
-            : "Check your email, agent. Never share this code with anyone."
+            ok ? (locale === "ar" ? "تم السماح بالدخول. جارٍ الانتقال..." : "Access granted. Setting sail...")
+            : error ? (locale === "ar" ? "لم يعمل الرمز. تحقق من بريدك الإلكتروني وحاول مجددًا." : "That code didn't work. Check your email and try again.")
+            : left === 0 ? (locale === "ar" ? "انتهت صلاحية الرمز. اطلب رمزًا جديدًا." : "This code has expired. Request a new one.")
+            : (locale === "ar" ? "تحقق من بريدك الإلكتروني. لا تشارك هذا الرمز مع أحد." : "Check your email, agent. Never share this code with anyone.")
           }
         />
 
@@ -208,7 +213,7 @@ function VerifyOtpInner() {
             <span className="h-2.5 w-2.5 rounded-full bg-brick" />
             <span className="h-2.5 w-2.5 rounded-full bg-warning" />
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-            <span className="ms-auto text-[10px] tracking-[0.2em]" style={{ ...MONO, color }}>2-STEP CHECK</span>
+            <span className="ms-auto text-[10px] tracking-[0.2em]" style={{ ...MONO, color }}>{t("auth.twoStepCheck")}</span>
           </div>
 
           {/* the dial: six tumblers light up as digits are typed.
@@ -228,10 +233,10 @@ function VerifyOtpInner() {
           </div>
 
           <div>
-            <p className="cg-kicker fit-hide-short mb-1">{"// VERIFY YOUR IDENTITY"}</p>
-            <h1 className="cg-title fit-title font-bold" style={{ color }}>Enter the code sent to your email</h1>
+            <p className="cg-kicker fit-hide-short mb-1">{t("auth.verifyIdentity")}</p>
+            <h1 className="cg-title fit-title font-bold" style={{ color }}>{t("auth.codeTitle")}</h1>
             <p className="mt-1 text-xs text-text-secondary font-hud">
-              {left > 0 ? <>Code expires in <span style={{ color }}>{mm}:{ss}</span></> : <span className="text-brick">Code expired. Request a new one.</span>}
+              {left > 0 ? <>{t("auth.codeExpiresIn")} <span style={{ color }}>{mm}:{ss}</span></> : <span className="text-brick">{t("auth.codeExpired")}</span>}
             </p>
           </div>
 
@@ -278,12 +283,12 @@ function VerifyOtpInner() {
           {/* the Verify button: same width as the digit row (otp-col), centred label, a bit taller (ax-verify) */}
           <div className="otp-col">
             <button onClick={submit} disabled={busy || ok} className="cg-btn ax-verify font-hud uppercase font-bold tracking-wider disabled:cursor-wait disabled:opacity-60">
-              {ok ? "ACCESS GRANTED" : busy ? "VERIFYING..." : "Verify"}
+              {ok ? t("auth.accessGranted") : busy ? t("auth.signingIn") : t("auth.verify")}
             </button>
           </div>
 
           <button onClick={resend} disabled={cool > 0} className="text-xs text-text-secondary underline disabled:no-underline disabled:opacity-60" style={MONO}>
-            {cool > 0 ? `Resend code in ${cool}s` : "Resend code"}
+            {cool > 0 ? t("auth.resendIn").replace("{seconds}", String(cool)) : t("auth.resendCode")}
           </button>
         </div>
       </div>
@@ -292,10 +297,11 @@ function VerifyOtpInner() {
 }
 
 export default function VerifyOtpPage() {
+  const { t } = useI18n();
   return (
     <Suspense fallback={
       <main className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400">
-        Loading…
+        {t("auth.loading")}
       </main>
     }>
       <VerifyOtpInner />

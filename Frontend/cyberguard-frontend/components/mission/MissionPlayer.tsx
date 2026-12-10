@@ -52,11 +52,12 @@ import { useRouter } from "next/navigation";
 
 // TACKLEBOX COMPONENT (inline definition for phish-scale beat)
 function TackleBox({ onNext }: { onNext: () => void }) {
+  const { t } = useI18n();
   const [openCard, setOpenCard] = useState<number | null>(null);
   const cards = [
-    { title: "1. RELEVANCE", desc: "Does the message mention something personal (friends, trips, clubs) to catch you off guard?" },
-    { title: "2. SENDER", desc: "Does the sender address match the real organization, or is it a lookalike domain?" },
-    { title: "3. URGENCY", desc: "Does it demand instant action or threat consequences to stop you from thinking?" },
+    { title: t("mission.relevance"), desc: t("mission.relevanceHelp") },
+    { title: t("mission.sender"), desc: t("mission.senderHelp") },
+    { title: t("mission.urgency"), desc: t("mission.urgencyHelp") },
   ];
   return (
     <div className="space-y-4">
@@ -65,10 +66,10 @@ function TackleBox({ onNext }: { onNext: () => void }) {
           <button
             key={i}
             onClick={() => setOpenCard(openCard === i ? null : i)}
-            className="rounded-xl border border-cyan-500/30 bg-[#16182c] p-4 text-left transition hover:border-cyan-400"
+            className="rounded-xl border border-cyan-500/30 bg-[#16182c] p-4 text-start transition hover:border-cyan-400"
           >
             <p className="text-xs font-bold text-cyan-300" style={{ fontFamily: "var(--font-mono), monospace" }}>{c.title}</p>
-            <p className="mt-2 text-xs text-slate-300">{openCard === i ? c.desc : "Click to inspect clue..."}</p>
+            <p className="mt-2 text-xs text-slate-300">{openCard === i ? c.desc : t("mission.inspectClue")}</p>
           </button>
         ))}
       </div>
@@ -76,7 +77,7 @@ function TackleBox({ onNext }: { onNext: () => void }) {
         onClick={onNext}
         className="w-full rounded-xl bg-cyan-500 py-3 text-sm font-bold text-black transition hover:bg-cyan-400"
       >
-        Continue Mission
+        {t("mission.continueMission")}
       </button>
     </div>
   );
@@ -134,6 +135,8 @@ import {
 } from "./Phished/Phishedscenes";
 import { MIRAGE_CHECKPOINTS } from "@/lib/mission/Phished";
 import { API_BASE_URL } from "@/lib/api";
+import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
 
 /* ======================================================================
    1. CONSTANTS
@@ -238,8 +241,29 @@ const STAGE: Record<Beat["type"], string> = {
   "ph-task": "PHISHING LAB", // ───────────── EDIT 4 · STAGE ─────────────
 };
 
-const DISPLAY = { fontFamily: "var(--font-display), system-ui, sans-serif" };
-const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
+const STAGE_TRANSLATION_KEYS: Record<Beat["type"], TranslationKey> = {
+  "phish-scale": "stage.phishScale",
+  "damage-control": "stage.damageControl",
+  story: "stage.story",
+  investigate: "stage.investigate",
+  decision: "stage.decision",
+  learn: "stage.learn",
+  email: "stage.email",
+  "spot-phish": "stage.spotPhish",
+  "cue-lesson": "stage.cueLesson",
+  passphrase: "stage.handsOn",
+  otp: "stage.handsOn",
+  complete: "stage.complete",
+  "csi-investigate": "stage.csi",
+  "live-inspector": "stage.liveInspector",
+  "se-task": "stage.socialTask",
+  "ai-task": "stage.aiTask",
+  "pw-task": "stage.passwordTask",
+  "ph-task": "stage.phishTask",
+};
+
+const DISPLAY = { fontFamily: "var(--font-display), Tahoma, Arial, system-ui, sans-serif" };
+const MONO = { fontFamily: "var(--font-mono), Tahoma, Arial, ui-monospace, monospace" };
 
 /* ======================================================================
    3. CSS ANIMATIONS
@@ -352,6 +376,7 @@ async function getFeedback(
   mission: Mission,
   beat: BeatOf<"decision">,
   choice: Choice,
+  language: "en" | "ar",
 ): Promise<DecisionFeedback> {
   const right = beat.choices.find((c) => c.correct);
 
@@ -384,6 +409,7 @@ async function getFeedback(
         choice_text: choice.text,
         correct: choice.correct,
         teaching_point: right?.fallback ?? "",
+        language,
       }),
     });
     if (!res.ok) throw new Error(`status ${res.status}`);
@@ -398,7 +424,12 @@ async function getFeedback(
     const finalText = source === "ai" ? text : (choice.fallback || text);
     return { text: finalText, source };
   } catch {
-    return { text: choice.fallback, source: "fallback" };
+    return {
+      text: language === "ar"
+        ? "تحقّق من تفاصيل الموقف قبل اتخاذ القرار. استخدم التطبيق أو الموقع الرسمي لحماية حسابك."
+        : choice.fallback,
+      source: "fallback",
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -435,6 +466,7 @@ function DoxxPost({
 }: {
   items: { id: string; title: string; shown: string }[];
 }) {
+  const { t } = useI18n();
   return (
     <div
       className="rise-in overflow-hidden rounded-xl border border-[#fb4b5b]/60 bg-black/95 shadow-[0_0_30px_rgba(251,75,91,0.15)]"
@@ -445,18 +477,17 @@ function DoxxPost({
         <div className="flex items-center gap-2">
           <span className="animate-pulse text-[10px]">🔴</span>
           <span className="text-xs font-bold tracking-widest text-[#fb4b5b]">
-            DARKWEB FORUM / LEAKS
+            {t("mission.forum")}
           </span>
         </div>
-        <span className="text-[10px] text-gray-500">posted by Hacker_XD</span>
+        <span className="text-[10px] text-gray-500">{t("mission.postedBy")}</span>
       </div>
 
       <div className="space-y-4 p-4 text-xs">
         {/* HACKER'S POST */}
         <div>
           <p className="text-[#f5f3ff] font-bold text-sm mb-2">
-            "Just scraped a high-schooler's profile. Easiest target ever. Look
-            at this."
+            {t("mission.hackerPost")}
           </p>
 
           {/* THE STOLEN DATA DUMP */}
@@ -464,7 +495,7 @@ function DoxxPost({
             {items.map((it) => (
               <p key={it.id} className="flex justify-between items-start gap-4">
                 <span className="text-gray-500 shrink-0">{it.title}:</span>
-                <span className="text-[#34D399] font-bold text-right break-all">
+                <span className="text-[#34D399] font-bold text-end break-all">
                   {it.shown}
                 </span>
               </p>
@@ -475,13 +506,11 @@ function DoxxPost({
         {/* THE LESSON */}
         <div className="rounded border border-[#f6c453]/40 bg-[#f6c453]/10 p-3">
           <p className="font-bold text-[#f6c453] flex items-center gap-2 mb-1">
-            <span>⚠️</span> HOW HE GOT IN:
+            <span>⚠️</span> {t("mission.howTheyGotIn")}
           </p>
           <p className="text-[#f5f3ff] leading-relaxed">
-            He didn't need advanced hacking tools. Every single detail above was
-            pulled from your public profile, your posts, or your reused
-            passwords.{" "}
-            <strong className="text-[#f6c453]">Those public details were enough.</strong>
+            {t("mission.hackerExplanation")}{" "}
+            <strong className="text-[#f6c453]">{t("mission.publicDetailsEnough")}</strong>
           </p>
         </div>
       </div>
@@ -491,6 +520,7 @@ function DoxxPost({
 
 /* 🆕 V2: a voice-message bubble for the AI voice-clone beat (the browser voice reads the line aloud). */
 function VoiceNoteChip() {
+  const { t } = useI18n();
   return (
     <div
       className="pop-in flex items-center gap-3 rounded-full border border-white/15 bg-[#1b2433] px-4 py-2"
@@ -512,7 +542,7 @@ function VoiceNoteChip() {
         ))}
       </span>
       <span className="text-[10px] tracking-[0.2em] text-[#b8b5c9]">
-        VOICE NOTE · UNVERIFIED · JAY 0:07
+        {t("mission.voiceNote")}
       </span>
     </div>
   );
@@ -529,6 +559,7 @@ function InvestigateTask({
   onNext: () => void;
   doxx?: boolean; // 🆕 V2: show the hacker-forum post once every clue is open
 }) {
+  const { t } = useI18n();
   const [opened, setOpened] = useState<string[]>([]);
   const total = beat.items.length;
   // 🆕 V2: 4 clues fit better in 2 columns than 3 (Tailwind needs full class names, so no string-building)
@@ -568,7 +599,7 @@ function InvestigateTask({
                   {item.clue}
                 </p>
               ) : (
-                <p className="mt-2 text-xs text-[var(--c)]">tap to inspect</p>
+                <p className="mt-2 text-xs text-[var(--c)]">{t("mission.inspectClueButton")}</p>
               )}
             </button>
           );
@@ -578,8 +609,8 @@ function InvestigateTask({
       {doxx && opened.length === total && <DoxxPost items={beat.items} />}
       <PrimaryButton onClick={onNext} disabled={opened.length < total}>
         {opened.length < total
-          ? `Inspect all ${total} (${opened.length}/${total})`
-          : "Continue"}
+          ? t("mission.inspectAll").replace(/\{total\}/g, String(total)).replace("{opened}", String(opened.length))
+          : t("mission.continue")}
       </PrimaryButton>
     </>
   );
@@ -622,6 +653,7 @@ function BeatView({
 }: ViewProps) {
   const router = useRouter();
   const { email } = useAuth();
+  const { locale, t } = useI18n();
   const [lineDone, setLineDone] = useState(false);
 
   async function sendCode(): Promise<boolean> {
@@ -661,7 +693,7 @@ function BeatView({
         className="pop-in inline-block rounded-full border border-[var(--c)]/40 px-3 py-1 text-[10px] font-bold tracking-[0.3em] text-[var(--c)]"
         style={MONO}
       >
-        {STAGE[beat.type]}
+        {locale === "ar" ? t(STAGE_TRANSLATION_KEYS[beat.type]) : STAGE[beat.type]}
       </p>
 
       {/* 🆕 V2: voice-note bubble on the AI voice-clone beat */}
@@ -677,7 +709,7 @@ function BeatView({
           />
           <span
             aria-hidden="true"
-            className="absolute right-[-9px] top-1/2 hidden h-4 w-4 -translate-y-1/2 rotate-45 border-r border-t border-white/10 bg-[#111329] sm:block"
+            className="absolute end-[-9px] top-1/2 hidden h-4 w-4 -translate-y-1/2 rotate-45 border-s border-t border-white/10 bg-[#111329] sm:block"
           />
         </div>
         <div className="relative flex h-44 w-36 shrink-0 items-end justify-center sm:h-48 sm:w-40">
@@ -697,14 +729,14 @@ function BeatView({
               shields={shields}
               maxShields={MAX_SHIELDS}
               onContinue={() => router.push(hubHref)}
-              continueLabel="Back to levels"
+              continueLabel={t("mission.backToLevels")}
               homeHref="/map"
             />
           </div>
         )}
 
         {beat.type === "story" && (
-          <PrimaryButton onClick={onNext}>Continue</PrimaryButton>
+          <PrimaryButton onClick={onNext}>{t("mission.continue")}</PrimaryButton>
         )}
 
         {beat.type === "investigate" && (
@@ -722,7 +754,7 @@ function BeatView({
             choices={beat.choices}
             points={XP.correctChoice}
             onSpeak={onSpeak}
-            fetchFeedback={(choice) => getFeedback(mission, beat, choice)}
+            fetchFeedback={(choice) => getFeedback(mission, beat, choice, locale)}
             onChoice={(choice, awarded) => {
               onMood(choice.correct ? "safe" : choice.severe ? "breach" : "alert");
               onResult(choice.correct, !!choice.severe && !choice.correct);
@@ -733,7 +765,7 @@ function BeatView({
         )}
 
         {beat.type === "learn" && (
-          <PrimaryButton onClick={onNext}>Continue</PrimaryButton>
+          <PrimaryButton onClick={onNext}>{t("mission.continue")}</PrimaryButton>
         )}
 
         {beat.type === "phish-scale" && <TackleBox onNext={onNext} />}
@@ -777,7 +809,7 @@ function BeatView({
             {/* ───────────── EDIT 6 · CSI investigation ───────────── */}
             {beat.type === "csi-investigate" && (
               <div className="space-y-4">
-                <p className="text-xs text-slate-300" style={{ fontFamily: "var(--font-mono), monospace" }}>// FORENSIC DESKTOP: Inspect all files to find the threat.</p>
+                <p className="text-xs text-slate-300" style={{ fontFamily: "var(--font-mono), monospace" }}>{t("mission.forensicDesktop")}</p>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {beat.files.map((f: any) => {
                     const [opened, setOpened] = useState(false);
@@ -785,11 +817,11 @@ function BeatView({
                       <button
                         key={f.id}
                         onClick={() => setOpened(true)}
-                        className={`rounded-xl border p-4 text-left transition ${opened ? 'border-cyan-500/50 bg-[#1a1d36]' : 'border-white/10 bg-[#111329]'}`}
+                        className={`rounded-xl border p-4 text-start transition ${opened ? 'border-cyan-500/50 bg-[#1a1d36]' : 'border-white/10 bg-[#111329]'}`}
                       >
                         <span className="text-xl">{f.icon || '📄'}</span>
                         <p className="mt-2 text-xs font-bold text-white truncate">{f.name}</p>
-                        <p className="text-[10px] text-slate-400">{opened ? (f.threat ? '⚠️ THREAT' : '✅ SAFE') : 'Click to open'}</p>
+                        <p className="text-[10px] text-slate-400">{opened ? (f.threat ? `⚠️ ${t("mission.threat")}` : `✅ ${t("mission.safe")}`) : t("mission.openFile")}</p>
                       </button>
                     );
                   })}
@@ -848,6 +880,7 @@ export default function MissionPlayer({
   hubHref?: string;
   opening?: boolean;
 }) {
+  const { t } = useI18n();
   const [index, setIndex] = useState(0);
   const [xp, setXp] = useState(0);
   const [override, setOverride] = useState<Mood | null>(null);
@@ -966,7 +999,7 @@ export default function MissionPlayer({
   function handleResult(correct: boolean, severe = false) {
     // A safe choice never uses the fail treatment. Ordinary mistakes get an amber
     // banner. The full-screen flash is only for handing over a secret or a code.
-    const good = mission.flashGood ?? "SAFE MOVE";
+    const good = t("game.safeMove");
     if (correct) {
       setVirus("dead");
       play("zap");
@@ -978,7 +1011,7 @@ export default function MissionPlayer({
     play("bad");
     setMistakes((m) => m + 1);
     setXp((x) => Math.max(0, x - 20));
-    showFlash("SHIELD LOST", "#fb4b5b");
+    showFlash(t("game.shieldLost"), "#fb4b5b");
     const root = document.querySelector(".mp-root");
     if (root) {
       root.classList.add("glitch-active");
@@ -1108,7 +1141,7 @@ export default function MissionPlayer({
   }
 
   const toggle =
-    "rounded-lg border border-white/15 px-3 py-1 text-xs text-[#b8b5c9]";
+    "shrink-0 whitespace-nowrap rounded-lg border border-white/15 px-3 py-1 text-xs text-[#b8b5c9]";
 
   return (
     <div
@@ -1164,7 +1197,7 @@ export default function MissionPlayer({
         <div
           className="fixed inset-0 z-[60] grid place-items-center bg-[#070711]/90 p-6 backdrop-blur"
           role="alertdialog"
-          aria-label="All shields lost"
+          aria-label={t("mission.allShieldsLost")}
         >
           <div
             className="pop-in w-full max-w-md space-y-4 rounded-2xl border-2 border-[#fb4b5b] bg-[#111329] p-6 text-center"
@@ -1174,19 +1207,18 @@ export default function MissionPlayer({
               &#128737;
             </p>
             <h2 className="text-2xl font-bold text-[#fb4b5b]" style={MONO}>
-              ALL SHIELDS LOST
+              {t("mission.allShieldsLost")}
             </h2>
             <p className="text-sm text-[#b8b5c9]">
-              The attacker got through. Real attacks only need one slip, so
-              replay this chapter and try the safer move.
+              {t("mission.defeatMessage")}
             </p>
             <div className="flex flex-wrap justify-center gap-3">
-              <PrimaryButton onClick={retry}>Retry chapter</PrimaryButton>
+              <PrimaryButton onClick={retry}>{t("mission.retry")}</PrimaryButton>
               <button
                 onClick={restart}
                 className="rounded-xl border border-white/20 px-6 py-3 text-sm text-[#f5f3ff] hover:border-white/50"
               >
-                Restart level
+                {t("mission.restartLevel")}
               </button>
             </div>
           </div>
@@ -1194,8 +1226,8 @@ export default function MissionPlayer({
       )}
 
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#070711]/90 px-5 py-3 backdrop-blur">
-        <div className="mp-fit mx-auto flex w-full max-w-[90rem] items-center justify-between gap-4">
-          <div>
+        <div className="mp-fit mx-auto flex w-full max-w-[90rem] flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
             <p
               className="text-[10px] uppercase tracking-[0.35em] text-[var(--c)]"
               style={MONO}
@@ -1204,11 +1236,23 @@ export default function MissionPlayer({
             </p>
             <h1 className="text-xl font-bold">{mission.title}</h1>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-3">
+            <Link
+              href="/map"
+              onClick={() => {
+                stopSpeaking();
+                stopMusic();
+              }}
+              aria-label={t("mission.backToMap")}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--c)]/60 px-4 py-1.5 text-xs font-bold tracking-wide text-[#f5f3ff] transition hover:border-[var(--c)] hover:bg-white/10 active:scale-95"
+              style={MONO}
+            >
+              {t("mission.backToMap")}
+            </Link>
             <p
-              className="text-lg"
-              title="Shields"
-              aria-label={`${shields} of ${MAX_SHIELDS} shields left`}
+              className="shrink-0 whitespace-nowrap text-lg"
+              title={t("mission.shieldsTitle")}
+              aria-label={t("mission.shieldsLeft").replace("{left}", String(shields)).replace("{total}", String(MAX_SHIELDS))}
             >
               {Array.from({ length: MAX_SHIELDS }).map((_, i) => (
                 <span key={i} style={{ opacity: i < shields ? 1 : 0.2 }}>
@@ -1216,7 +1260,7 @@ export default function MissionPlayer({
                 </span>
               ))}
             </p>
-            <p className="text-sm" style={MONO}>
+            <p className="shrink-0 whitespace-nowrap text-sm" style={MONO}>
               <span className="text-[#f6c453]">{xp}</span> XP
             </p>
             <button
@@ -1224,18 +1268,19 @@ export default function MissionPlayer({
               className={toggle}
               style={MONO}
             >
-              {musicOn ? "music on" : "music off"}
+              {musicOn ? t("game.musicOn") : t("game.musicOff")}
             </button>
             <button
               onClick={() => setSfxOn((v) => !v)}
               className={toggle}
               style={MONO}
             >
-              {sfxOn ? "sfx on" : "sfx off"}
+              {sfxOn ? t("game.sfxOn") : t("game.sfxOff")}
             </button>
             <button onClick={toggleMute} className={toggle} style={MONO}>
-              {muted ? "voice off" : "voice on"}
+              {muted ? t("game.voiceOff") : t("game.voiceOn")}
             </button>
+            <LanguageSwitcher />
           </div>
         </div>
         <div className="mp-fit mx-auto mt-3 h-1.5 w-full max-w-[90rem] overflow-hidden rounded-full bg-white/10">
@@ -1247,7 +1292,7 @@ export default function MissionPlayer({
       </header>
 
       <main className="mp-fit relative z-10 mx-auto grid w-full max-w-[90rem] gap-8 px-6 py-6 pb-8 lg:grid-cols-[minmax(280px,380px)_1fr] lg:items-start">
-        <div className="space-y-4 lg:sticky lg:top-28">
+        <div dir="ltr" className="space-y-4 lg:sticky lg:top-28">
           {/* ───────────── EDIT 11c · render: stage ───────────── */}
           {isVault ? (
             <VaultStage scene={vScene} mood={mood} app={app} />
@@ -1266,7 +1311,7 @@ export default function MissionPlayer({
               className="mb-1 flex justify-between text-[10px] tracking-[0.25em] text-[#b8b5c9]"
               style={MONO}
             >
-              <span>ACCOUNT SECURITY</span>
+              <span>{t("mission.accountSecurity")}</span>
               <span style={{ color: "var(--c)" }}>{security}%</span>
             </div>
             <div className="h-2.5 overflow-hidden rounded-full bg-white/10">

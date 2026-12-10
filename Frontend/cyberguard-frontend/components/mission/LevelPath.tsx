@@ -16,6 +16,9 @@ import type { Mission } from "@/lib/mission/types";
 import { useAuth } from "@/context/AuthContext";
 import { fetchProgress, levelDone, levelUnlocked } from "@/lib/progress";
 import type { ProgressSnapshot } from "@/lib/progress";
+import { localizeMission, localizeMissionBlurb } from "@/lib/mission/localization";
+import { useI18n } from "@/lib/i18n";
+import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
 
@@ -30,9 +33,12 @@ export default function LevelPath({
 }) {
   const router = useRouter();
   const { token } = useAuth();
+  const { locale, t } = useI18n();
   const [snap, setSnap] = useState<ProgressSnapshot | null>(null);
   const [ready, setReady] = useState(false);
   const accent = mission.accent ?? "#67e8f9";
+  const localizedMission = localizeMission(mission, locale);
+  const localizedBlurb = localizeMissionBlurb(mission.id, locale, blurb);
 
   useEffect(() => {
     fetchProgress(token).then((next) => {
@@ -41,7 +47,7 @@ export default function LevelPath({
     });
   }, [token]);
 
-  const states = mission.levels.map((level) => ({
+  const states = localizedMission.levels.map((level) => ({
     level,
     open: ready && levelUnlocked(mission.module, level.level, snap),
     done: ready && levelDone(mission.module, level.level, snap),
@@ -54,28 +60,29 @@ export default function LevelPath({
       {/* Ambient glow: mission colour + the home page pink */}
       <div className="pointer-events-none absolute inset-0">
         <div
-          className="absolute left-[5%] top-[-10%] h-[60%] w-[60%] rounded-full opacity-25 blur-[120px]"
+          className="absolute start-[5%] top-[-10%] h-[60%] w-[60%] rounded-full opacity-25 blur-[120px]"
           style={{ background: accent }}
         />
-        <div className="absolute bottom-[-15%] right-[5%] h-[55%] w-[55%] rounded-full bg-[#ec4899] opacity-20 blur-[130px]" />
+        <div className="absolute bottom-[-15%] end-[5%] h-[55%] w-[55%] rounded-full bg-[#ec4899] opacity-20 blur-[130px]" />
       </div>
 
       <div className="relative z-10 mx-auto max-w-6xl px-6 pb-40 pt-8 md:px-10">
         {/* Top bar */}
         <div className="flex items-center justify-between gap-3">
+          <LanguageSwitcher />
           <Link
             href="/map"
             className="rounded-full border border-white/15 px-5 py-2 text-sm text-[#d8d4ea] transition hover:border-white/40 hover:text-white"
             style={MONO}
           >
-            ← Map
+            {t("mission.backToMap")}
           </Link>
           <Link
             href="/profile"
             className="rounded-full border border-white/15 px-5 py-2 text-sm text-[#d8d4ea] transition hover:border-white/40 hover:text-white"
             style={MONO}
           >
-            Profile
+            {t("mission.profile")}
           </Link>
         </div>
 
@@ -84,17 +91,17 @@ export default function LevelPath({
           <div className="flex max-w-2xl flex-col gap-8">
             <header>
               <p className="text-sm tracking-[0.3em]" style={{ ...MONO, color: accent }}>
-                {mission.place}
+                {localizedMission.place}
               </p>
               <h1 className="mt-2 text-5xl font-black leading-tight md:text-6xl">
                 <span
                   className="bg-clip-text text-transparent"
                   style={{ backgroundImage: `linear-gradient(90deg, ${accent}, #f0abfc 60%, #c084fc)` }}
                 >
-                  {mission.title}
+                  {localizedMission.title}
                 </span>
               </h1>
-              <p className="mt-3 max-w-xl text-base leading-relaxed text-[#cfcbe0]">{blurb}</p>
+              <p className="mt-3 max-w-xl text-base leading-relaxed text-[#cfcbe0]">{localizedBlurb}</p>
 
               {/* progress strip: one segment per level */}
               <div className="mt-5 flex max-w-xl items-center gap-3">
@@ -122,7 +129,7 @@ export default function LevelPath({
                       type="button"
                       disabled={!open}
                       onClick={() => open && router.push(`${hrefBase}/${level.level}`)}
-                      className="group flex w-full items-center gap-5 rounded-2xl border px-5 py-4 text-left backdrop-blur-md transition duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+                      className="group flex w-full items-center gap-5 rounded-2xl border px-5 py-4 text-start backdrop-blur-md transition duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
                       style={{
                         borderColor: done || isNext ? accent : "rgba(255,255,255,.14)",
                         background: done ? `${accent}1f` : "rgba(17,19,41,.62)",
@@ -143,11 +150,11 @@ export default function LevelPath({
 
                       <span className="min-w-0 flex-1">
                         <span className="block text-xs tracking-[0.22em] text-[#8f8ba8]" style={MONO}>
-                          LEVEL {level.level} {done ? "· CLEARED" : open ? "· OPEN" : "· LOCKED"}
+                          {t("mission.level")} {level.level} {done ? t("mission.cleared") : open ? t("mission.open") : t("mission.locked")}
                         </span>
                         <span className="block text-xl font-bold">{level.title}</span>
                         <span className="block text-sm text-[#b8b5c9]">
-                          {done ? level.badge : open ? `Badge: ${level.badge}` : "Finish the previous level"}
+                          {done ? level.badge : open ? `${t("mission.badge")} ${level.badge}` : t("mission.finishPrevious")}
                         </span>
                       </span>
 
@@ -156,7 +163,7 @@ export default function LevelPath({
                           className="hidden shrink-0 rounded-full px-4 py-1.5 text-sm font-bold text-[#070711] sm:block"
                           style={{ background: accent }}
                         >
-                          Play
+                          {t("mission.play")}
                         </span>
                       )}
                     </button>
@@ -172,7 +179,7 @@ export default function LevelPath({
             <svg
               viewBox="0 0 220 220"
               className="h-44 w-44 md:h-72 md:w-72"
-              style={{ transform: "scaleX(-1)" }}
+              style={{ direction: "ltr", transform: "scaleX(-1)" }}
               aria-hidden="true"
             >
               <defs>
@@ -252,15 +259,15 @@ export default function LevelPath({
       </div>
 
       {/* Waves pinned to the bottom of the screen (fixed), so no scrolling is needed to see them */}
-      <div className="pointer-events-none fixed bottom-0 left-0 z-0 w-full overflow-hidden leading-none">
+      <div className="pointer-events-none fixed bottom-0 start-0 z-0 w-full overflow-hidden leading-none" dir="ltr">
         <style>{`
           @keyframes lp-wave-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
           .lp-wave-track { animation: lp-wave-scroll 16s linear infinite; width: 200%; display: flex; }
           @media (prefers-reduced-motion: reduce) { .lp-wave-track { animation: none; } }
         `}</style>
-        <div className="lp-wave-track">
+        <div className="lp-wave-track" dir="ltr">
           {[0, 1].map((i) => (
-            <svg key={i} viewBox="0 0 1440 150" className="h-28 w-1/2 md:h-36" preserveAspectRatio="none" aria-hidden="true">
+            <svg style={{ direction: "ltr" }} key={i} viewBox="0 0 1440 150" className="h-28 w-1/2 md:h-36" preserveAspectRatio="none" aria-hidden="true">
               <path
                 d="M0,80 C240,140 480,20 720,70 C960,120 1200,30 1440,80 L1440,150 L0,150 Z"
                 fill={accent}
@@ -269,7 +276,7 @@ export default function LevelPath({
             </svg>
           ))}
         </div>
-        <svg
+        <svg style={{ direction: "ltr" }}
           viewBox="0 0 1440 150"
           className="absolute bottom-0 h-20 w-full md:h-28"
           preserveAspectRatio="none"

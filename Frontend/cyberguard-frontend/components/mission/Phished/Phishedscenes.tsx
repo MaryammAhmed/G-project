@@ -18,6 +18,7 @@
 */
 
 import type { Beat, Mood } from "@/lib/mission/types";
+import { useI18n } from "@/lib/i18n";
 
 export interface InboxState { found: number; total: number; }
 
@@ -67,7 +68,9 @@ export const MIRAGE_CSS = `
 const WORDS = ["URGENT", "VERIFY", "WINNER", "LOGIN", "FREE", "CLICK", "ACT NOW", "FEE"];
 
 export function MirageBackdrop({ scene }: { scene: MirageScene }) {
+  const { locale } = useI18n();
   const t = TINT[scene];
+  const words = locale === "ar" ? ["عاجل", "تحقق", "الفائز", "دخول", "مجاني", "انقر", "تصرف الآن", "رسم"] : WORDS;
   return (
     <div
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
@@ -90,7 +93,7 @@ export function MirageBackdrop({ scene }: { scene: MirageScene }) {
         }}
       />
       {/* the swinging lure: a hook with a glowing amber bulb, hanging from the top right */}
-      <svg className="mr-swing absolute -top-2 end-[8%] h-64 w-24 opacity-70" viewBox="0 0 60 160">
+      <svg style={{ direction: "ltr" }} className="mr-swing absolute -top-2 end-[8%] h-64 w-24 opacity-70" viewBox="0 0 60 160">
         <line x1="30" y1="0" x2="30" y2="110" stroke="#22D3EE" strokeOpacity=".5" strokeWidth="1.2" />
         <circle cx="30" cy="118" r="11" fill="#fbbf24" opacity=".9" />
         <circle className="mr-ring" cx="30" cy="118" r="11" fill="none" stroke="#fbbf24" strokeWidth="1.5" />
@@ -105,7 +108,7 @@ export function MirageBackdrop({ scene }: { scene: MirageScene }) {
         />
       ))}
       {/* drifting scam words */}
-      {WORDS.map((w, i) => (
+      {words.map((w, i) => (
         <span
           key={w}
           className="mr-word absolute text-xs font-bold tracking-[0.3em]"
@@ -123,20 +126,25 @@ export function MirageBackdrop({ scene }: { scene: MirageScene }) {
    ====================================================================== */
 
 /* THE HOOK: a mail list; a hook drops toward the glowing lure message. */
-function InboxScene({ mood }: { mood: Mood }) {
+function InboxScene({ mood, locale }: { mood: Mood; locale: "en" | "ar" }) {
   const alert = mood === "alert", bad = mood === "breach", ok = mood === "safe";
   const c = bad ? "#fb4b5b" : ok ? "#4ade80" : alert ? "#fbbf24" : "#22D3EE";
   const dy = bad ? 120 : alert ? 100 : ok ? 20 : 56; // how far the hook has dropped
   
-  const rows: [number, string, string][] = [
-    [54, "Ms. Patel", "Quiz moved to Friday"], 
-    [86, "Library", "Book due Friday"], 
-    [118, "North High IT DESK", "URGENT: verify your account"], 
+  const rows: [number, string, string][] = locale === "ar" ? [
+    [54, "Ms. Patel", "نُقلت الاختبار القصير إلى الجمعة"],
+    [86, "المكتبة", "موعد الكتاب يوم الجمعة"],
+    [118, "مكتب تقنية معلومات North High", "URGENT: تحقق من حسابك"],
+    [150, "الأم", "اشترِ الحليب؟"]
+  ] : [
+    [54, "Ms. Patel", "Quiz moved to Friday"],
+    [86, "Library", "Book due Friday"],
+    [118, "North High IT DESK", "URGENT: verify your account"],
     [150, "Mom", "pick up milk?"]
   ];
 
   return (
-    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label="A mail list where a hook drops toward a glowing urgent message">
+    <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={locale === "ar" ? "قائمة بريد يقترب منها خطاف نحو رسالة عاجلة مضيئة" : "A mail list where a hook drops toward a glowing urgent message"}>
       <defs>
         <linearGradient id="mrInboxBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#06202c" /><stop offset="1" stopColor="#03101a" /></linearGradient>
       </defs>
@@ -144,7 +152,7 @@ function InboxScene({ mood }: { mood: Mood }) {
       <rect x="18" y="20" width="284" height="196" rx="10" fill="#0a1e29" stroke="#22D3EE" strokeOpacity=".5" strokeWidth="2" />
       <rect x="18" y="20" width="284" height="22" rx="10" fill="#0e2d3b" />
       {[0, 1, 2].map((i) => <circle key={i} cx={34 + i * 12} cy="31" r="3.5" fill={["#fb4b5b", "#f6c453", "#4ade80"][i]} />)}
-      <text x="160" y="35" textAnchor="middle" fontSize="8" fill="#7dd3e8" style={MONO}>INBOX (4)</text>
+      <text x="160" y="35" textAnchor="middle" fontSize="8" fill="#7dd3e8" style={MONO}>{locale === "ar" ? "البريد الوارد (4)" : "INBOX (4)"}</text>
       {rows.map(([y, from, subj], i) => {
         const lure = i === 2;
         return (
@@ -159,10 +167,10 @@ function InboxScene({ mood }: { mood: Mood }) {
       {ok && (
         <g transform="rotate(-8 230 132)">
           <rect x="196" y="120" width="88" height="22" rx="4" fill="rgba(74,222,128,.15)" stroke="#4ade80" strokeWidth="2" />
-          <text x="240" y="135" textAnchor="middle" fontSize="9" fontWeight="700" fill="#4ade80" style={MONO}>REPORTED</text>
+          <text x="240" y="135" textAnchor="middle" fontSize="9" fontWeight="700" fill="#4ade80" style={MONO}>{locale === "ar" ? "تم الإبلاغ" : "REPORTED"}</text>
         </g>
       )}
-      {bad && <text className="mr-blink" x="160" y="232" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fb4b5b" style={MONO}>HOOKED: SHE CLICKED</text>}
+      {bad && <text className="mr-blink" x="160" y="232" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fb4b5b" style={MONO}>{locale === "ar" ? "اصطيدت: نقرت" : "HOOKED: SHE CLICKED"}</text>}
       {/* the hook on its line */}
       <g style={{ transform: `translateY(${dy}px)`, transition: "transform .8s ease" }}>
         <line x1="262" y1="-120" x2="262" y2="0" stroke="#e5e7eb" strokeWidth="1.5" />
@@ -174,11 +182,11 @@ function InboxScene({ mood }: { mood: Mood }) {
 }
 
 /* THE LINK: a browser bar; the owner part flips between the name you trust and the truth. */
-function LinkScene({ mood }: { mood: Mood }) {
+function LinkScene({ mood, locale }: { mood: Mood; locale: "en" | "ar" }) {
   const alert = mood === "alert", bad = mood === "breach", ok = mood === "safe";
   const c = bad ? "#fb4b5b" : ok ? "#4ade80" : alert ? "#fbbf24" : "#22D3EE";
   return (
-    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label="A browser address bar where the real owner of the link is highlighted">
+    <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={locale === "ar" ? "شريط عنوان متصفح مُبرز عليه مالك الرابط الحقيقي" : "A browser address bar where the real owner of the link is highlighted"}>
       <defs>
         <linearGradient id="mrLinkBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#07242a" /><stop offset="1" stopColor="#03101a" /></linearGradient>
       </defs>
@@ -192,21 +200,21 @@ function LinkScene({ mood }: { mood: Mood }) {
       </text>
       {/* the flipping owner label */}
       <g style={MONO} fontSize="9" fontWeight="700">
-        <text x="30" y="76" fill="#7da9b8">OWNER:</text>
+        <text x="30" y="76" fill="#7da9b8">{locale === "ar" ? "المالك:" : "OWNER:"}</text>
         {alert && (<><text className="mr-flipA" x="84" y="76" fill="#4ade80">NorthHigh.edu ?</text><text className="mr-flipB" x="84" y="76" fill="#fb4b5b">verify-login.top</text></>)}
-        {bad && <text x="84" y="76" fill="#fb4b5b">verify-login.top (NOT THE SCHOOL)</text>}
-        {ok && <text x="84" y="76" fill="#4ade80">NorthHigh.edu (CHECKED)</text>}
-        {mood === "calm" && <text x="84" y="76" fill="#cfe9f2">read the ending backward</text>}
+        {bad && <text x="84" y="76" fill="#fb4b5b">{locale === "ar" ? "verify-login.top (ليس المدرسة)" : "verify-login.top (NOT THE SCHOOL)"}</text>}
+        {ok && <text x="84" y="76" fill="#4ade80">{locale === "ar" ? "NorthHigh.edu (تم التحقق)" : "NorthHigh.edu (CHECKED)"}</text>}
+        {mood === "calm" && <text x="84" y="76" fill="#cfe9f2">{locale === "ar" ? "اقرأ النهاية إلى الخلف" : "read the ending backward"}</text>}
       </g>
       {/* the login page mock */}
       <rect x="40" y="92" width="240" height="124" rx="8" fill="#0e2a37" stroke="#1c4252" />
       <circle cx="160" cy="112" r="10" fill="none" stroke="#7da9b8" strokeWidth="2" />
-      <text x="160" y="134" textAnchor="middle" fontSize="8" fontWeight="700" fill="#cfe9f2" style={MONO}>North High Student Portal</text>
+      <text x="160" y="134" textAnchor="middle" fontSize="8" fontWeight="700" fill="#cfe9f2" style={MONO}>{locale === "ar" ? "بوابة North High للطلاب" : "North High Student Portal"}</text>
       <rect x="70" y="144" width="180" height="16" rx="4" fill="#06141c" stroke="#1c4252" />
       <rect x="70" y="166" width="180" height="16" rx="4" fill="#06141c" stroke={bad ? "#fb4b5b" : "#1c4252"} />
       {bad && [0, 1, 2, 3, 4, 5, 6].map((i) => <circle key={i} cx={80 + i * 10} cy="174" r="2.5" fill="#fb4b5b" />)}
       <rect x="110" y="190" width="100" height="16" rx="8" fill={bad ? "#fb4b5b" : ok ? "#4ade80" : "#22D3EE"} />
-      <text x="160" y="201" textAnchor="middle" fontSize="8" fontWeight="700" fill="#03101a" style={MONO}>{bad ? "SENT TO ATTACKER" : "LOG IN"}</text>
+      <text x="160" y="201" textAnchor="middle" fontSize="8" fontWeight="700" fill="#03101a" style={MONO}>{bad ? (locale === "ar" ? "أُرسلت للمهاجم" : "SENT TO ATTACKER") : (locale === "ar" ? "تسجيل الدخول" : "LOG IN")}</text>
       {/* the magnifier */}
       <g className={alert ? "mr-float" : ""} transform="translate(222 52)">
         <circle r="13" fill="rgba(251,191,36,.08)" stroke="#fbbf24" strokeWidth="3" />
@@ -218,13 +226,13 @@ function LinkScene({ mood }: { mood: Mood }) {
 }
 
 /* THE TEXT: a phone with scam texts popping up, and a QR code that flickers. */
-function PhoneScene({ mood }: { mood: Mood }) {
+function PhoneScene({ mood, locale }: { mood: Mood; locale: "en" | "ar" }) {
   const alert = mood === "alert", bad = mood === "breach", ok = mood === "safe";
   const c = bad ? "#fb4b5b" : ok ? "#4ade80" : alert ? "#fbbf24" : "#22D3EE";
   const cells: [number, number][] = [];
   for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if ((x * 7 + y * 3 + x * y) % 5 < 2) cells.push([x, y]);
   return (
-    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label="A phone receiving scam texts next to a QR code poster">
+    <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={locale === "ar" ? "هاتف يتلقى رسائل احتيالية بجانب ملصق QR" : "A phone receiving scam texts next to a QR code poster"}>
       <defs>
         <linearGradient id="mrPhoneBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#082235" /><stop offset="1" stopColor="#03101a" /></linearGradient>
       </defs>
@@ -232,25 +240,25 @@ function PhoneScene({ mood }: { mood: Mood }) {
       {/* the phone */}
       <rect x="24" y="12" width="124" height="226" rx="16" fill="#06141c" stroke={c} strokeWidth="3" />
       <rect x="32" y="26" width="108" height="198" rx="8" fill="#0a1e29" />
-      <text x="86" y="42" textAnchor="middle" fontSize="7" fill="#7da9b8" style={MONO}>MESSAGES</text>
+      <text x="86" y="42" textAnchor="middle" fontSize="7" fill="#7da9b8" style={MONO}>{locale === "ar" ? "الرسائل" : "MESSAGES"}</text>
       {[0, 1, 2].map((i) => (
         <g key={i} className={alert ? "mr-float" : ""} style={{ animationDelay: `${i * 0.4}s` }}>
           <rect x="38" y={54 + i * 48} width="96" height="38" rx="9" fill={bad ? "rgba(251,75,91,.15)" : "#0e2d3b"} stroke={alert || bad ? c : "#1c4252"} strokeWidth="1.5" />
           <text x="46" y={67 + i * 48} fontSize="6.5" fontWeight="700" fill={alert || bad ? c : "#cfe9f2"} style={MONO}>{["ParcelPost", "SnapGram Team", "NorthHigh-Portal-ALERT"][i]}</text>
-          <text x="46" y={78 + i * 48} fontSize="6" fill="#7da9b8" style={MONO}>{["Pay $1.99 now", "Appeal in 24h", "Verify today"][i]}</text>
+          <text x="46" y={78 + i * 48} fontSize="6" fill="#7da9b8" style={MONO}>{locale === "ar" ? ["ادفع $1.99 الآن", "تظلم خلال 24 ساعة", "تحقق اليوم"][i] : ["Pay $1.99 now", "Appeal in 24h", "Verify today"][i]}</text>
           {ok && <line x1="42" y1={86 + i * 48} x2="130" y2={60 + i * 48} stroke="#4ade80" strokeWidth="2" />}
         </g>
       ))}
-      {bad && <text className="mr-blink" x="86" y="216" textAnchor="middle" fontSize="7" fontWeight="700" fill="#fb4b5b" style={MONO}>CARD CAPTURED</text>}
+      {bad && <text className="mr-blink" x="86" y="216" textAnchor="middle" fontSize="7" fontWeight="700" fill="#fb4b5b" style={MONO}>{locale === "ar" ? "تم سرقة البطاقة" : "CARD CAPTURED"}</text>}
       {/* the QR poster */}
       <g transform="translate(176 40)">
         <rect width="124" height="150" rx="8" fill="#0a1e29" stroke={c} strokeWidth="2.5" strokeDasharray={ok ? "4 5" : undefined} />
-        <text x="62" y="22" textAnchor="middle" fontSize="8" fontWeight="700" fill="#fbbf24" style={MONO}>WIN $50!</text>
+        <text x="62" y="22" textAnchor="middle" fontSize="8" fontWeight="700" fill="#fbbf24" style={MONO}>{locale === "ar" ? "اربح $50!" : "WIN $50!"}</text>
         <g transform="translate(22 32)" className={alert ? "mr-blink" : ""}>
           <rect width="80" height="80" fill="#e5f6fb" />
           {cells.map(([x, y]) => <rect key={`${x}${y}`} x={x * 8 + 4} y={y * 8 + 4} width="7" height="7" fill="#03101a" />)}
         </g>
-        <text x="62" y="134" textAnchor="middle" fontSize="7" fill={ok ? "#4ade80" : "#fb4b5b"} style={MONO}>{ok ? "REPORTED TO IT" : "SCAN NOW. TODAY ONLY"}</text>
+        <text x="62" y="134" textAnchor="middle" fontSize="7" fill={ok ? "#4ade80" : "#fb4b5b"} style={MONO}>{locale === "ar" ? (ok ? "تم الإبلاغ لقسم التقنية" : "امسح الآن. اليوم فقط") : (ok ? "REPORTED TO IT" : "SCAN NOW. TODAY ONLY")}</text>
       </g>
       {alert && <circle className="mr-ring" cx="238" cy="104" r="40" fill="none" stroke="#fbbf24" strokeWidth="2" />}
     </svg>
@@ -258,12 +266,14 @@ function PhoneScene({ mood }: { mood: Mood }) {
 }
 
 /* THE TARGET: a crosshair on a student with data tags that make an email fit. */
-function TargetScene({ mood }: { mood: Mood }) {
+function TargetScene({ mood, locale }: { mood: Mood; locale: "en" | "ar" }) {
   const alert = mood === "alert", bad = mood === "breach", ok = mood === "safe";
   const c = bad ? "#fb4b5b" : ok ? "#4ade80" : alert ? "#fbbf24" : "#22D3EE";
-  const tags: [string, number, number][] = [["USES PORTAL DAILY", 10, 40], ["PASSWORD WEEK", 214, 52], ["FEARS LOCKOUT", 10, 150], ["APPLIED: SCHOLARSHIP", 196, 168]];
+  const tags: [string, number, number][] = locale === "ar"
+    ? [["يستخدم البوابة يوميًا", 10, 40], ["أسبوع كلمة المرور", 214, 52], ["يخشى انقطاع الحساب", 10, 150], ["قدم طلب منحة", 196, 168]]
+    : [["USES PORTAL DAILY", 10, 40], ["PASSWORD WEEK", 214, 52], ["FEARS LOCKOUT", 10, 150], ["APPLIED: SCHOLARSHIP", 196, 168]];
   return (
-    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label="A crosshair on a student surrounded by personal details that make a phishing email fit them">
+    <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={locale === "ar" ? "علامة استهداف على طالب محاط بتفاصيل شخصية تجعل بريد التصيّد يناسبه" : "A crosshair on a student surrounded by personal details that make a phishing email fit them"}>
       <defs>
         <radialGradient id="mrTargetBg" cx="0.5" cy="0.45" r="0.8"><stop offset="0" stopColor="#10283a" /><stop offset="1" stopColor="#03101a" /></radialGradient>
       </defs>
@@ -287,19 +297,21 @@ function TargetScene({ mood }: { mood: Mood }) {
         {[[160, 56, 160, 78], [160, 166, 160, 188], [94, 122, 116, 122], [204, 122, 226, 122]].map(([a, b, d, e], i) => <line key={i} x1={a} y1={b} x2={d} y2={e} stroke={c} strokeWidth="2.5" />)}
       </g>
       <text x="160" y="226" textAnchor="middle" fontSize="9" fontWeight="700" fill={c} style={MONO}>
-        {bad ? "PREMISE MATCH: 94%. SHE BELIEVED IT" : ok ? "NOT FOOLED: VERIFIED ANYWAY" : alert ? "SCANNING FOR A GOOD FIT..." : "WHO IS THIS EMAIL FOR?"}
+        {locale === "ar"
+          ? (bad ? "ملاءمة الموضوع: 94%. صدّقت الرسالة" : ok ? "لم تنخدع: تحققت على كل حال" : alert ? "يبحث عن ملاءمة جيدة..." : "لمن هذا البريد؟")
+          : (bad ? "PREMISE MATCH: 94%. SHE BELIEVED IT" : ok ? "NOT FOOLED: VERIFIED ANYWAY" : alert ? "SCANNING FOR A GOOD FIT..." : "WHO IS THIS EMAIL FOR?")}
       </text>
     </svg>
   );
 }
 
 /* THE NET: accounts joined by a spreading infection; safe = a shield wall. */
-function NetScene({ mood }: { mood: Mood }) {
+function NetScene({ mood, locale }: { mood: Mood; locale: "en" | "ar" }) {
   const alert = mood === "alert", bad = mood === "breach", ok = mood === "safe";
   const c = bad ? "#fb4b5b" : ok ? "#4ade80" : alert ? "#fbbf24" : "#22D3EE";
   const nodes: [string, number, number][] = [["MAIL", 160, 40], ["SNAP", 256, 98], ["SCHOOL", 222, 190], ["SHOP", 98, 190], ["GAME", 64, 98]];
   return (
-    <svg viewBox="0 0 320 250" className="block w-full" role="img" aria-label="A network of accounts where a takeover spreads, then is contained by a shield">
+    <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={locale === "ar" ? "شبكة حسابات ينتشر بها الاستيلاء ثم تُحتوى بواسطة درع" : "A network of accounts where a takeover spreads, then is contained by a shield"}>
       <defs>
         <radialGradient id="mrNetBg" cx="0.5" cy="0.5" r="0.8"><stop offset="0" stopColor="#0b2a3a" /><stop offset="1" stopColor="#03101a" /></radialGradient>
       </defs>
@@ -322,7 +334,9 @@ function NetScene({ mood }: { mood: Mood }) {
         </g>
       ))}
       <text x="160" y="238" textAnchor="middle" fontSize="9" fontWeight="700" fill={c} style={MONO}>
-        {bad ? "ONE PASSWORD, EVERY ACCOUNT" : ok ? "CONTAINED: DOORS LOCKED" : alert ? "THE TAKEOVER SPREADS..." : "WHAT DID THE ATTACKER TOUCH?"}
+        {locale === "ar"
+          ? (bad ? "كلمة مرور واحدة، كل حساب" : ok ? "تم الاحتواء: الأبواب مقفلة" : alert ? "الاستيلاء ينتشر..." : "ما الذي لمسَه المهاجم؟")
+          : (bad ? "ONE PASSWORD, EVERY ACCOUNT" : ok ? "CONTAINED: DOORS LOCKED" : alert ? "THE TAKEOVER SPREADS..." : "WHAT DID THE ATTACKER TOUCH?")}
       </text>
     </svg>
   );
@@ -332,16 +346,20 @@ function NetScene({ mood }: { mood: Mood }) {
    STAGE: the framed picture in the left column
    ====================================================================== */
 export function MirageStage({ scene, mood }: { scene: MirageScene; mood: Mood }) {
+  const { locale } = useI18n();
+  const label = locale === "ar"
+    ? ({ inbox: "الخطاف", link: "الرابط", phone: "الرسالة", target: "الهدف", net: "الشبكة" } as Record<MirageScene,string>)[scene]
+    : LABEL[scene];
   return (
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#03101a] shadow-2xl" style={{ boxShadow: "0 0 30px color-mix(in srgb, var(--c) 25%, transparent)" }}>
       <div key={scene} className="rise-in">
-        {scene === "inbox" && <InboxScene mood={mood} />}
-        {scene === "link" && <LinkScene mood={mood} />}
-        {scene === "phone" && <PhoneScene mood={mood} />}
-        {scene === "target" && <TargetScene mood={mood} />}
-        {scene === "net" && <NetScene mood={mood} />}
+        {scene === "inbox" && <InboxScene mood={mood} locale={locale} />}
+        {scene === "link" && <LinkScene mood={mood} locale={locale} />}
+        {scene === "phone" && <PhoneScene mood={mood} locale={locale} />}
+        {scene === "target" && <TargetScene mood={mood} locale={locale} />}
+        {scene === "net" && <NetScene mood={mood} locale={locale} />}
       </div>
-      <p className="border-t border-white/10 bg-[#070711]/80 py-2 text-center text-xs tracking-[0.4em] text-[#b8b5c9]" style={MONO}>{LABEL[scene]}</p>
+      <p className="border-t border-white/10 bg-[#070711]/80 py-2 text-center text-xs tracking-[0.4em] text-[#b8b5c9]" style={MONO}>{label}</p>
     </div>
   );
 }

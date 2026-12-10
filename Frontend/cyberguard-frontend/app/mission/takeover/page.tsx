@@ -25,6 +25,7 @@ import Link from "next/link";
 import TakeoverBattle from "@/components/mission/TakeoverBattle";
 import { useAuth } from "@/context/AuthContext";
 import { fetchProgress, finaleStatus } from "@/lib/progress";
+import { useI18n } from "@/lib/i18n";
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
 
@@ -262,7 +263,11 @@ function Shell({
   mood: Mood; burst: number; shake: boolean; streak: number;
   best?: number; power?: number; announce?: Announce | null; children: ReactNode;
 }) {
+  const { locale } = useI18n();
   const p = PALETTE[mood];
+  const status = locale === "ar"
+    ? ({ idle: "الذكاء الاصطناعي المارق متصل", correct: "الجدار الناري صامد", wrong: "تم رصد اختراق", win: "تمت هزيمة الذكاء الاصطناعي المارق" } as const)[mood]
+    : p.status;
   const streakColor = streak >= 3 ? HOT_PINK : streak >= 1 ? "#ff9ccf" : "#77748c";
   /* the power bar goes pink -> red as the rogue AI gets stronger */
   const powerColor = power > 66 ? "#fb4b5b" : power > 33 ? "#ff7a45" : HOT_PINK;
@@ -293,9 +298,9 @@ function Shell({
       {/* HUD */}
       <header className="fixed inset-x-0 top-0 z-20 border-b border-white/10 bg-[#070711]/75 px-4 py-2 backdrop-blur" style={MONO}>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[10px] tracking-[0.3em] text-[#b8b5c9]">CYBERGUARD // FINALE</span>
+          <span className="text-[10px] tracking-[0.3em] text-[#b8b5c9]">CYBERGUARD // {locale === "ar" ? "المواجهة النهائية" : "FINALE"}</span>
           <span key={mood + burst} className="tk-pop text-[11px] font-bold tracking-[0.25em]" style={{ color: p.hex, textShadow: `0 0 14px ${p.hex}` }} aria-live="polite">
-            {mood === "wrong" && <span className="tk-blink">{"\u26A0"} </span>}{p.status}
+            {mood === "wrong" && <span className="tk-blink">{"\u26A0"} </span>}{status}
           </span>
           {/* STREAK: shows from 1, pops on every change, remembers your best */}
           <span
@@ -306,16 +311,18 @@ function Shell({
               borderColor: streak >= 1 ? streakColor : "rgba(255,255,255,.12)",
               boxShadow: streak >= 3 ? `0 0 16px ${HOT_PINK}88` : "none",
             }}
-            aria-label={"Current streak " + streak}
+            aria-label={locale === "ar" ? `سلسلة الإجابات الصحيحة الحالية ${streak}` : "Current streak " + streak}
           >
-            {streak >= 1 ? `\u{1F525} STREAK x${streak}` : "STREAK 0"}
-            {best >= 2 ? ` \u00B7 BEST ${best}` : ""}
+            {locale === "ar"
+              ? (streak >= 1 ? `\u{1F525} سلسلة متتالية ×${streak}` : "السلسلة ٠")
+              : (streak >= 1 ? `\u{1F525} STREAK x${streak}` : "STREAK 0")}
+            {best >= 2 ? (locale === "ar" ? ` · الأفضل ${best}` : ` \u00B7 BEST ${best}`) : ""}
           </span>
         </div>
 
         {/* ROGUE AI POWER bar: drains on right answers, refills on mistakes */}
         <div className="mx-auto mt-1.5 flex max-w-md items-center gap-2">
-          <span className="text-[9px] font-bold tracking-[0.2em] text-[#b8b5c9]">ROGUE AI</span>
+          <span className="text-[9px] font-bold tracking-[0.2em] text-[#b8b5c9]">{locale === "ar" ? "الذكاء الاصطناعي المارق" : "ROGUE AI"}</span>
           <div className="h-2.5 flex-1 overflow-hidden rounded-full border border-white/15 bg-black/50">
             <div
               className="h-full rounded-full"
@@ -354,9 +361,11 @@ function Shell({
    PAGE
    ====================================================================== */
 const CHEERS = ["NICE!", "BLOCKED!", "CLEAN HIT!", "FIREWALL UP!", "NAILED IT!"];
+const CHEERS_AR = ["أحسنت!", "تم الصد!", "ضربة موفقة!", "الجدار الناري صامد!", "إصابة مباشرة!"];
 
 export default function TakeoverPage() {
   const { token } = useAuth();
+  const { locale } = useI18n();
   const [gate, setGate] = useState<"check" | "ok" | "locked">("check");
   const [won, setWon] = useState(false);
 
@@ -403,9 +412,12 @@ export default function TakeoverPage() {
       setStreak(s);
       setBest((b) => Math.max(b, s));
       setPower((pw) => Math.max(5, pw - 12));
-      if (s >= 5) say(`UNSTOPPABLE x${s}`, HOT_PINK);
-      else if (s >= 3) say(`ON FIRE x${s}`, "#ff9ccf");
-      else say(CHEERS[(Math.random() * CHEERS.length) | 0], PALETTE.correct.hex);
+      if (s >= 5) say(locale === "ar" ? `لا يُقهَر ×${s}` : `UNSTOPPABLE x${s}`, HOT_PINK);
+      else if (s >= 3) say(locale === "ar" ? `في أوج الحماس ×${s}` : `ON FIRE x${s}`, "#ff9ccf");
+      else {
+        const cheers = locale === "ar" ? CHEERS_AR : CHEERS;
+        say(cheers[(Math.random() * cheers.length) | 0], PALETTE.correct.hex);
+      }
     }
     if (m === "wrong") {
       streakRef.current = 0;
@@ -413,14 +425,14 @@ export default function TakeoverPage() {
       setPower((pw) => Math.min(100, pw + 10));
       setShake(true);
       timers.current.push(window.setTimeout(() => setShake(false), 500));
-      say(kind === "lose" ? "SYSTEM HACKED" : "BREACH!", PALETTE.wrong.hex);
+      say(locale === "ar" ? (kind === "lose" ? "تم اختراق النظام" : "اختراق!") : (kind === "lose" ? "SYSTEM HACKED" : "BREACH!"), PALETTE.wrong.hex);
     }
     if (m === "win") {
       setPower(0);
-      say("ROGUE AI DEFEATED!", HOT_PINK);
+      say(locale === "ar" ? "تمت هزيمة الذكاء الاصطناعي المارق!" : "ROGUE AI DEFEATED!", HOT_PINK);
     }
     if (m !== "win") timers.current.push(window.setTimeout(() => setOverride(null), 1600)); // win stays on
-  }, [say]);
+  }, [locale, say]);
 
   /* TakeoverBattle talks to this page through one browser event */
   useEffect(() => {
@@ -436,7 +448,7 @@ export default function TakeoverPage() {
     return (
       <Shell mood="idle" burst={0} shake={false} streak={0}>
         <div className="grid min-h-[70vh] place-items-center text-xs tracking-[0.3em] text-[#b8b5c9]" style={MONO}>
-          <span className="tk-blink">CHECKING CLEARANCE...</span>
+          <span className="tk-blink">{locale === "ar" ? "جارٍ التحقق من التصريح..." : "CHECKING CLEARANCE..."}</span>
         </div>
       </Shell>
     );
@@ -448,10 +460,10 @@ export default function TakeoverPage() {
         <div className="grid min-h-[70vh] place-items-center p-6">
           <div className="w-full max-w-md space-y-4 rounded-2xl border border-[#fb4b5b]/40 bg-[#111329]/80 p-6 text-center backdrop-blur">
             <p className="text-4xl" aria-hidden="true">{"\u{1F512}"}</p>
-            <h1 className="text-2xl font-bold tracking-widest" style={MONO}>FINALE LOCKED</h1>
-            <p className="text-sm text-[#b8b5c9]">Finish all four realms first. Then the rogue AI opens the last fight.</p>
+            <h1 className="text-2xl font-bold tracking-widest" style={MONO}>{locale === "ar" ? "المواجهة النهائية مقفلة" : "FINALE LOCKED"}</h1>
+            <p className="text-sm text-[#b8b5c9]">{locale === "ar" ? "أكمل المجالات الأربعة أولًا، وعندها ستُفتح المواجهة الأخيرة مع الذكاء الاصطناعي المارق." : "Finish all four realms first. Then the rogue AI opens the last fight."}</p>
             <Link href="/map" className="inline-block rounded-xl bg-[#fb4b5b] px-6 py-3 text-sm font-semibold text-[#070711] transition hover:brightness-110 active:scale-95">
-              Back to map
+              {locale === "ar" ? "العودة إلى الخريطة" : "Back to map"}
             </Link>
           </div>
         </div>

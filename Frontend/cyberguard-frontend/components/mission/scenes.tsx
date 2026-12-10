@@ -106,7 +106,7 @@ export function Waves() {
           viewBox="0 0 1600 120"
           preserveAspectRatio="none"
           className="wave absolute h-full"
-          style={{
+          style={{ direction: "ltr",
             width: "200%", // twice as wide as the screen; we slide it half-way and loop
             bottom: -i * 10,
             opacity: 0.1 + i * 0.07,
@@ -142,7 +142,7 @@ export function VaultScene({ mood }: { mood: Mood }) {
       className={`relative mx-auto w-full max-w-[300px] ${mood === "breach" ? "shake" : ""}`}
       style={{ "--c": color } as CSSProperties}
     >
-      <svg
+      <svg style={{ direction: "ltr" }}
         viewBox="0 0 200 200"
         className="glow w-full"
         role="img"
@@ -242,7 +242,7 @@ const STARS: [number, number][] = [
 
 function RoomScene({ alert }: { alert: boolean }) {
   return (
-    <svg
+    <svg style={{ direction: "ltr" }}
       viewBox="0 0 320 250"
       className="block w-full"
       role="img"
@@ -687,7 +687,7 @@ const SITES: [string, number, number][] = [
 
 function NetworkScene() {
   return (
-    <svg
+    <svg style={{ direction: "ltr" }}
       viewBox="0 0 320 250"
       className="block w-full"
       role="img"
@@ -900,7 +900,7 @@ function VirusMouth({ state }: { state: VirusState }) {
 
 export function Virus({ state }: { state: VirusState }) {
   return (
-    <svg
+    <svg style={{ direction: "ltr" }}
       viewBox="0 0 160 160"
       className="block w-full overflow-visible"
       role="img"
@@ -1008,7 +1008,7 @@ const LAB_DOTS: [number, number][] = [
 
 function LabScene() {
   return (
-    <svg
+    <svg style={{ direction: "ltr" }}
       viewBox="0 0 320 250"
       className="block w-full"
       role="img"
@@ -1306,7 +1306,7 @@ function PondScene({ mood }: { mood: Mood }) {
   const lineColor = tense ? "#f6c453" : "#4ade80";
 
   return (
-    <svg
+    <svg style={{ direction: "ltr" }}
       viewBox="0 0 320 250"
       className="block w-full"
       role="img"

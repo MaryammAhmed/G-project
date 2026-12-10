@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { cookies } from "next/headers";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
+import { I18nProvider } from "@/lib/i18n";
 export const viewport = {
   width: "device-width",
   initialScale: 1,
@@ -27,14 +29,19 @@ export const metadata: Metadata = {
   description: "Cybersecurity awareness and AI risk training",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const localeCookie = (await cookies()).get("cg-locale")?.value;
+  const locale = localeCookie === "ar" ? "ar" : "en";
+  const direction = locale === "ar" ? "rtl" : "ltr";
+
   return (
     <html
-      lang="en"
+      lang={locale}
+      dir={direction}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
@@ -42,9 +49,9 @@ export default function RootLayout({
             no matter which one, can check login status or call
             login()/logout() via the useAuth() hook. This is the one
             spot in the whole project where that connection is made. */}
-        <AuthProvider>
-          {children}
-        </AuthProvider>
+        <I18nProvider initialLocale={locale}>
+          <AuthProvider>{children}</AuthProvider>
+        </I18nProvider>
       </body>
     </html>
   );

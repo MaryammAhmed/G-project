@@ -13,18 +13,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CyberShell from "@/components/layout/CyberShell";
 import { API_BASE_URL } from "@/lib/api";
+import { useI18n, type TranslationKey } from "@/lib/i18n";
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
 
-const RULES = [
-  { test: (p: string) => p.length >= 8, text: "At least 8 characters" },
-  { test: (p: string) => /[A-Z]/.test(p), text: "An uppercase letter" },
-  { test: (p: string) => /[a-z]/.test(p), text: "A lowercase letter" },
-  { test: (p: string) => /\d/.test(p), text: "A number" },
-  { test: (p: string) => /[@#$%!^&*]/.test(p), text: "A special character (@#$%!^&*)" },
+const RULES: { test: (p: string) => boolean; text: TranslationKey }[] = [
+  { test: (p) => p.length >= 8, text: "auth.atLeastEight" },
+  { test: (p) => /[A-Z]/.test(p), text: "auth.uppercase" },
+  { test: (p) => /[a-z]/.test(p), text: "auth.lowercase" },
+  { test: (p) => /\d/.test(p), text: "auth.number" },
+  { test: (p) => /[@#$%!^&*]/.test(p), text: "auth.specialCharacter" },
 ];
 
 export default function ResetPasswordPage() {
+  const { t, locale } = useI18n();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [otpCode, setOtpCode] = useState("");
@@ -47,11 +49,11 @@ export default function ResetPasswordPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.detail || "Could not reset the password. Try again.");
+        throw new Error(locale === "ar" ? t("auth.resetFailed") : data.detail || t("auth.resetFailed"));
       }
       router.push("/login");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(locale === "ar" ? t("auth.genericError") : err instanceof Error ? err.message : t("auth.genericError"));
     } finally {
       setBusy(false);
     }
@@ -62,16 +64,16 @@ export default function ResetPasswordPage() {
       <main className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
         <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0c0e22] p-6 shadow-2xl">
           <p className="text-[10px] font-bold tracking-[0.3em] text-emerald-400" style={MONO}>
-            {"// RESET PASSWORD"}
+            {t("auth.resetHeading")}
           </p>
-          <h1 className="mt-2 text-xl font-bold text-white">Set a new password</h1>
+          <h1 className="mt-2 text-xl font-bold text-white">{t("auth.newPasswordTitle")}</h1>
           <p className="mt-1 text-xs text-slate-400">
-            Enter the email, the 6-digit code we sent you, and your new password.
+            {t("auth.resetDescription")}
           </p>
 
           <form onSubmit={handleSubmit} className="mt-4 space-y-3">
             <div>
-              <label htmlFor="rp-email" className="block text-xs font-bold text-slate-300">Email</label>
+              <label htmlFor="rp-email" className="block text-xs font-bold text-slate-300">{t("auth.email")}</label>
               <input
                 id="rp-email"
                 type="email"
@@ -85,7 +87,7 @@ export default function ResetPasswordPage() {
             </div>
 
             <div>
-              <label htmlFor="rp-otp" className="block text-xs font-bold text-slate-300">Reset code</label>
+              <label htmlFor="rp-otp" className="block text-xs font-bold text-slate-300">{t("auth.resetCode")}</label>
               <input
                 id="rp-otp"
                 type="text"
@@ -95,12 +97,12 @@ export default function ResetPasswordPage() {
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 className="mt-1 w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
-                placeholder="6-digit code"
+                placeholder={t("auth.sixDigitCode")}
               />
             </div>
 
             <div>
-              <label htmlFor="rp-pass" className="block text-xs font-bold text-slate-300">New password</label>
+              <label htmlFor="rp-pass" className="block text-xs font-bold text-slate-300">{t("auth.newPassword")}</label>
               <div className="relative mt-1">
                 <input
                   id="rp-pass"
@@ -109,17 +111,17 @@ export default function ResetPasswordPage() {
                   autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 pr-14 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
-                  placeholder="New password"
+                  className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 pe-14 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+                  placeholder={t("auth.newPassword")}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPw((s) => !s)}
-                  aria-label={showPw ? "Hide password" : "Show password"}
+                  aria-label={showPw ? t("auth.hidePassword") : t("auth.showPassword")}
                   className="absolute end-3 top-1/2 -translate-y-1/2 text-[10px] font-bold tracking-widest text-slate-400 hover:text-white"
                   style={MONO}
                 >
-                  {showPw ? "HIDE" : "SHOW"}
+                  {showPw ? t("auth.hidePassword") : t("auth.showPassword")}
                 </button>
               </div>
               <div className="mt-1.5 flex gap-1" aria-hidden="true">
@@ -144,14 +146,14 @@ export default function ResetPasswordPage() {
               disabled={busy}
               className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold uppercase tracking-wider text-white transition hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-60"
             >
-              {busy ? "Resetting..." : "Reset password"}
+              {busy ? t("auth.resetting") : t("auth.resetPassword")}
             </button>
           </form>
 
           <p className="mt-4 text-center text-xs text-slate-400">
-            Remembered it?{" "}
+            {t("auth.rememberedIt")}{" "}
             <Link href="/login" className="font-semibold text-emerald-400 hover:underline">
-              Sign in
+              {t("auth.login")}
             </Link>
           </p>
         </div>

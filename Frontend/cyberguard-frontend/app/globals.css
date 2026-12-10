@@ -72,6 +72,30 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+html[lang="ar"] body {
+  font-family: Tahoma, Arial, "Noto Naskh Arabic", sans-serif;
+}
+
+html[lang="ar"] :where(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+html[lang="ar"] :where(.tracking-wide, .tracking-wider, .tracking-widest, [class*="tracking-"]) {
+  letter-spacing: normal;
+}
+
+html[dir="rtl"] .text-left {
+  text-align: right;
+}
+
+html[dir="rtl"] .text-right {
+  text-align: left;
+}
+
+html[dir="rtl"] .origin-bottom-right {
+  transform-origin: bottom left;
+}
+
 /* ------------------------------------------------------------------
    MOBILE FIXES
    ------------------------------------------------------------------ */
