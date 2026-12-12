@@ -29,7 +29,7 @@ export default function LevelPlay({
   fontClass: string;
 }) {
   const { token } = useAuth();
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const [gate, setGate] = useState<"check" | "ok" | "locked" | "missing">("check");
 
   useEffect(() => {
@@ -45,7 +45,7 @@ export default function LevelPlay({
   if (gate === "check") {
     return (
       <div className="grid min-h-screen place-items-center bg-[#070711] text-xs tracking-[0.3em] text-[#b8b5c9]" style={MONO}>
-        CHECKING CLEARANCE...
+        {t("mission.checkingClearance")}
       </div>
     );
   }
@@ -54,12 +54,12 @@ export default function LevelPlay({
     return (
       <div className="grid min-h-screen place-items-center bg-[#070711] p-6 text-[#f5f3ff]">
         <div className="w-full max-w-md space-y-4 rounded-2xl border border-white/15 bg-[#111329] p-6 text-center">
-          <h1 className="text-2xl font-bold" style={MONO}>{gate === "missing" ? "NO SUCH LEVEL" : "LEVEL LOCKED"}</h1>
+          <h1 className="text-2xl font-bold" style={MONO}>{gate === "missing" ? t("mission.noSuchLevel") : t("mission.levelLocked")}</h1>
           <p className="text-sm text-[#b8b5c9]">
-            {gate === "missing" ? "This level is not on the path." : "Finish the previous level first. The path stays in order."}
+            {gate === "missing" ? t("mission.noSuchLevelMessage") : t("mission.levelLockedMessage")}
           </p>
           <Link href={hubHref} className="inline-block rounded-xl bg-[#4cc9ff] px-6 py-3 text-sm font-semibold text-[#070711]">
-            Back to levels
+            {t("mission.backToLevels")}
           </Link>
         </div>
       </div>

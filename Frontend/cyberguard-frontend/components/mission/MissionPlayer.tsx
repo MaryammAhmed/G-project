@@ -830,7 +830,7 @@ function BeatView({
                   onClick={() => onNext()}
                   className="w-full rounded-xl bg-cyan-500 py-3 text-sm font-bold text-black transition hover:bg-cyan-400"
                 >
-                  Complete Investigation
+                  {t("mission.completeInvestigation")}
                 </button>
               </div>
             )}
@@ -1048,7 +1048,7 @@ export default function MissionPlayer({
       ].includes(beat.type)
     ) {
       play("unlock");
-      showFlash("HANDS-ON TASK UNLOCKED", "#4cc9ff");
+      showFlash(t("mission.handsOnUnlocked"), "#4cc9ff");
     }
     if (beat.type === "complete" && shields > 0) {
       play("win");
@@ -1097,7 +1097,7 @@ export default function MissionPlayer({
         className="grid min-h-screen place-items-center bg-[#070711] text-xs tracking-[0.3em] text-[#b8b5c9]"
         style={MONO}
       >
-        CHECKING CLEARANCE...
+        {t("mission.checkingClearance")}
       </div>
     );
   }
@@ -1112,11 +1112,10 @@ export default function MissionPlayer({
             &#128274;
           </p>
           <h1 className="text-2xl font-bold text-[#fb4b5b]" style={MONO}>
-            ACCESS DENIED
+            {t("map.accessDenied")}
           </h1>
           <p className="text-sm text-[#b8b5c9]">
-            {mission.title} is locked. Finish the previous mission first to
-            unlock it.
+            {t("mission.lockedMessage").replace("{title}", mission.title)}
           </p>
           <Link
             href="/map"
