@@ -15,16 +15,6 @@
     - "Shields": the player's lives. Every mistake removes one (3 total).
     - "Companion": the animated character that reacts to what the player does.
 
-  🆕 V2 ADDITIONS (all apply to Module 1 only, search "V2"):
-    1. HEIST TIMER      : a 03:00:00 countdown in the header (visual pressure only, never locks the player out)
-    2. SCANLINE OVERLAY : CRT scanlines over the whole game; they pulse when the player is in danger
-    3. CROSSHAIR CURSOR : the mouse becomes a crosshair during the mission
-    4. HEARTBEAT        : a synthesized heartbeat plays during decisions and hands-on tasks (uses its own tiny
-                          Web Audio engine, so audio.ts is untouched; it obeys the "sfx" toggle)
-    5. DOXX REVEAL      : the investigate beat ends with a fake hacker-forum post built from the clues
-    6. HACKER SCRIPT    : the attacker-methods lesson shows the bot's loop so students see how automatic it is
-    7. VOICE NOTE CHIP  : the AI voice-clone beat shows an audio-message bubble
-
   FILE MAP
     1. Constants       : API url, XP values, shield count
     2. Scene mapping   : which backdrop/music each beat uses
@@ -35,15 +25,38 @@
     7. MissionPlayer   : the main component that owns all the state
 */
 
+/*
+  HOW THE WHOLE FILE WORKS (plain-English summary added as a guide)
+  -----------------------------------------------------------------
+  1. A "mission" is a list of "beats". MissionPlayer keeps a number called `index`
+     that says which beat the player is on right now.
+  2. MissionPlayer draws the page frame (header, background, scene, security bar)
+     and hands the current beat to BeatView.
+  3. BeatView draws that one beat: the talking companion, the dialogue text, and
+     the right kind of task for that beat's type (decision, investigate, etc.).
+  4. When the player does something, BeatView calls the "on..." functions it was
+     given (onAward, onResult, onNext...). Those functions live in MissionPlayer
+     and change the state (XP, shields, index), which redraws the screen.
+*/
+
+// React tools: useState = remember a value, useEffect = run code when something changes,
+// useRef = remember a value WITHOUT redrawing the screen when it changes.
 import { useEffect, useRef, useState } from "react";
+// TypeScript types only (they disappear when the app is built; they just help catch mistakes).
 import type { CSSProperties, ReactNode } from "react";
+// Gives the logged-in user's info (email, token).
 import { useAuth } from "@/context/AuthContext";
+// Browser text-to-speech: read a line aloud / stop reading.
 import { speak, stopSpeaking } from "@/lib/speech";
+// Shapes of the game data (what a Beat, Choice, Mission and Mood look like).
 import type { Beat, Choice, Mission, Mood } from "@/lib/mission/types";
+// Sound helpers: unlock audio, play sound effects, start/stop background music.
 import { ensureAudio, sfx, startMusic, stopMusic } from "@/lib/mission/audio";
 import type { SceneKey, SfxKind } from "@/lib/mission/audio";
 
 // Game UI Components (each one is a separate file that draws one kind of task)
+// DialogueBox = the typing speech bubble. DecisionPanel = multiple-choice answers.
+// XpRewardModal = the "level complete" reward popup.
 import DialogueBox from "@/components/game/DialogueBox";
 import DecisionPanel from "@/components/game/DecisionPanel";
 import type { DecisionFeedback } from "@/components/game/DecisionPanel";
@@ -51,9 +64,12 @@ import XpRewardModal from "@/components/game/XpRewardModal";
 import { useRouter } from "next/navigation";
 
 // TACKLEBOX COMPONENT (inline definition for phish-scale beat)
+// WHAT: three clickable cards (relevance, sender, urgency). Clicking a card opens its
+//       explanation. Used for the "phish-scale" beat type. `onNext` moves to the next beat.
 function TackleBox({ onNext }: { onNext: () => void }) {
-  const { t } = useI18n();
-  const [openCard, setOpenCard] = useState<number | null>(null);
+  const { t } = useI18n(); // t("key") returns the text in the current language (English or Arabic)
+  const [openCard, setOpenCard] = useState<number | null>(null); // which card is open (null = none)
+  // The three cards: a title and a help text each, both translated.
   const cards = [
     { title: t("mission.relevance"), desc: t("mission.relevanceHelp") },
     { title: t("mission.sender"), desc: t("mission.senderHelp") },
@@ -62,6 +78,7 @@ function TackleBox({ onNext }: { onNext: () => void }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {/* Draw one button per card. Clicking it opens it, clicking it again closes it. */}
         {cards.map((c, i) => (
           <button
             key={i}
@@ -69,10 +86,12 @@ function TackleBox({ onNext }: { onNext: () => void }) {
             className="rounded-xl border border-cyan-500/30 bg-[#16182c] p-4 text-start transition hover:border-cyan-400"
           >
             <p className="text-xs font-bold text-cyan-300" style={{ fontFamily: "var(--font-mono), monospace" }}>{c.title}</p>
+            {/* If this card is open show its help text, otherwise show "inspect this clue" */}
             <p className="mt-2 text-xs text-slate-300">{openCard === i ? c.desc : t("mission.inspectClue")}</p>
           </button>
         ))}
       </div>
+      {/* Continue button: goes to the next beat */}
       <button
         onClick={onNext}
         className="w-full rounded-xl bg-cyan-500 py-3 text-sm font-bold text-black transition hover:bg-cyan-400"
@@ -85,6 +104,8 @@ function TackleBox({ onNext }: { onNext: () => void }) {
 
 
 // Visual & Companion Components
+// IntroScene = generic opening animation. scenes = backdrops, stages, wave decoration and CSS.
+// CompanionSkeleton = the animated character that reacts to the player's mood.
 import IntroScene from "./IntroScene";
 import { MOODS, SCENE_CSS, SceneBackdrop, SceneStage, Waves } from "./scenes";
 import type { AppState, StageKey, VirusState } from "./scenes";
@@ -92,9 +113,11 @@ import type { InboxState } from "./Phished/Phishedscenes";
 import CompanionSkeleton from "./CompanionSkeleton";
 
 import Link from "next/link";
+// saveCompletion = save a finished level to the server. startAttempt = tell the server a level was started.
 import { saveCompletion, startAttempt } from "@/lib/progress";
 
 // ───────────── EDIT 1 · IMPORTS ─────────────
+// Module 3 (social engineering, called "Whisper" in code): its task, intro, scenes and checkpoints.
 import SETask, { SE_TASK_MAX_XP } from "@/components/game/SETasks";
 import WhisperIntro from "@/components/mission/intros/ManipulatedIntro";
 import {
@@ -105,6 +128,7 @@ import {
 } from "./manipulatedScenes";
 import { WHISPER_CHECKPOINTS } from "@/lib/mission/Manipulated";
 
+// Module 4 (safe AI use, called "Oracle" in code): its intro, scenes, task and checkpoints.
 import OracleIntro from "@/components/mission/intros/OverSharedIntro";
 import {
   OracleBackdrop,
@@ -114,6 +138,7 @@ import {
 } from "./safeAI/OracleScene";
 import { ORACLE_CHECKPOINTS } from "@/lib/mission/OverShared";
 
+// Module 1 (passwords, called "Vault" in code): its tasks, intro, scenes and checkpoints.
 import OracleTask, { AI_TASK_MAX_XP } from "@/components/game/OracleTasks";
 import PWTask, { PW_TASK_MAX_XP } from "@/components/game/PWTasks";
 import VaultIntro from "@/components/mission/intros/LockedOutIntro";
@@ -125,6 +150,7 @@ import {
 } from "./passwords/vaultScenes";
 import { VAULT_CHECKPOINTS } from "@/lib/mission/LockedOut";
 
+// Module 2 (phishing, called "Mirage" in code): its task, intro, scenes and checkpoints.
 import PHTask, { PH_TASK_MAX_XP } from "@/components/game/PHTasks";
 import MirageIntro from "@/components/mission/intros/PhishIntro";
 import {
@@ -134,13 +160,14 @@ import {
   MIRAGE_CSS,
 } from "./Phished/Phishedscenes";
 import { MIRAGE_CHECKPOINTS } from "@/lib/mission/Phished";
-import { API_BASE_URL } from "@/lib/api";
-import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
-import { useI18n, type TranslationKey } from "@/lib/i18n";
+import { API_BASE_URL } from "@/lib/api"; // the backend's web address
+import LanguageSwitcher from "@/components/layout/LanguageSwitcher"; // the English/Arabic button
+import { useI18n, type TranslationKey } from "@/lib/i18n"; // translation helper (t) and current language (locale)
 
 /* ======================================================================
    1. CONSTANTS
    ====================================================================== */
+// Short name for the backend address, used when calling the server.
 const API = API_BASE_URL;
 
 // XP awarded for each kind of action
@@ -156,6 +183,9 @@ const XP = {
 const MAX_SHIELDS = 3; // player starts with 3 shields, each mistake removes one
 
 // ───────────── EDIT 2 · CONSTANTS ─────────────
+// For each module number, the list of "checkpoint" beat ids. If the player loses all
+// shields in one of these modules, they can retry from the last checkpoint they passed.
+// (Modules not listed here have no checkpoints and no "defeat" screen.)
 const HARD_MODULES: Record<number, string[]> = {
   1: VAULT_CHECKPOINTS,
   2: MIRAGE_CHECKPOINTS,
@@ -169,6 +199,9 @@ type BeatOf<T extends Beat["type"]> = Extract<Beat, { type: T }>;
 /* ======================================================================
    2. SCENE MAPPING
    ====================================================================== */
+// WHAT: chooses which background "stage" (room, inbox, lab...) to show for a beat.
+// It looks at the beat type, and for some types the answer depends on whether this is
+// the phishing module (module 2). It is used for the default scenes and for the music.
 function sceneFor(beat: Beat, module: number): StageKey {
   const phishing = module === 2;
   switch (beat.type) {
@@ -208,6 +241,7 @@ function sceneFor(beat: Beat, module: number): StageKey {
   }
 }
 
+// WHAT: which background music track plays for each stage (some stages share a track).
 const MUSIC_SCENE: Record<StageKey, SceneKey> = {
   room: "room",
   network: "network",
@@ -220,6 +254,7 @@ const MUSIC_SCENE: Record<StageKey, SceneKey> = {
   pond: "network",
 };
 
+// WHAT: the English label shown in the small badge above each beat (e.g. "DECISION POINT").
 const STAGE: Record<Beat["type"], string> = {
   "phish-scale": "THE PHISH SCALE",
   "damage-control": "DAMAGE CONTROL",
@@ -241,6 +276,7 @@ const STAGE: Record<Beat["type"], string> = {
   "ph-task": "PHISHING LAB", // ───────────── EDIT 4 · STAGE ─────────────
 };
 
+// WHAT: the same badge labels as translation keys, so the Arabic version can show them in Arabic.
 const STAGE_TRANSLATION_KEYS: Record<Beat["type"], TranslationKey> = {
   "phish-scale": "stage.phishScale",
   "damage-control": "stage.damageControl",
@@ -262,12 +298,16 @@ const STAGE_TRANSLATION_KEYS: Record<Beat["type"], TranslationKey> = {
   "ph-task": "stage.phishTask",
 };
 
+// Two font styles reused across the file: DISPLAY for normal text, MONO for "hacker terminal" text.
 const DISPLAY = { fontFamily: "var(--font-display), Tahoma, Arial, system-ui, sans-serif" };
 const MONO = { fontFamily: "var(--font-mono), Tahoma, Arial, ui-monospace, monospace" };
 
 /* ======================================================================
    3. CSS ANIMATIONS
    ====================================================================== */
+// WHAT: one big block of CSS text. It is placed inside a <style> tag when the page is drawn
+// (see "EDIT 11a" below). Each @keyframes block defines an animation (spin, shake, fade-in...)
+// and the classes (.shake, .rise-in, .pop-in...) below it apply those animations.
 const CSS = `
 /* On a wide window, scale the level the way a 125% zoom does.
    min-height is divided back so the page is one screen tall, not 125% of one. */
@@ -335,34 +375,37 @@ const CSS = `
 /* Starts a looping "lub-dub" heartbeat using the Web Audio API and returns a function that stops it.
    It creates its own AudioContext, so lib/mission/audio.ts does not need to change. */
 function startHeartbeat(): () => void {
+  // Find the browser's audio engine (older Safari uses a different name).
   const Ctx: typeof AudioContext | undefined =
     window.AudioContext ??
     (window as unknown as { webkitAudioContext?: typeof AudioContext })
       .webkitAudioContext;
-  if (!Ctx) return () => {};
+  if (!Ctx) return () => {}; // no audio support: do nothing and return an empty "stop" function
   const ctx = new Ctx();
   // one low "thump": a sine that drops in pitch, with a quick fade in/out
   const thump = (t: number, gain: number) => {
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
+    const o = ctx.createOscillator(); // the sound generator
+    const g = ctx.createGain(); // the volume control
     o.type = "sine";
-    o.frequency.setValueAtTime(70, t);
-    o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(gain, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-    o.connect(g);
-    g.connect(ctx.destination);
+    o.frequency.setValueAtTime(70, t); // start at 70 Hz...
+    o.frequency.exponentialRampToValueAtTime(40, t + 0.12); // ...and fall to 40 Hz
+    g.gain.setValueAtTime(0.0001, t); // start silent
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.02); // fade in quickly
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); // fade out
+    o.connect(g); // generator -> volume
+    g.connect(ctx.destination); // volume -> speakers
     o.start(t);
     o.stop(t + 0.2);
   };
+  // One heartbeat = a louder "lub" then a softer "dub" 0.22 seconds later.
   const lubDub = () => {
     const t = ctx.currentTime;
     thump(t, 0.22); // "lub"
     thump(t + 0.22, 0.13); // "dub"
   };
-  lubDub();
-  const id = window.setInterval(lubDub, 950);
+  lubDub(); // play the first beat right away
+  const id = window.setInterval(lubDub, 950); // then repeat every 0.95 seconds
+  // The function we return STOPS the heartbeat: it cancels the repeat and closes the audio engine.
   return () => {
     window.clearInterval(id);
     ctx.close().catch(() => {});
@@ -372,14 +415,23 @@ function startHeartbeat(): () => void {
 /* ======================================================================
    4. AI FEEDBACK
    ====================================================================== */
+// WHAT: after the player picks an answer, this asks the backend (/api/scenario-feedback)
+// for a short AI explanation. It builds a text "context" for the AI, sends the request,
+// and returns { text, source } where source is "ai" or "fallback".
+// If anything fails (network, slow server, empty reply) it returns the authored fallback
+// text instead, so the player always sees an explanation.
 async function getFeedback(
   mission: Mission,
   beat: BeatOf<"decision">,
   choice: Choice,
   language: "en" | "ar",
 ): Promise<DecisionFeedback> {
+  // The correct choice for this question (used to tell the AI the right answer and lesson).
   const right = beat.choices.find((c) => c.correct);
 
+  // Build the text the AI will read: the scene, the question, what the player chose,
+  // whether it was right, the correct answer, the only lesson it may teach, and the rules.
+  // .filter(Boolean) removes empty lines; .join("\n") puts each piece on its own line.
   const context = [
     mission.incident,
     `QUESTION THE PLAYER FACED: ${beat.say}`,
@@ -392,30 +444,32 @@ async function getFeedback(
     .filter(Boolean)
     .join("\n");
 
+  // Safety timer: if the server takes longer than 8 seconds, cancel the request.
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
 
   try {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
+    // Send the login token (if any) so the backend knows which user is asking.
     const token = window.localStorage.getItem("token");
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(`${API}/api/scenario-feedback`, {
       method: "POST",
       headers,
-      signal: controller.signal,
+      signal: controller.signal, // lets the timer cancel this request
       body: JSON.stringify({
         module: mission.module,
         incident: context,
         choice_text: choice.text,
-        correct: choice.correct,
+        correct: choice.correct, // the GAME decided this; the AI only explains it
         teaching_point: right?.fallback ?? "",
         language,
       }),
     });
-    if (!res.ok) throw new Error(`status ${res.status}`);
+    if (!res.ok) throw new Error(`status ${res.status}`); // server error -> jump to catch
     const data = await res.json();
     const text = typeof data.feedback === "string" ? data.feedback.trim() : "";
-    if (!text) throw new Error("empty feedback");
+    if (!text) throw new Error("empty feedback"); // empty reply -> jump to catch
     // Respect the backend's flag: true when Groq generated feedback, false when we
     // used the authored fallback. The UI uses source to label the mentor feedback.
     const source = data.from_ai === true ? "ai" : "fallback";
@@ -424,6 +478,7 @@ async function getFeedback(
     const finalText = source === "ai" ? text : (choice.fallback || text);
     return { text: finalText, source };
   } catch {
+    // Any failure: show a safe authored message (a fixed Arabic line, or the choice's own fallback).
     return {
       text: language === "ar"
         ? "تحقّق من تفاصيل الموقف قبل اتخاذ القرار. استخدم التطبيق أو الموقع الرسمي لحماية حسابك."
@@ -431,13 +486,16 @@ async function getFeedback(
       source: "fallback",
     };
   } finally {
-    clearTimeout(timer);
+    clearTimeout(timer); // always stop the timer, whether we succeeded or failed
   }
 }
 
 /* ======================================================================
    5. SMALL REUSABLE TASKS
    ====================================================================== */
+// WHAT: the standard rounded button used for "Continue" and similar actions.
+// It takes the button text (children), a click handler, and an optional disabled flag.
+// Its colour comes from the CSS variable --c (the accent colour of the current mission).
 function PrimaryButton({
   children,
   onClick,
@@ -461,6 +519,8 @@ function PrimaryButton({
 
 /* 🆕 V2: fake hacker-forum post, built from the clues the player just opened.
    Purpose: make "what you post publicly" feel personal and scary. All data is fictional. */
+// WHAT: shows a pretend hacker-forum post listing the clue items (title: value), then a
+// yellow box explaining how attackers used that public information.
 function DoxxPost({
   items,
 }: {
@@ -491,6 +551,7 @@ function DoxxPost({
           </p>
 
           {/* THE STOLEN DATA DUMP */}
+          {/* One line per clue: the label on the left, the value on the right. */}
           <div className="rounded bg-[#111329] border border-white/10 p-3 space-y-1.5">
             {items.map((it) => (
               <p key={it.id} className="flex justify-between items-start gap-4">
@@ -519,6 +580,8 @@ function DoxxPost({
 }
 
 /* 🆕 V2: a voice-message bubble for the AI voice-clone beat (the browser voice reads the line aloud). */
+// WHAT: a decorative pill that looks like a voice message: a play triangle, 18 animated
+// bars (the waveform) and a label. The bars have different heights/delays so they look random.
 function VoiceNoteChip() {
   const { t } = useI18n();
   return (
@@ -535,8 +598,8 @@ function VoiceNoteChip() {
             key={i}
             className="wave-bar inline-block w-0.5 rounded bg-[#f6c453]"
             style={{
-              height: `${8 + ((i * 7) % 16)}px`,
-              animationDelay: `${i * 0.05}s`,
+              height: `${8 + ((i * 7) % 16)}px`, // pseudo-random height between 8 and 23 px
+              animationDelay: `${i * 0.05}s`, // each bar starts a little later than the last
             }}
           />
         ))}
@@ -548,6 +611,9 @@ function VoiceNoteChip() {
   );
 }
 
+// WHAT: the "investigate" beat. The player clicks clue cards; each new card gives XP.
+// The Continue button stays disabled until every card has been opened.
+// Props: beat (the data), onAward (give XP), onNext (go to next beat), doxx (show the hacker post at the end).
 function InvestigateTask({
   beat,
   onAward,
@@ -560,11 +626,12 @@ function InvestigateTask({
   doxx?: boolean; // 🆕 V2: show the hacker-forum post once every clue is open
 }) {
   const { t } = useI18n();
-  const [opened, setOpened] = useState<string[]>([]);
+  const [opened, setOpened] = useState<string[]>([]); // ids of the cards opened so far
   const total = beat.items.length;
   // 🆕 V2: 4 clues fit better in 2 columns than 3 (Tailwind needs full class names, so no string-building)
   const cols = total >= 4 ? "sm:grid-cols-2" : "sm:grid-cols-3";
 
+  // Open one clue: ignore it if already open, otherwise remember it and give clue XP.
   function openClue(id: string) {
     if (opened.includes(id)) return;
     setOpened([...opened, id]);
@@ -574,6 +641,7 @@ function InvestigateTask({
   return (
     <>
       <div className={`grid gap-3 ${cols}`}>
+        {/* One clickable card per clue. Open cards get a bright border and show the clue text. */}
         {beat.items.map((item) => {
           const isOpen = opened.includes(item.id);
           return (
@@ -594,6 +662,7 @@ function InvestigateTask({
               >
                 {item.shown}
               </p>
+              {/* Opened: show the explanation. Not opened: show the "inspect" prompt. */}
               {isOpen ? (
                 <p className="rise-in mt-2 text-sm text-[#f6c453]">
                   {item.clue}
@@ -607,6 +676,7 @@ function InvestigateTask({
       </div>
       {/* 🆕 V2: the doxxing reveal */}
       {doxx && opened.length === total && <DoxxPost items={beat.items} />}
+      {/* Continue is disabled until all clues are open; the label shows the "x of y" progress. */}
       <PrimaryButton onClick={onNext} disabled={opened.length < total}>
         {opened.length < total
           ? t("mission.inspectAll").replace(/\{total\}/g, String(total)).replace("{opened}", String(opened.length))
@@ -619,23 +689,27 @@ function InvestigateTask({
 /* ======================================================================
    6. BEAT VIEW
    ====================================================================== */
+// WHAT: the list of things MissionPlayer hands to BeatView (the data and the functions
+// BeatView can call to tell MissionPlayer that something happened).
 interface ViewProps {
-  beat: Beat;
-  mission: Mission;
-  xp: number;
-  shields: number;
-  mood: Mood;
-  onAward: (points: number) => void;
-  onMood: (mood: Mood) => void;
-  onResult: (correct: boolean, severe?: boolean) => void;
-  hubHref: string;
-  onTaskDone: (task: "passphrase" | "otp") => void;
-  onPhish: (found: number, total: number) => void;
-  onNext: () => void;
-  onRestart: () => void;
-  onSpeak: (text: string) => void;
+  beat: Beat; // the current step to draw
+  mission: Mission; // the whole level (title, badge, debrief...)
+  xp: number; // XP earned so far
+  shields: number; // shields left
+  mood: Mood; // the companion's current mood
+  onAward: (points: number) => void; // give XP
+  onMood: (mood: Mood) => void; // change the companion's mood
+  onResult: (correct: boolean, severe?: boolean) => void; // report a right/wrong answer
+  hubHref: string; // where to go after finishing the level
+  onTaskDone: (task: "passphrase" | "otp") => void; // report a finished phone task
+  onPhish: (found: number, total: number) => void; // report phishing clues found
+  onNext: () => void; // go to the next beat
+  onRestart: () => void; // restart the level
+  onSpeak: (text: string) => void; // read text aloud
 }
 
+// WHAT: draws ONE beat: the stage label, the dialogue box, the companion, and then
+// (after the dialogue finishes typing) the correct task for the beat's type.
 function BeatView({
   beat,
   mission,
@@ -651,11 +725,13 @@ function BeatView({
   hubHref,
   onSpeak,
 }: ViewProps) {
-  const router = useRouter();
+  const router = useRouter(); // lets the code move to another page
   const { email } = useAuth();
-  const { locale, t } = useI18n();
-  const [lineDone, setLineDone] = useState(false);
+  const { locale, t } = useI18n(); // locale = "en" or "ar"
+  const [lineDone, setLineDone] = useState(false); // becomes true when the dialogue finishes typing
 
+  // WHAT: asks the server to send a practice one-time code. Returns true if it worked.
+  // Without a login token it returns false.
   async function sendCode(): Promise<boolean> {
     const token = window.localStorage.getItem("token");
     if (!token) return false;
@@ -666,6 +742,8 @@ function BeatView({
     return res.ok;
   }
 
+  // WHAT: checks a typed code with the server. Returns true if correct.
+  // With no login token (preview mode) it accepts only the demo code "123456".
   async function verifyCode(code: string): Promise<boolean> {
     const token = window.localStorage.getItem("token");
     if (!token) return code === "123456";
@@ -678,6 +756,8 @@ function BeatView({
     return !!data?.correct;
   }
 
+  // WHAT: runs when a hands-on task finishes. Gives the XP, records each mistake as a lost
+  // shield, sets the companion's mood, and moves on to the next beat.
   function finishTask(xpEarned: number, taskMistakes: number) {
     onAward(xpEarned);
     for (let i = 0; i < taskMistakes; i++) onResult(false);
@@ -689,6 +769,7 @@ function BeatView({
 
   return (
     <div className="space-y-5">
+      {/* The small label badge (e.g. DECISION POINT). Arabic uses the translated version. */}
       <p
         className="pop-in inline-block rounded-full border border-[var(--c)]/40 px-3 py-1 text-[10px] font-bold tracking-[0.3em] text-[var(--c)]"
         style={MONO}
@@ -699,6 +780,7 @@ function BeatView({
       {/* 🆕 V2: voice-note bubble on the AI voice-clone beat */}
       {beat.id === "m1-gate-voice" && <VoiceNoteChip />}
 
+      {/* Dialogue bubble + animated companion character side by side */}
       <div className="flex flex-col-reverse items-center gap-5 sm:flex-row sm:items-center">
         <div className="relative min-w-0 w-full flex-1">
           <DialogueBox
@@ -707,6 +789,7 @@ function BeatView({
             hint={"hint" in beat ? beat.hint : undefined}
             onTypingDone={() => setLineDone(true)}
           />
+          {/* The little diamond that makes the bubble point at the companion */}
           <span
             aria-hidden="true"
             className="absolute end-[-9px] top-1/2 hidden h-4 w-4 -translate-y-1/2 rotate-45 border-s border-t border-white/10 bg-[#111329] sm:block"
@@ -717,7 +800,10 @@ function BeatView({
         </div>
       </div>
 
+      {/* Everything below stays hidden until the dialogue has finished typing (lineDone),
+          then it fades in. */}
       <div className={`${lineDone ? "rise-in space-y-6" : "hidden"}`}>
+        {/* "complete" beat with shields left: show the reward popup (XP, badge, back button) */}
         {beat.type === "complete" && shields > 0 && (
           <div className="flex justify-center pb-4">
             <XpRewardModal
@@ -735,10 +821,12 @@ function BeatView({
           </div>
         )}
 
+        {/* "story" beat: just a Continue button */}
         {beat.type === "story" && (
           <PrimaryButton onClick={onNext}>{t("mission.continue")}</PrimaryButton>
         )}
 
+        {/* "investigate" beat: clickable clue cards */}
         {beat.type === "investigate" && (
           // 🆕 V2: doxx reveal only on Module 1's investigate beat
           <InvestigateTask
@@ -749,6 +837,10 @@ function BeatView({
           />
         )}
 
+        {/* "decision" beat: the multiple-choice question. When the player picks an answer:
+            - fetchFeedback asks the AI (or fallback) for an explanation (see getFeedback above)
+            - onChoice changes the mood, records right/wrong (shield + XP) and gives XP if correct
+            - onContinue goes to the next beat */}
         {beat.type === "decision" && (
           <DecisionPanel
             choices={beat.choices}
@@ -764,14 +856,19 @@ function BeatView({
           />
         )}
 
+        {/* "learn" beat: a lesson screen with just a Continue button */}
         {beat.type === "learn" && (
           <PrimaryButton onClick={onNext}>{t("mission.continue")}</PrimaryButton>
         )}
 
+        {/* "phish-scale" beat: the three-card TackleBox defined at the top of the file */}
         {beat.type === "phish-scale" && <TackleBox onNext={onNext} />}
 
+        {/* All the hands-on task types are drawn inside this one wrapper.
+            Only one of the blocks below shows, depending on beat.type. */}
         {["se-task", "ai-task", "pw-task", "ph-task", "passphrase", "otp", "csi-investigate"].includes(beat.type) && (
           <div className="flex w-full flex-col">
+            {/* Social-engineering task (module 3). `task` picks which mini-game; default "gauntlet". */}
             {beat.type === "se-task" && (
               <SETask
                 task={beat.task ?? "gauntlet"}
@@ -780,6 +877,7 @@ function BeatView({
               />
             )}
 
+            {/* Safe-AI task (module 4). Default mini-game "switchboard". */}
             {beat.type === "ai-task" && (
               <OracleTask
                 task={beat.task ?? "switchboard"}
@@ -788,6 +886,7 @@ function BeatView({
               />
             )}
 
+            {/* Password task (module 1). Default mini-game "guess". */}
             {beat.type === "pw-task" && (
               <PWTask
                 task={beat.task ?? "guess"}
@@ -797,6 +896,7 @@ function BeatView({
             )}
 
             {/* ───────────── EDIT 5 · BeatView: new ph-task ───────────── */}
+            {/* Phishing task (module 2). Default mini-game "domain". */}
             {beat.type === "ph-task" && (
               <PHTask
                 task={beat.task ?? "domain"}
@@ -807,12 +907,14 @@ function BeatView({
 
 
             {/* ───────────── EDIT 6 · CSI investigation ───────────── */}
+            {/* "csi-investigate": a pretend forensic desktop of files. Clicking a file marks it
+                opened and reveals whether it is a threat or safe. The button then moves on. */}
             {beat.type === "csi-investigate" && (
               <div className="space-y-4">
                 <p className="text-xs text-slate-300" style={{ fontFamily: "var(--font-mono), monospace" }}>{t("mission.forensicDesktop")}</p>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {beat.files.map((f: any) => {
-                    const [opened, setOpened] = useState(false);
+                    const [opened, setOpened] = useState(false); // each file remembers if it was opened
                     return (
                       <button
                         key={f.id}
@@ -837,6 +939,8 @@ function BeatView({
           </div>
         )}
 
+        {/* On the final "complete" beat, if the player still has shields, show the debrief:
+            a title and a bulleted list of the key lessons, each fading in one after another. */}
         {beat.type === "complete" && shields > 0 && mission.debrief && (
           <div className="space-y-3 rounded-2xl border border-[var(--c)]/40 bg-[#181a38]/80 p-5">
             <h3
@@ -867,6 +971,11 @@ function BeatView({
 /* ======================================================================
    7. THE MAIN CONTAINER
    ====================================================================== */
+// WHAT: the main game screen. It OWNS all the state (which beat, XP, mistakes, sound settings...)
+// and draws the page frame. Props:
+//   mission  = the level data   | fontClass = optional extra font class
+//   level    = level number     | hubHref   = where "back" goes (default /map)
+//   opening  = true if the intro animation should play first
 export default function MissionPlayer({
   mission,
   fontClass = "",
@@ -881,55 +990,63 @@ export default function MissionPlayer({
   opening?: boolean;
 }) {
   const { t } = useI18n();
-  const [index, setIndex] = useState(0);
-  const [xp, setXp] = useState(0);
-  const [override, setOverride] = useState<Mood | null>(null);
-  const [muted, setMuted] = useState(false);
-  const [sfxOn, setSfxOn] = useState(true);
-  const [musicOn, setMusicOn] = useState(true);
-  const [unlocked, setUnlocked] = useState(false);
-  const [mistakes, setMistakes] = useState(0);
-  const [virus, setVirus] = useState<VirusState>("idle");
-  const [app, setApp] = useState<AppState>({ pass: false, otp: false });
-  const [phish, setPhish] = useState<InboxState>({ found: 0, total: 0 });
+  // ---- STATE: values that change while playing; changing one redraws the screen ----
+  const [index, setIndex] = useState(0); // which beat the player is on
+  const [xp, setXp] = useState(0); // XP earned
+  const [override, setOverride] = useState<Mood | null>(null); // temporary companion mood (null = use the beat's own mood)
+  const [muted, setMuted] = useState(false); // voice (text-to-speech) muted?
+  const [sfxOn, setSfxOn] = useState(true); // sound effects on?
+  const [musicOn, setMusicOn] = useState(true); // background music on?
+  const [unlocked, setUnlocked] = useState(false); // has the player clicked yet? (browsers block audio until a click)
+  const [mistakes, setMistakes] = useState(0); // wrong answers so far (shields lost)
+  const [virus, setVirus] = useState<VirusState>("idle"); // the little virus animation state
+  const [app, setApp] = useState<AppState>({ pass: false, otp: false }); // which phone tasks are done
+  const [phish, setPhish] = useState<InboxState>({ found: 0, total: 0 }); // phishing clues found
   const [flash, setFlash] = useState<{ text: string; color: string } | null>(
     null,
-  );
-  const [showIntro, setShowIntro] = useState(opening);
+  ); // the temporary banner message ("Safe move", "Shield lost"...)
+  const [showIntro, setShowIntro] = useState(opening); // show the intro animation before the level?
 
-  const mutedRef = useRef(muted);
-  const sfxRef = useRef(sfxOn);
-  const checkpoint = useRef({ index: 0, xp: 0 });
+  // ---- REFS: remembered values that do NOT redraw the screen when they change ----
+  const mutedRef = useRef(muted); // copy of `muted` that timers/effects can read without going stale
+  const sfxRef = useRef(sfxOn); // same idea for sound effects
+  const checkpoint = useRef({ index: 0, xp: 0 }); // the last checkpoint reached (for "retry")
 
   const { token } = useAuth();
   const [access, setAccess] = useState<"checking" | "ok" | "locked">(
     "checking",
-  );
+  ); // result of asking the server if this level is unlocked
   const startedFor = useRef<string | null>(null); // remembers which login already counted this attempt
 
-  const shields = Math.max(0, MAX_SHIELDS - mistakes);
-  const beat = mission.beats[index];
-  const mood: Mood = override ?? beat.mood ?? "calm";
+  // ---- DERIVED VALUES: calculated from the state above on every draw ----
+  const shields = Math.max(0, MAX_SHIELDS - mistakes); // shields left (never below 0)
+  const beat = mission.beats[index]; // the current beat
+  const mood: Mood = override ?? beat.mood ?? "calm"; // override first, then the beat's mood, then "calm"
   const progress =
-    mission.beats.length > 1 ? (index / (mission.beats.length - 1)) * 100 : 100;
-  const scene = sceneFor(beat, mission.module);
+    mission.beats.length > 1 ? (index / (mission.beats.length - 1)) * 100 : 100; // progress bar percentage
+  const scene = sceneFor(beat, mission.module); // default background for this beat
 
-  const isWhisper = mission.module === 3;
+  // Which module is this? Each module has its own backdrop/stage/intro/CSS.
+  const isWhisper = mission.module === 3; // social engineering
   const wScene = whisperSceneFor(beat);
-  const isOracle = mission.module === 4;
+  const isOracle = mission.module === 4; // safe AI
   const oScene = oracleSceneFor(beat);
-  const isVault = mission.module === 1;
+  const isVault = mission.module === 1; // passwords
   const vScene = vaultSceneFor(beat);
 
   // ───────────── EDIT 8 · MissionPlayer: derived values ─────────────
-  const isMirage = mission.module === 2;
+  const isMirage = mission.module === 2; // phishing
   const mScene = mirageSceneFor(beat);
 
+  // Checkpoints for this module (if it has any). "defeated" = all shields lost in a checkpoint module.
   const hardCheckpoints: string[] | undefined = HARD_MODULES[mission.module];
   const defeated = !!hardCheckpoints && shields === 0;
 
+  // Accent colour used as the CSS variable --c (mission's own colour, or the mood's colour).
   const accent = mission.accent ?? MOODS[mood].color;
 
+  // The most XP the player could possibly earn in this level: add up the XP of every beat.
+  // Used to work out the "account security" percentage bar.
   const maxXp = mission.beats.reduce((sum, b) => {
     if (b.type === "damage-control") return sum + 50;
     if (b.type === "investigate") return sum + b.items.length * XP.clue;
@@ -946,9 +1063,12 @@ export default function MissionPlayer({
     return sum;
   }, 0);
 
+  // Security bar: starts at 10% and grows to 100% as XP approaches the maximum.
   const security =
     maxXp > 0 ? Math.min(100, Math.round(10 + 90 * (xp / maxXp))) : 10;
 
+  // EFFECT 1: when the level opens, tell the server an attempt started, and ask if the level
+  // is unlocked. With no login token (preview mode) nothing is saved or locked.
   useEffect(() => {
     if (!token) {
       setAccess("ok");
@@ -959,6 +1079,8 @@ export default function MissionPlayer({
     startAttempt(token, mission.module, mission.id, level).then(setAccess);
   }, [token, mission.module, mission.id, level]);
 
+  // EFFECTS 2 and 3: keep the refs in sync with the on/off switches, so code that runs later
+  // (timers, sounds) always sees the latest setting.
   useEffect(() => {
     mutedRef.current = muted;
   }, [muted]);
@@ -966,14 +1088,18 @@ export default function MissionPlayer({
     sfxRef.current = sfxOn;
   }, [sfxOn]);
 
+  // Show a temporary banner message for 2.2 seconds, then clear it.
   function showFlash(text: string, color: string) {
     setFlash({ text, color });
     setTimeout(() => setFlash(null), 2200);
   }
+  // Play a sound effect, but only if sound effects are switched on.
   function play(kind: SfxKind) {
     if (sfxRef.current) sfx(kind);
   }
 
+  // EFFECT 4: browsers block audio until the user interacts. The first click anywhere
+  // unlocks audio (once), and the cleanup removes the listener if the screen closes first.
   useEffect(() => {
     const unlock = () => {
       ensureAudio();
@@ -983,6 +1109,8 @@ export default function MissionPlayer({
     return () => window.removeEventListener("pointerdown", unlock);
   }, []);
 
+  // EFFECT 5: start the music for the current scene (or stop it) when the scene or the music
+  // switch changes. EFFECT 6 stops the music when the screen is left.
   useEffect(() => {
     if (musicOn && unlocked) startMusic(MUSIC_SCENE[scene]);
     else stopMusic();
@@ -990,12 +1118,16 @@ export default function MissionPlayer({
   useEffect(() => () => stopMusic(), []);
 
   /* 🆕 V2: HEARTBEAT. Plays only on decisions and hands-on tasks, only if SFX is on and audio is unlocked. */
+  // EFFECT 7: only in Module 1, not during the intro, on decision and password-task beats.
   useEffect(() => {
     if (!isVault || showIntro || !sfxOn || !unlocked) return;
     if (beat.type !== "decision" && beat.type !== "pw-task") return;
     return startHeartbeat(); // the returned function stops the heartbeat when the beat changes
   }, [isVault, showIntro, sfxOn, unlocked, beat.type, beat.id]);
 
+  // WHAT: called when the player answers or finishes something. Correct = celebrate with
+  // sounds and a green banner. Wrong = lose a shield and 20 XP, red banner, screen glitch
+  // and a red flash that disappear after half a second.
   function handleResult(correct: boolean, severe = false) {
     // A safe choice never uses the fail treatment. Ordinary mistakes get an amber
     // banner. The full-screen flash is only for handing over a secret or a code.
@@ -1009,23 +1141,27 @@ export default function MissionPlayer({
     }
     setVirus("laugh");
     play("bad");
-    setMistakes((m) => m + 1);
-    setXp((x) => Math.max(0, x - 20));
+    setMistakes((m) => m + 1); // one more mistake = one fewer shield
+    setXp((x) => Math.max(0, x - 20)); // lose 20 XP but never go below 0
     showFlash(t("game.shieldLost"), "#fb4b5b");
     const root = document.querySelector(".mp-root");
     if (root) {
-      root.classList.add("glitch-active");
-      const overlay = document.createElement("div");
+      root.classList.add("glitch-active"); // start the glitch animation
+      const overlay = document.createElement("div"); // create the red flash layer
       overlay.className = "red-overlay";
       document.body.appendChild(overlay);
       setTimeout(() => {
         root.classList.remove("glitch-active");
         overlay.remove();
-      }, 500);
+      }, 500); // clean both up after 0.5 s
     }
-    void severe;
+    void severe; // `severe` is received but not used (this line just avoids an "unused" warning)
   }
 
+  // EFFECT 8: runs EVERY time the beat changes (a new step starts). It resets the mood and the
+  // virus, reads the beat aloud (unless muted), plays the alert buzz on a first alert beat,
+  // announces hands-on tasks, saves the result and plays the win sound on the final beat,
+  // and remembers checkpoints. The returned function stops speech when leaving the beat.
   useEffect(() => {
     setOverride(null);
     setVirus("idle");
@@ -1058,11 +1194,14 @@ export default function MissionPlayer({
     return () => stopSpeaking();
   }, [beat, showIntro]);
 
+  // Go to the next beat (never past the last one) and scroll back to the top of the page.
   function next() {
     setIndex((i) => Math.min(i + 1, mission.beats.length - 1));
     window.scrollTo(0, 0);
   }
 
+  // Start the level again from the beginning: reset everything, replay the intro,
+  // and count it as a new attempt on the server.
   function restart() {
     setIndex(0);
     setXp(0);
@@ -1077,6 +1216,7 @@ export default function MissionPlayer({
     startAttempt(token, mission.module, mission.id, level);
   }
 
+  // Go back to the last checkpoint (its beat and its XP) with fresh shields.
   function retry() {
     setIndex(checkpoint.current.index);
     setXp(checkpoint.current.xp);
@@ -1085,6 +1225,7 @@ export default function MissionPlayer({
     setVirus("idle");
   }
 
+  // Switch the voice on/off, and stop any speech that is currently playing.
   function toggleMute() {
     setMuted((m) => !m);
     stopSpeaking();
@@ -1129,6 +1270,8 @@ export default function MissionPlayer({
   }
 
   // ───────────── EDIT 10 · the intro ─────────────
+  // If the intro should be shown, return the intro screen that belongs to this module
+  // (this replaces the whole page until the intro calls onDone). Other modules use the generic IntroScene.
   if (showIntro) {
     if (isVault) return <VaultIntro onDone={() => setShowIntro(false)} />;
     if (isMirage) return <MirageIntro onDone={() => setShowIntro(false)} />;
@@ -1139,9 +1282,11 @@ export default function MissionPlayer({
     );
   }
 
+  // CSS classes shared by the small on/off buttons in the header.
   const toggle =
     "shrink-0 whitespace-nowrap rounded-lg border border-white/15 px-3 py-1 text-xs text-[#b8b5c9]";
 
+  // ---- THE PAGE (everything below is what the player actually sees) ----
   return (
     <div
       aria-hidden={showIntro}
@@ -1150,6 +1295,7 @@ export default function MissionPlayer({
       style={{ ...DISPLAY, "--c": accent } as CSSProperties}
     >
       {/* ───────────── EDIT 11a · render: styles ───────────── */}
+      {/* Put the CSS text into the page: the shared CSS + scene CSS + this module's extra CSS. */}
       <style>
         {CSS +
           SCENE_CSS +
@@ -1160,6 +1306,7 @@ export default function MissionPlayer({
       </style>
 
       {/* ───────────── EDIT 11b · render: backdrop ───────────── */}
+      {/* The full-screen background picture: module-specific, or the default one plus waves. */}
       {isVault ? (
         <VaultBackdrop scene={vScene} />
       ) : isMirage ? (
@@ -1175,6 +1322,8 @@ export default function MissionPlayer({
         </>
       )}
 
+      {/* The temporary banner ("Safe move", "Shield lost", "Hands-on unlocked"). It shows only
+          while `flash` has a value, and does not block clicks (pointer-events-none). */}
       {flash && (
         <div className="pointer-events-none fixed inset-x-0 top-24 z-40 flex justify-center px-4">
           <div
@@ -1192,6 +1341,8 @@ export default function MissionPlayer({
         </div>
       )}
 
+      {/* The "all shields lost" popup. It covers the screen and offers two choices:
+          Retry (go back to the last checkpoint) or Restart level (start over). */}
       {defeated && (
         <div
           className="fixed inset-0 z-[60] grid place-items-center bg-[#070711]/90 p-6 backdrop-blur"
@@ -1224,6 +1375,9 @@ export default function MissionPlayer({
         </div>
       )}
 
+      {/* THE HEADER (sticks to the top while scrolling): place name + level title on the left;
+          on the right the Map button, shields, XP, the music / sound / voice switches and the
+          language button. Under it, a progress bar showing how far through the level you are. */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#070711]/90 px-5 py-3 backdrop-blur">
         <div className="mp-fit mx-auto flex w-full max-w-[90rem] flex-wrap items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
@@ -1236,6 +1390,7 @@ export default function MissionPlayer({
             <h1 className="text-xl font-bold">{mission.title}</h1>
           </div>
           <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-3">
+            {/* Back-to-map link: also stops speech and music before leaving the page */}
             <Link
               href="/map"
               onClick={() => {
@@ -1248,6 +1403,7 @@ export default function MissionPlayer({
             >
               {t("mission.backToMap")}
             </Link>
+            {/* Shield icons: full brightness for shields left, faded for lost ones */}
             <p
               className="shrink-0 whitespace-nowrap text-lg"
               title={t("mission.shieldsTitle")}
@@ -1259,9 +1415,11 @@ export default function MissionPlayer({
                 </span>
               ))}
             </p>
+            {/* XP counter */}
             <p className="shrink-0 whitespace-nowrap text-sm" style={MONO}>
               <span className="text-[#f6c453]">{xp}</span> XP
             </p>
+            {/* Music / sound effects / voice on-off buttons */}
             <button
               onClick={() => setMusicOn((v) => !v)}
               className={toggle}
@@ -1282,6 +1440,7 @@ export default function MissionPlayer({
             <LanguageSwitcher />
           </div>
         </div>
+        {/* The level progress bar (width = progress percentage) */}
         <div className="mp-fit mx-auto mt-3 h-1.5 w-full max-w-[90rem] overflow-hidden rounded-full bg-white/10">
           <div
             className="h-full rounded-full transition-all duration-500"
@@ -1290,9 +1449,14 @@ export default function MissionPlayer({
         </div>
       </header>
 
+      {/* MAIN AREA: two columns on a large screen. Left = the scene picture + security bar
+          (stays in view while scrolling). Right = the current beat (BeatView). */}
       <main className="mp-fit relative z-10 mx-auto grid w-full max-w-[90rem] gap-8 px-6 py-6 pb-8 lg:grid-cols-[minmax(280px,380px)_1fr] lg:items-start">
+        {/* dir="ltr": keeps the scene artwork left-to-right even in Arabic (right-to-left) mode,
+            so the pretend phones and browsers are not mirrored */}
         <div dir="ltr" className="space-y-4 lg:sticky lg:top-28">
           {/* ───────────── EDIT 11c · render: stage ───────────── */}
+          {/* The scene picture (the "stage") that reacts to the companion's mood: module-specific or default */}
           {isVault ? (
             <VaultStage scene={vScene} mood={mood} app={app} />
           ) : isMirage ? (
@@ -1305,6 +1469,8 @@ export default function MissionPlayer({
             <SceneStage scene={scene} mood={mood} virus={virus} app={app} />
           )}
 
+          {/* The "account security" bar: its fill grows with the XP earned (the `security` value),
+              and turns green when it reaches 100% */}
           <div className="w-full">
             <div
               className="mb-1 flex justify-between text-[10px] tracking-[0.25em] text-[#b8b5c9]"
@@ -1325,7 +1491,14 @@ export default function MissionPlayer({
           </div>
         </div>
 
+        {/* The current beat. key={beat.id} makes React treat each beat as a brand-new component,
+            so its own small state (like "dialogue finished") starts fresh on every step. */}
         <div key={beat.id} className="w-full">
+          {/* Here MissionPlayer gives BeatView the data (beat, mission, xp, shields, mood) and the
+              functions it can call: onAward adds XP and plays a tick sound for clue/red-flag XP;
+              onMood sets the temporary mood; onResult = handleResult; onTaskDone marks a phone
+              task as done; onPhish stores phishing progress; onNext goes forward; onRestart
+              restarts; onSpeak reads text aloud unless the voice is muted. */}
           <BeatView
             beat={beat}
             mission={mission}
