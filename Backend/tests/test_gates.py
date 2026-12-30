@@ -105,7 +105,12 @@ def test_one_chat_and_one_feedback_route():
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
+    async def no_limit(*args, **kwargs):
+        return None   # rate limits need a real database: see test_accounts_db.py
+
+    monkeypatch.setattr(main, "throttle", no_limit)
+
     async def fake_db():
         yield SimpleNamespace()
 
@@ -369,7 +374,7 @@ def test_reset_password_serializes_verification_with_a_row_lock(client, monkeypa
 
     client.post(
         "/api/auth/reset-password",
-        json={"email": "student@example.com", "otp_code": "123456", "new_password": "NewStr0ng!Pass"},
+        json={"email": "student@example.com", "otp_code": "123456", "new_password": "river tulip lamp 92"},
     )
     assert "FOR UPDATE" in captured["sql"].upper(), captured["sql"]
 
@@ -411,7 +416,7 @@ def test_reset_password_succeeds_with_valid_otp(client, monkeypatch):
 
     response = client.post(
         "/api/auth/reset-password",
-        json={"email": "student@example.com", "otp_code": "654321", "new_password": "NewStr0ng!Pass"},
+        json={"email": "student@example.com", "otp_code": "654321", "new_password": "river tulip lamp 92"},
     )
     assert response.status_code == 200
     body = response.json()
@@ -429,7 +434,7 @@ def test_reset_password_rejects_wrong_otp(client, monkeypatch):
 
     response = client.post(
         "/api/auth/reset-password",
-        json={"email": "student@example.com", "otp_code": "999999", "new_password": "NewStr0ng!Pass"},
+        json={"email": "student@example.com", "otp_code": "999999", "new_password": "river tulip lamp 92"},
     )
     assert response.status_code == 400
     assert "Incorrect reset code" in response.json()["detail"]
@@ -443,7 +448,7 @@ def test_reset_password_rejects_expired_otp(client, monkeypatch):
 
     response = client.post(
         "/api/auth/reset-password",
-        json={"email": "student@example.com", "otp_code": "123456", "new_password": "NewStr0ng!Pass"},
+        json={"email": "student@example.com", "otp_code": "123456", "new_password": "river tulip lamp 92"},
     )
     assert response.status_code == 400
     assert "expired" in response.json()["detail"].lower()
@@ -471,7 +476,7 @@ def test_reset_password_rejects_when_no_pending_reset(client, monkeypatch):
 
     response = client.post(
         "/api/auth/reset-password",
-        json={"email": "student@example.com", "otp_code": "123456", "new_password": "NewStr0ng!Pass"},
+        json={"email": "student@example.com", "otp_code": "123456", "new_password": "river tulip lamp 92"},
     )
     assert response.status_code == 400
     assert "No reset code pending" in response.json()["detail"]

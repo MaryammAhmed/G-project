@@ -16,8 +16,11 @@ import os                                                      # read environmen
 import ssl                                                     # TLS context creation for secure cloud connections
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit   # take a URL apart and put it back together
 
+from uuid import uuid4
+
 from dotenv import load_dotenv                                 # loads the .env file
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession   # async versions of engine + session
+from sqlalchemy.pool import NullPool
 from sqlalchemy.orm import sessionmaker, declarative_base      # session factory + base class for tables
 
 # Load Backend/.env from the same folder as this file, so it works no matter where the
@@ -80,7 +83,15 @@ DATABASE_URL = to_async_url(DATABASE_URL)   # convert it to the format asyncpg u
 # The engine that drives the connection. echo is off so queries are not printed during a demo.
 # pool_pre_ping=True tests a connection before using it, which avoids errors when a cloud
 # database (like Neon) has quietly closed an idle connection.
-engine = create_async_engine(DATABASE_URL, echo=False, pool_pre_ping=True, connect_args=connect_args)
+engine_args = {"pool_pre_ping": True}
+if "-pooler" in host:
+    # Neon's pooled address (PgBouncer) shares connections, so prepared statements must not be reused.
+    connect_args["statement_cache_size"] = 0
+    connect_args["prepared_statement_name_func"] = lambda: f"__asyncpg_{uuid4()}__"
+if os.environ.get("VERCEL"):
+    # Serverless: many short-lived copies of this program. Each request opens and closes its own connection.
+    engine_args = {"poolclass": NullPool}
+engine = create_async_engine(DATABASE_URL, echo=False, connect_args=connect_args, **engine_args)
 
 # The session maker that opens and closes the vault door.
 # expire_on_commit=False keeps objects usable after db.commit() (otherwise reading

@@ -5,10 +5,6 @@ This file contains the strict architectural blueprints (schemas) for the databas
 It defines exactly what a "User" profile must look like, ensuring that no account
 can be created without a unique username and a securely hashed password.
 
-CHANGE: the "age_group" column was REMOVED. CyberGuard now targets a single
-audience (high school students, ages 16-18), so there is nothing to route
-between different training tracks any more.
-
 CHANGE (progress tracking): added the UserProgress table (bottom of this file).
 
 CHANGE (security fixes): three columns were added to the User table:
@@ -28,6 +24,10 @@ from datetime import datetime, timezone
 def utcnow() -> datetime:
     """Naive UTC datetime matching plain SQLAlchemy DateTime columns."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+# The five-level realms (5 is the one-stage finale).
+REALMS = (1, 2, 3, 4, 6)
+LEVELS_PER_REALM = 5
 
 # Column types and helpers from SQLAlchemy:
 #   Boolean / Integer / String / DateTime = the type of data a column holds
@@ -78,6 +78,30 @@ class User(Base):
     practice_otp_hash = Column(String, nullable=True)        # hash of the practice code
     practice_otp_expires_at = Column(DateTime, nullable=True)  # practice code stops working after 5 minutes
 
+    # ---- Company account (see orgs.py). All three are empty for people who play on their own. ----
+    org_id = Column(Integer, ForeignKey("organisations.id", ondelete="SET NULL"), nullable=True, index=True)
+    org_role = Column(String(10), nullable=True)     # "member" or "manager"
+    department = Column(String(60), nullable=True)
+
+
+# A company. People join it with join_code.
+class Organisation(Base):
+    __tablename__ = "organisations"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(80), nullable=False)
+    join_code = Column(String(16), unique=True, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=utcnow, server_default=text("now()"))
+
+
+# One counter per (action, person or IP address). `key` is a keyed hash, so no names or addresses are stored.
+class RateLimit(Base):
+    __tablename__ = "otp_source_rate_limits"
+
+    key = Column(String(64), primary_key=True)
+    window_started_at = Column(DateTime, nullable=False, index=True)
+    request_count = Column(Integer, nullable=False, default=0, server_default=text("0"))
+
 
 # =============================================================
 # USER PROGRESS  ->  PostgreSQL table "user_progress"
@@ -101,7 +125,7 @@ class UserProgress(Base):
     # (this is what makes the GDPR "delete my account" route clean up everything).
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
 
-    module = Column(Integer, nullable=False)            # 1 Vault, 2 Mirage, 3 Whisper, 4 Oracle
+    module = Column(Integer, nullable=False)            # 1 Vault, 2 Mirage, 3 Whisper, 4 Oracle, 5 finale, 6 Breached
     level = Column(Integer, nullable=False, default=1, server_default=text("1"))  # 1-5 inside that module
     scenario = Column(String, nullable=False)           # mission id, e.g. "vault", "spot-the-phish"
     badge = Column(String, nullable=True)               # badge id earned when this level is completed

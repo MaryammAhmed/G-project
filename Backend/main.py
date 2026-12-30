@@ -53,7 +53,8 @@ import requests                # plain HTTP client, used to call the Brevo email
 from dotenv import load_dotenv # loads the .env file into environment variables
 from fastapi.middleware.cors import CORSMiddleware  # lets the browser frontend call this API
 from groq import Groq          # client for the Groq AI service
-from passlib.context import CryptContext  # bcrypt hashing for passwords and codes
+from sqlalchemy import func, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession  # async database session type
 from sqlalchemy.future import select     # builds SELECT queries
 
@@ -61,16 +62,18 @@ from database import get_db    # gives each request its own database session
 
 from typing import Literal, Optional                         # type hints for request models
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 # Depends       = run a helper first and pass its result into the route
 # FastAPI       = the web application class
-# Header        = read an HTTP header
 # HTTPException = stop the request and return an error status code
 # Request       = the raw request (used to read the caller's IP address)
 # Response      = build a custom response (used for the audio file)
-from jose import JWTError, jwt  # create and verify login tokens (JWT)
 from pydantic import BaseModel, Field  # checks that request bodies have the right fields
-from models import User, UserProgress  # the two database tables
+from models import REALMS, User, UserProgress
+from orgs import router as orgs_router
+from security import (
+    client_ip, create_token, get_current_user, pwd_context, throttle, validate_password_strength,
+)
 # Cipher's approved facts, prompt builder, reply checks, quiz and guardrails
 # live in cipher_knowledge.py. The server will not start without that file.
 from cipher_knowledge import (
@@ -116,6 +119,9 @@ app.add_middleware(
 )
 
 
+app.include_router(orgs_router)   # company accounts, reports and certificates
+
+
 # ---------------------------------------------------------------
 # Health check: hosting platforms call this to ask "is the server alive?"
 # ---------------------------------------------------------------
@@ -124,68 +130,10 @@ async def health():
     return {"ok": True, "service": "cyberguard-backend"}
 
 
-# bcrypt hasher for passwords and one-time codes ("auto" flags old formats for upgrade).
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 # AI client. The key comes from .env and is never written in the code.
 groq_client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
-# Secret used to sign login tokens. Anyone who knows it could forge tokens.
-SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
-if not SECRET_KEY:
-    # Refuse to start without it: running without a secret would be a security hole.
-    raise RuntimeError("JWT_SECRET_KEY is required. Set it in Backend/.env.")
 
-
-# ---------------------------------------------------------------
-# 2. LOGIN TOKEN CHECK
-# ---------------------------------------------------------------
-# WHAT: reads the "Authorization: Bearer <token>" header, verifies the token and
-#       returns the matching User from the database.
-# WHY:  any route that adds `user: User = Depends(get_current_user)` is protected.
-#       It only runs for a logged-in user with a valid, unexpired token.
-async def get_current_user(
-    authorization: Optional[str] = Header(default=None),  # the "Authorization" header
-    db: AsyncSession = Depends(get_db),                   # database session for this request
-) -> User:
-    """Reads Authorization: Bearer <token> from /api/verify-otp and returns that user."""
-    # The header must exist and look like "Bearer abc123...".
-    if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(status_code=401, detail="Missing token")
-    token = authorization.split(" ", 1)[1].strip()   # keep only the token part
-    try:
-        # Check the signature and expiry. Only HS256 is accepted (blocks algorithm tricks).
-        data = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        user_id = int(data["sub"])   # "sub" holds the user id stored at login
-    except (JWTError, KeyError, ValueError):
-        # Bad signature, expired, missing "sub", or "sub" not a number.
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
-    user = await db.get(User, user_id)   # look the user up by primary key
-    if not user:
-        raise HTTPException(status_code=401, detail="User not found")  # e.g. the account was deleted
-    return user
-
-
-# ---------------------------------------------------------------
-# 3. PASSWORD STRENGTH
-# ---------------------------------------------------------------
-# Passwords that pass the rules but are still far too common.
-COMMON_WEAK_PASSWORDS = {"123", "password", "12345678", "qwerty", "letmein", "admin123"}
-# Each rule is (pattern, message shown if the pattern is NOT found in the password).
-PASSWORD_RULES = [
-    (r".{8,}", "Password must be at least 8 characters long."),   # 8 or more characters
-    (r"[A-Z]", "Password must contain an uppercase letter."),      # at least one A-Z
-    (r"[a-z]", "Password must contain a lowercase letter."),       # at least one a-z
-    (r"\d", "Password must contain a number."),                    # at least one digit
-]
-
-
-# WHAT: checks a password against every rule, then against the common-password list.
-# RETURNS: nothing if the password is fine; raises ValueError with the message if not.
-def validate_password_strength(password: str) -> None:
-    for pattern, message in PASSWORD_RULES:
-        if not re.search(pattern, password):   # does the pattern appear anywhere?
-            raise ValueError(message)
-    if password.lower() in COMMON_WEAK_PASSWORDS:
-        raise ValueError("This password is too common — choose something less predictable.")
+# The login-token check, password rules and rate limiter live in security.py.
 
 
 # ---------------------------------------------------------------
@@ -193,46 +141,64 @@ def validate_password_strength(password: str) -> None:
 # ---------------------------------------------------------------
 # Request body for registration. FastAPI rejects it if a field is missing.
 class RegisterPayload(BaseModel):
-    username: str
-    email: str
-    password: str
+    username: str = Field(max_length=30)
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=200)
+
+
+USERNAME_OK = re.compile(r"[\w.-]{3,30}")   # letters (any language), digits, _ . -
+EMAIL_OK = re.compile(r"[^\s@<>\"',;:]+@[^\s@<>\"',;:]+\.[^\s@<>\"',;:.]{2,}")   # a shape check; the emailed code is the real proof
 
 
 # WHAT: creates a new account.
-# STEPS: reject a taken username -> check password strength -> save the user
-#        with a bcrypt HASH of the password (the real password is never stored).
+# STEPS: check the username, email and password -> reject a taken username or email
+#        -> save the user with a HASH of the password (the real password is never stored).
 @app.post("/api/register")
-async def register(payload: RegisterPayload, db: AsyncSession = Depends(get_db)):
-    if await db.scalar(select(User).where(User.username == payload.username)):
-        raise HTTPException(status_code=409, detail="Username already taken")  # 409 = conflict
-
+async def register(payload: RegisterPayload, request: Request, db: AsyncSession = Depends(get_db)):
+    await throttle(db, "register", client_ip(request), limit=30, minutes=60)   # generous: a whole office shares one address
+    username, email = payload.username.strip(), payload.email.strip().lower()
+    if not USERNAME_OK.fullmatch(username):
+        raise HTTPException(status_code=400, detail="Username must be 3 to 30 letters, numbers, dots, dashes or underscores.")
+    if not EMAIL_OK.fullmatch(email):
+        raise HTTPException(status_code=400, detail="Enter a valid email address.")
     try:
-        validate_password_strength(payload.password)
+        validate_password_strength(payload.password, username, email)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    user = User(
-        username=payload.username,
-        email=payload.email,
-        hashed_password=pwd_context.hash(payload.password),  # store a hash, never the real password
-    )
-    db.add(user)          # stage the new row
-    await db.commit()     # write it to PostgreSQL
-    return {"status": "ok", "message": f"Clearance granted, Agent {user.username} — welcome to CyberGuard."}
+    taken = HTTPException(status_code=409, detail="This username or email is already used.")
+    if await db.scalar(select(User).where(or_(User.username == username, func.lower(User.email) == email))):
+        raise taken
+    db.add(User(username=username, email=email,
+                hashed_password=await asyncio.to_thread(pwd_context.hash, payload.password)))
+    try:
+        await db.commit()
+    except IntegrityError:   # two people registered the same name at the same moment
+        await db.rollback()
+        raise taken
+    return {"status": "ok", "message": f"Clearance granted, Agent {username} — welcome to CyberGuard."}
 
 
 class LoginPayload(BaseModel):
-    username: str
-    password: str
+    username: str = Field(max_length=254)
+    password: str = Field(max_length=200)
+
+
+# Checked when the username does not exist, so both cases take the same time.
+_NO_USER_HASH = pwd_context.hash(secrets.token_urlsafe(32))
 
 
 # WHAT: step 1 of login. Checks the password, then emails a 6-digit code.
 # NOTE: the user is NOT logged in yet; the token is only issued after /api/verify-otp.
 # WHY one generic error: an attacker cannot tell whether the username or the password was wrong.
 @app.post("/api/login")
-async def login(payload: LoginPayload, db: AsyncSession = Depends(get_db)):
+async def login(payload: LoginPayload, request: Request, db: AsyncSession = Depends(get_db)):
+    await throttle(db, "login-ip", client_ip(request), limit=100, minutes=15)
+    await throttle(db, "login", payload.username, limit=10, minutes=15)
     user = await db.scalar(select(User).where(User.username == payload.username))
-    if not user or not pwd_context.verify(payload.password, user.hashed_password):
+    password_ok = await asyncio.to_thread(
+        pwd_context.verify, payload.password, user.hashed_password if user else _NO_USER_HASH)
+    if not user or not password_ok:
         raise HTTPException(status_code=401, detail="Invalid username or password")
 
     await generate_and_send_otp(user, db)
@@ -327,12 +293,12 @@ async def generate_and_send_otp(user: User, db: AsyncSession) -> None:
     # wiped otp_attempts, an attacker who knows the password could resend forever
     # and get unlimited guesses. The counter only clears after a successful login.
     await db.commit()                      # save the hash and expiry first
-    send_otp_email(user.email, otp_code)   # then email the plain code
+    await asyncio.to_thread(send_otp_email, user.email, otp_code)   # then email the plain code
 
 
 class OtpVerifyPayload(BaseModel):
-    username: str
-    code: str
+    username: str = Field(max_length=254)
+    code: str = Field(max_length=10)
 
 
 # WHAT: step 2 of login. Checks the emailed code and, if correct, returns the login token (JWT).
@@ -368,26 +334,24 @@ async def verify_otp(payload: OtpVerifyPayload, db: AsyncSession = Depends(get_d
     user.otp_attempts = 0
     await db.commit()
 
-    # Create the login token (JWT): "sub" = who it is for, "exp" = when it dies (12 hours).
-    token = jwt.encode(
-        {"sub": str(user.id), "exp": utcnow() + timedelta(hours=12)},
-        SECRET_KEY,
-        algorithm="HS256",
-    )
+    token = create_token(user)   # valid for 12 hours, or until the password changes
     # The frontend stores this token and sends it as "Authorization: Bearer <token>".
     return {"status": "ok", "token": token, "email": user.email, "username": user.username}
 
 
 class ResendOtpPayload(BaseModel):
-    username: str
+    username: str = Field(max_length=254)
 
 
 # WHAT: sends a fresh login code.
 # WHY the same reply either way: this route cannot be used to find out which usernames exist.
 @app.post("/api/resend-otp")
 async def resend_otp(payload: ResendOtpPayload, db: AsyncSession = Depends(get_db)):
+    await throttle(db, "otp-send", payload.username, limit=5, minutes=15)
     user = await db.scalar(select(User).where(User.username == payload.username))
-    if user:
+    # Only after a correct password: login() sets otp_expires_at. Without this check, anyone who knows a
+    # username could request codes and guess them without ever knowing the password.
+    if user and user.otp_expires_at and utcnow() < user.otp_expires_at + timedelta(minutes=15):
         await generate_and_send_otp(user, db)
     return {"message": "If that account exists, a new code has been sent"}
 
@@ -420,26 +384,32 @@ async def generate_and_send_reset_otp(user: User, db: AsyncSession) -> None:
     # reset_otp_attempts is deliberately NOT reset here, for the same reason as the login code:
     # asking for a new code must not give an attacker fresh guesses.
     await db.commit()
-    send_reset_otp_email(user.email, otp_code)
+    await asyncio.to_thread(send_reset_otp_email, user.email, otp_code)
 
 
 class ForgotPasswordPayload(BaseModel):
-    email: str
+    email: str = Field(max_length=254)
 
 
 # WHAT: starts a password reset. Same reply whether or not the email exists (no email enumeration).
 @app.post("/api/auth/forgot-password")
-async def forgot_password(payload: ForgotPasswordPayload, db: AsyncSession = Depends(get_db)):
-    user = await db.scalar(select(User).where(User.email == payload.email))
+async def forgot_password(payload: ForgotPasswordPayload, request: Request, db: AsyncSession = Depends(get_db)):
+    email = payload.email.strip().lower()
+    await throttle(db, "reset-ip", client_ip(request), limit=30, minutes=15)
+    await throttle(db, "reset-send", email, limit=5, minutes=15)
+    user = await db.scalar(select(User).where(func.lower(User.email) == email))
     if user:
-        await generate_and_send_reset_otp(user, db)
+        try:
+            await generate_and_send_reset_otp(user, db)
+        except HTTPException:
+            pass   # already logged. An error here would reveal that this email has an account.
     return {"message": "If that account exists, a reset code has been sent"}
 
 
 class ResetPasswordPayload(BaseModel):
-    email: str
-    otp_code: str
-    new_password: str
+    email: str = Field(max_length=254)
+    otp_code: str = Field(max_length=10)
+    new_password: str = Field(max_length=200)
 
 
 # WHAT: finishes a password reset.
@@ -449,7 +419,7 @@ class ResetPasswordPayload(BaseModel):
 async def reset_password(payload: ResetPasswordPayload, db: AsyncSession = Depends(get_db)):
     # Row lock: parallel attempts share one attempt budget.
     user = await db.scalar(
-        select(User).where(User.email == payload.email).with_for_update()
+        select(User).where(func.lower(User.email) == payload.email.strip().lower()).with_for_update()
     )
     if not user or not user.reset_otp_code_hash:
         raise HTTPException(status_code=400, detail="No reset code pending for this account")
@@ -474,7 +444,7 @@ async def reset_password(payload: ResetPasswordPayload, db: AsyncSession = Depen
 
     # Code is right. The NEW password must meet the same rules as registration.
     try:
-        validate_password_strength(payload.new_password)
+        validate_password_strength(payload.new_password, user.username, user.email)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -652,12 +622,12 @@ async def practice_otp_send(
     user.practice_otp_hash = pwd_context.hash(otp_code)
     user.practice_otp_expires_at = utcnow() + timedelta(minutes=5)
     await db.commit()
-    send_practice_otp_email(user.email, otp_code)
+    await asyncio.to_thread(send_practice_otp_email, user.email, otp_code)
     return {"status": "sent"}
 
 
 class PracticeOtpVerifyPayload(BaseModel):
-    code: str
+    code: str = Field(max_length=10)
 
 
 # WHAT: checks the practice code the player typed.
@@ -748,7 +718,7 @@ async def tts(payload: TtsPayload, request: Request):
     text = payload.text.strip()
     if not text:
         raise HTTPException(status_code=400, detail="Empty text")
-    audio = synthesize_piper(text[:500])   # extra safety cap of 500 characters
+    audio = await asyncio.to_thread(synthesize_piper, text[:500])   # extra safety cap of 500 characters
     if not audio:
         raise HTTPException(status_code=503, detail="Piper voice is not installed")
     return Response(content=audio, media_type="audio/wav")   # raw audio with the audio/wav type
@@ -1339,7 +1309,6 @@ async def scenario_feedback(payload: ScenarioFeedbackPayload, user: User = Depen
 # Module number -> scenario name. The browser must send a matching pair or it is rejected.
 # Module 5 is the final "takeover" boss level.
 MODULE_SCENARIOS = {1: "vault", 2: "spot-the-phish", 3: "social-engineering", 4: "safe-ai", 5: "takeover", 6: "breached"}
-REALMS = (1, 2, 3, 4, 6)   # every five-level realm; 5 is the one-stage finale
 
 # Badge id, title and icon, chosen by the SERVER when a level is completed. The browser
 # cannot invent a badge by sending a higher score. Key = (module, level).
@@ -1673,11 +1642,11 @@ def custom_openapi():
         for method in openapi_schema["paths"][path]:
             if (
                 path.startswith("/api/progress")
-                or path.startswith("/api/user")
+                or path.startswith("/api/org")
+                or path == "/api/certificate"
                 or path.startswith("/api/admin")
                 or path.startswith("/api/chat")
                 or path.startswith("/api/scenario-feedback")
-                or path.startswith("/api/oracle-lab")
                 or path.startswith("/api/practice-otp")
                 or path == "/api/account"
             ):
