@@ -250,6 +250,10 @@ export default function Home() {
         <p className="max-w-[34rem] px-2 text-base font-medium leading-relaxed text-fuchsia-300/70 sm:text-lg md:text-xl">
           &quot;{t("home.quote")}&quot;
         </p>
+        <p className="max-w-[40rem] px-2 text-sm leading-relaxed text-white/80 sm:text-base">{t("home.what")}</p>
+        <Link href="/company" className="inline-flex min-h-11 items-center rounded-full border border-fuchsia-400/40 px-5 text-sm font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10">
+          {t("home.companies")}
+        </Link>
       </main>
     </div>
   );

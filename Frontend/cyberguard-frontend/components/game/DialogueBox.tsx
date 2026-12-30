@@ -48,15 +48,12 @@ function useTypewriter(fullText: string, speed = 16) {
     // Restart from 0 whenever the text changes (done in a timeout so React does not warn about setState inside an effect).
     const restart = setTimeout(() => setCount(0));
     const total = Array.from(fullText).length;
-    // Every `speed` ms show one more character; stop the timer when everything is visible.
+    // One character per `speed` ms of real time, so a slow computer skips ahead instead of typing slowly.
+    const start = performance.now();
     const id = setInterval(() => {
-      setCount((c) => {
-        if (c >= total) {
-          clearInterval(id); // stop the timer once everything is shown
-          return c;
-        }
-        return c + 1;
-      });
+      const due = Math.min(total, Math.floor((performance.now() - start) / speed));
+      setCount((c) => Math.max(c, due)); // max: a click on the box may already show everything
+      if (due >= total) clearInterval(id);
     }, speed);
     return () => {
       clearTimeout(restart);

@@ -3,7 +3,7 @@
 /*
   components/mission/TakeoverBattle.tsx
   =====================================
-  The Takeover: 12-question boss fight after all four realms.
+  The Takeover: 12-question boss fight that reviews all five realms.
   Player shields vs rogue AI health. Correct answers damage the AI.
 
   WHAT WAS BROKEN AND WHAT CHANGED:
@@ -441,8 +441,8 @@ export default function TakeoverBattle({
             <h2 className="text-2xl font-bold text-[#fb4b5b]" style={MONO}>{ar ? "انطفأت الأنوار" : "THE LIGHTS GO OUT"}</h2>
             <p className="text-sm leading-6 text-[#d9d6e8]">
               {ar
-                ? "احتفظ المساعد بالحسابات وسجل المحادثة وباب المختبر. انطفأت الشاشات في اللقاء. ما زالت المجالات الأربعة التي أكملتها لك — حاول مجددًا بأسئلة جديدة."
-                : "The helper keeps the accounts, the chat history, and the lab door. Screens across the meet go black. The four realms you finished are still yours — retry with a new draw."}
+                ? "احتفظ المساعد بالحسابات وسجل المحادثة وباب المختبر. انطفأت الشاشات في اللقاء. ما زالت المجالات التي أكملتها لك — حاول مجددًا بأسئلة جديدة."
+                : "The helper keeps the accounts, the chat history, and the lab door. Screens across the meet go black. The realms you finished are still yours — retry with a new draw."}
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               <button type="button" onClick={reset} className="rounded-xl bg-[#fb4b5b] px-6 py-3 text-sm font-semibold text-[#070711]">{ar ? "أعد المواجهة النهائية" : "Retry finale"}</button>

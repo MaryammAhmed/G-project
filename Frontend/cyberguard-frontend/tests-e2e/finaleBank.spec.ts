@@ -10,8 +10,9 @@ const arabicText = /[\u0600-\u06FF]/;
 
 function assertRound(round: FinaleQuestion[], locale: "en" | "ar") {
   expect(round).toHaveLength(12);
-  for (const realm of [1, 2, 3, 4] as const) {
-    expect(round.filter((question) => question.realm === realm)).toHaveLength(3);
+  expect(new Set(round.map((question) => question.id)).size).toBe(12);
+  for (const realm of [1, 2, 3, 4, 5] as const) {
+    expect(round.filter((question) => question.realm === realm).length).toBeGreaterThanOrEqual(2);
   }
 
   for (const question of round) {

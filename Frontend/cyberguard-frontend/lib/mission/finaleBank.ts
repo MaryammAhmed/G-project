@@ -1,14 +1,16 @@
 import { FINALE_ARABIC } from "./finaleBank.ar";
 
 /*
-  The Takeover question bank. 84 school-life questions, 21 per realm.
-  Each run draws 3 from each realm (12 total). Defender only. Fictional data.
+  The Takeover question bank. 94 questions: 21 for each of realms 1 to 4, and 10 for Breached.
+  Each run draws at least 2 from each realm (12 total). Defender only. Fictional data.
 
   Realms and the standards they follow:
     1 LOCKED OUT    NIST SP 800-63B-4 (passwords and authentication)
     2 PHISHED       CISA Secure Our World (phishing) + NIST Phish Scale (NIST TN 2276)
     3 MANIPULATED   CISA social engineering guidance
     4 OVERSHARED    OWASP Top 10 for LLM Applications (2026), plus what an AI chat is
+    5 BREACHED      FBI IC3 PSAs I-091124-PSA and I-120324-PSA, CISA StopRansomware
+                    (5 is its number on the map; it is saved as module 6)
 
   HOW ANSWER ORDER WORKS (so the right answer is never predictable):
   1. Each question is written as: the right answer, then three wrong answers.
@@ -25,7 +27,7 @@ import { FINALE_ARABIC } from "./finaleBank.ar";
 
 export type FinaleQuestion = {
   id: string;
-  realm: 1 | 2 | 3 | 4;
+  realm: 1 | 2 | 3 | 4 | 5;
   prompt: string;
   choices: [string, string, string, string];
   correct: 0 | 1 | 2 | 3;
@@ -34,11 +36,12 @@ export type FinaleQuestion = {
 
 export type FinaleLocale = "en" | "ar";
 
-export const REALM_STANDARDS: Record<1 | 2 | 3 | 4, string> = {
+export const REALM_STANDARDS: Record<1 | 2 | 3 | 4 | 5, string> = {
   1: "NIST SP 800-63B-4",
   2: "CISA Secure Our World; NIST Phish Scale (TN 2276)",
   3: "CISA Social Engineering guidance",
   4: "OWASP Top 10 for LLM Applications (2026)",
+  5: "FBI IC3 PSA I-091124-PSA and I-120324-PSA; CISA StopRansomware",
 };
 
 let nextSlot = 0;
@@ -46,7 +49,7 @@ let nextSlot = 0;
 /** right = the correct answer. wrong = exactly three wrong answers. */
 function q(
   id: string,
-  realm: 1 | 2 | 3 | 4,
+  realm: 1 | 2 | 3 | 4 | 5,
   prompt: string,
   right: string,
   wrong: [string, string, string],
@@ -413,6 +416,48 @@ export const FINALE_BANK: FinaleQuestion[] = [
     "Confirm it on the school's official site or app.",
     ["Trust it, since video can't be faked.", "Share it fast so your friends are informed.", "Ask the account that posted it if it's real."],
     "AI can fake faces and voices. Verify with an official source."),
+
+  // ============ Realm 5: BREACHED (FBI IC3 PSAs, CISA StopRansomware) ============
+  q("r5-01", 5, "A supplier emails new bank details for the next invoice. What do you do?",
+    "Call the supplier on the number already in your records.",
+    ["Reply to the email and ask them to confirm it.", "Pay a small amount first to test the new account.", "Pay it, because the logo and signature look right."],
+    "If the mailbox was hacked, a reply reaches the thief. Use a number you already had."),
+  q("r5-02", 5, "The boss's voice on the phone orders an urgent, secret transfer. Best move?",
+    "Hang up and call the boss on the known number.",
+    ["Send it, because you recognise the voice.", "Ask the caller to say something only the boss knows.", "Send half now and the other half tomorrow."],
+    "AI can copy a voice. Calling back on a known number breaks the trick."),
+  q("r5-03", 5, "Files on your work computer now end in .locked and a note asks for money. First step?",
+    "Disconnect it from the network and call the security team.",
+    ["Delete the note and restart until the files come back.", "Pay quickly, before the price goes up.", "Plug in your backup drive and copy the files over."],
+    "Taking it off the network helps stop the spread. Then the security team takes over."),
+  q("r5-04", 5, "You realise you paid a fake invoice an hour ago. What now?",
+    "Tell your bank and your manager right away.",
+    ["Wait for the supplier to notice first.", "Email the thief and ask for a refund.", "Delete the invoice so nobody sees it."],
+    "Speed matters. A bank has the best chance to stop a transfer early."),
+  q("r5-05", 5, "You clicked a bad link at work. Nothing seems to have happened. What do you do?",
+    "Report it now, even if it is embarrassing.",
+    ["Say nothing unless something breaks.", "Clear the browser history and carry on.", "Warn a friend, but not the IT team."],
+    "An early report gives the team time to act. Silence only helps the attacker."),
+  q("r5-06", 5, "A partner needs one column of a customer spreadsheet. What do you send?",
+    "Only that column, through the approved channel.",
+    ["The whole file, so they can pick what they need.", "The whole file, with the other columns hidden.", "A photo of the screen from your own phone."],
+    "Hidden columns are still in the file. Send only what the task needs."),
+  q("r5-07", 5, "HR emails: 'Confirm your salary account here today or miss payday.' What do you do?",
+    "Open the HR system yourself and check there.",
+    ["Use the link, because payday is close.", "Reply with your account number instead.", "Forward it to colleagues so they are paid too."],
+    "Thieves use this to redirect salaries. Go to the real system yourself."),
+  q("r5-08", 5, "Which backup survives ransomware best?",
+    "A tested copy kept offline.",
+    ["A copy in another folder on the same computer.", "A drive that always stays plugged in.", "A backup nobody has ever tried to restore."],
+    "Ransomware looks for backups it can reach. Keep one offline and test it."),
+  q("r5-09", 5, "In a video call, the finance director asks for a payment outside the normal process. What do you do?",
+    "Follow the normal approval process anyway.",
+    ["Pay, because you can see their face.", "Pay, because other people are on the call too.", "Ask them to turn their head, then pay."],
+    "Video can be faked too. The approval process protects everyone, even the director."),
+  q("r5-10", 5, "Which payment request deserves the most suspicion?",
+    "One that is urgent, secret and changes the account.",
+    ["One that matches an order and the usual account.", "One your manager already approved in the system.", "One that arrives on the same day every month."],
+    "Urgency, secrecy and a new account together are the classic invoice fraud pattern."),
 ];
 
 // ---------------------------------------------------------------------------
@@ -436,13 +481,14 @@ function shuffleChoices(item: FinaleQuestion): FinaleQuestion {
   return { ...item, choices, correct };
 }
 
-/** Three questions from each realm, shuffled into one 12-question run. */
+/** Two questions from each realm plus one more from two of them, shuffled into one 12-question run. */
 export function drawFinaleRound(locale: FinaleLocale = "en"): FinaleQuestion[] {
   const picked: FinaleQuestion[] = [];
-  for (const realm of [1, 2, 3, 4] as const) {
+  const extra = shuffle([1, 2, 3, 4, 5] as const).slice(0, 2);
+  for (const realm of [1, 2, 3, 4, 5] as const) {
     const pool = shuffle(FINALE_BANK.filter((item) => item.realm === realm));
     picked.push(
-      ...pool.slice(0, 3).map((item) => {
+      ...pool.slice(0, extra.includes(realm) ? 3 : 2).map((item) => {
         if (locale === "en") return shuffleChoices(item);
 
         const translation = FINALE_ARABIC[item.id];
@@ -491,6 +537,6 @@ export function auditFinaleBank() {
   const ids = FINALE_BANK.map((i) => i.id);
   if (new Set(ids).size !== ids.length) problems.push("duplicate ids");
 
-  const perRealm = [1, 2, 3, 4].map((r) => FINALE_BANK.filter((i) => i.realm === r).length);
+  const perRealm = [1, 2, 3, 4, 5].map((r) => FINALE_BANK.filter((i) => i.realm === r).length);
   return { total: FINALE_BANK.length, perRealm, position, longest, shortest, middle, tied, problems };
 }
