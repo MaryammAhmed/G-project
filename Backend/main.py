@@ -37,7 +37,7 @@
 # ---------------------------------------------------------------
 import os                      # environment variables (.env values) and file paths
 import secrets                 # secure random numbers, used for one-time codes
-import time                    # time.time() for the rate limiters
+import time                    # time.time() for the narration limiter
 import re                      # regular expressions (password rules, text parsing)
 import logging                 # write warnings and errors to the server log
 import asyncio                 # run the blocking AI call in a worker thread
@@ -587,21 +587,13 @@ def send_practice_otp_email(to_email: str, otp_code: str) -> None:
     )
 
 
-# Rate-limiter memory: {user_id: [times of recent sends]}. Kept in memory, so a restart clears it.
-practice_send_times: dict[int, list[float]] = {}
-
-
-# WHAT: allows at most 3 practice emails per user per 10 minutes.
-# HOW:  keeps only the sends from the last 600 seconds and counts them.
-def practice_send_allowed(user_id: int) -> bool:
-    """At most three practice emails per user per ten minutes."""
-    now = time.time()
-    recent = [stamp for stamp in practice_send_times.get(user_id, []) if now - stamp < 600]
-    if len(recent) >= 3:
-        practice_send_times[user_id] = recent   # save the cleaned list
-        return False                            # limit reached: block
-    recent.append(now)                          # record this send
-    practice_send_times[user_id] = recent
+# WHAT: True while this user is under the limit. For routes that answer with something
+#       better than an error (the authored lesson, a friendly chat message).
+async def under_limit(db: AsyncSession, action: str, user_id: int, limit: int, minutes: int) -> bool:
+    try:
+        await throttle(db, action, str(user_id), limit=limit, minutes=minutes)
+    except HTTPException:
+        return False
     return True
 
 
@@ -615,7 +607,7 @@ async def practice_otp_send(
     """Sends the practice code to the signed-in user only, never to an address the browser picks."""
     if not user.email:
         raise HTTPException(status_code=400, detail="This account has no email")
-    if not practice_send_allowed(user.id):
+    if not await under_limit(db, "practice-email", user.id, limit=3, minutes=10):
         raise HTTPException(status_code=429, detail="Wait a few minutes before requesting another practice code")  # 429 = too many requests
     otp_code = new_otp_code()
     # Save only the hash and the expiry (same safety idea as the real login code).
@@ -688,6 +680,7 @@ def synthesize_piper(text: str) -> bytes | None:
 
 
 # Rate-limiter memory: {ip_address: [times of recent requests]}
+# ponytail: per server copy, so several copies allow more. Narration costs only CPU; use throttle() if it is abused.
 _tts_hits: dict[str, list[float]] = {}
 
 
@@ -713,7 +706,7 @@ async def tts(payload: TtsPayload, request: Request):
 
     503 means the voice file is missing and the page may use the browser voice instead.
     """
-    if not tts_allowed(request.client.host if request.client else "local"):
+    if not tts_allowed(client_ip(request)):
         raise HTTPException(status_code=429, detail="Too many narration requests")
     text = payload.text.strip()
     if not text:
@@ -818,19 +811,6 @@ def _groq_create(*, messages: list, max_out: int, timeout: float, temperature: f
 # Per-user limit so one account cannot use up the shared AI quota.
 # Off-topic redirects and quiz questions do not call the AI, so they do not count.
 CHAT_CALLS_PER_MINUTE = 15
-chat_call_times: dict[int, list[float]] = {}
-
-
-# WHAT: allows at most 15 AI chat calls per user per minute (counts the last 60 seconds).
-def chat_allowed(user_id: int) -> bool:
-    now = time.time()
-    recent = [stamp for stamp in chat_call_times.get(user_id, []) if now - stamp < 60]
-    if len(recent) >= CHAT_CALLS_PER_MINUTE:
-        chat_call_times[user_id] = recent
-        return False
-    recent.append(now)
-    chat_call_times[user_id] = recent
-    return True
 
 
 # WHAT: one AI call for Ask Cipher. RETURNS: (text, finish_reason).
@@ -858,7 +838,7 @@ def call_groq_chat(messages: list) -> tuple[str, str]:
 #   7. Still failing       -> answer from approved facts (authored_answer), or a friendly error.
 # The "source" label always comes from our own matching, never from the AI.
 @app.post("/api/chat")
-async def chat(payload: ChatPayload, user: User = Depends(get_current_user)):
+async def chat(payload: ChatPayload, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     # Keep the last 6 messages, but only valid ones: role must be user or assistant, and the
     # content must be non-empty text. This stops a client from slipping in a fake "system" message.
     history = [h for h in (payload.history or [])[-6:] if isinstance(h, dict)
@@ -894,7 +874,7 @@ async def chat(payload: ChatPayload, user: User = Depends(get_current_user)):
                 "quiz": {"id": quiz["id"], "choices": quiz["choices"]}}
 
     # Step 4: too many messages in a minute gets a friendly message instead of an error.
-    if not chat_allowed(user.id):
+    if not await under_limit(db, "chat", user.id, limit=CHAT_CALLS_PER_MINUTE, minutes=1):
         if payload.language == "ar":
             return {"reply": "تصلني رسائلك بسرعة. انتظر بضع ثوانٍ ثم حاول مجددًا.", "source": None, "fallback_reason": "busy"}
         return {"reply": "You are sending messages very fast. Give me a few seconds, then try again.",
@@ -1155,19 +1135,6 @@ def feedback_cache_put(key: str, bullets: list[str]) -> None:
 
 # Per-user limit so one account cannot use up the shared AI quota. Cached answers are free.
 FEEDBACK_CALLS_PER_MINUTE = 20
-feedback_call_times: dict[int, list[float]] = {}
-
-
-# WHAT: allows at most 20 AI feedback calls per user per minute (counts the last 60 seconds).
-def feedback_allowed(user_id: int) -> bool:
-    now = time.time()
-    recent = [stamp for stamp in feedback_call_times.get(user_id, []) if now - stamp < 60]
-    if len(recent) >= FEEDBACK_CALLS_PER_MINUTE:
-        feedback_call_times[user_id] = recent
-        return False
-    recent.append(now)
-    feedback_call_times[user_id] = recent
-    return True
 
 
 # WHAT: one AI call for scenario feedback. RETURNS: (text, finish_reason).
@@ -1224,7 +1191,7 @@ FEEDBACK_RETRY_REMINDER = (
 # RETURNS: "feedback" (text), "bullets" (list), "source" (from our data), "from_ai",
 #          and "fallback_reason" when the AI was not used.
 @app.post("/api/scenario-feedback")
-async def scenario_feedback(payload: ScenarioFeedbackPayload, user: User = Depends(get_current_user)):
+async def scenario_feedback(payload: ScenarioFeedbackPayload, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     source = MODULE_SOURCES.get(payload.module, "")   # citation label from OUR data
 
     # Step 1: seen this exact choice before? Answer instantly.
@@ -1235,7 +1202,7 @@ async def scenario_feedback(payload: ScenarioFeedbackPayload, user: User = Depen
                 "source": source, "from_ai": True}
 
     reason = "unknown"
-    if not feedback_allowed(user.id):
+    if not await under_limit(db, "feedback", user.id, limit=FEEDBACK_CALLS_PER_MINUTE, minutes=1):
         reason = "busy"   # Step 2: this user is sending too many requests; use the authored lesson
     else:
         # Step 3: build the instruction text for this moment of the game.

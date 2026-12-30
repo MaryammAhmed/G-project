@@ -6,8 +6,8 @@ CyberGuard is an immersive, gamified cybersecurity and AI-risk training platform
 
 ---
 
-## 2. The Four Realms (Game Worlds & Curricula)
-CyberGuard is structured into four distinct training realms, each tackling a critical threat domain:
+## 2. The Five Realms (Game Worlds & Curricula)
+CyberGuard is structured into five distinct training realms, each tackling a critical threat domain:
 
 1. **The Vault (Passwords & Authentication)**
    - **Core Topic:** NIST SP 800-63B-4 digital identity guidelines, passphrases vs. short complex passwords, password managers, and multi-factor authentication (2FA).
@@ -25,10 +25,17 @@ CyberGuard is structured into four distinct training realms, each tackling a cri
    - **Core Topic:** OWASP Top 10 for Large Language Models (LLM01 Prompt Injection, LLM02 Sensitive Information Disclosure), hallucination verification, and data minimization.
    - **Mechanics:** Prompt-injection lab (interacting with an AI bot to secure or exploit system prompts); fact-checking AI claims against verified sources.
 
+5. **Breached (Attacks at Work)**
+   - **Core Topic:** Invoice fraud (business email compromise), fake calls and voices, ransomware response, and data handling, from FBI IC3 and CISA guidance.
+   - **Mechanics:** Five hands-on tasks: sort an inbox, check a changed bank account, survive a fake call, contain ransomware, and redact a document.
+
+The sources for every realm are in `STANDARDS.md`.
+
 ---
 
 ## 3. Gameplay Mechanics & Progression
-- **Level Gating (DR-03):** Missions are strictly gated. Players must complete previous levels and modules before unlocking advanced scenarios, ensuring foundational mastery.
+- **Open World:** Every realm and level is open from the start, so people and companies can train what they need first. (Version 1 locked them.)
+- **Companies:** Managers share a join code, see completion by topic and department, and download a report. Finishing all 25 levels earns a certificate that can be checked online.
 - **Scoring & XP:** Successful mission decisions award XP, track performance, and update user progress in PostgreSQL.
 - **Interactive AI Mentor (Cipher):** An LLM-powered coach that provides dynamic guidance, answers module questions grounded in security standards, and gives context-aware feedback without lecturing.
 

@@ -169,6 +169,15 @@ def test_login_tries_are_limited(api):
     assert api.post("/api/login", json={"username": "layla", "password": GOOD}).status_code == 200
 
 
+def test_ai_limits_are_per_user_and_shared_by_all_servers(api):
+    async def tries(s, user_id, n):
+        return [await main.under_limit(s, "chat", user_id, limit=3, minutes=1) for _ in range(n)]
+
+    assert db(lambda s: tries(s, 42, 4)) == [True] * 3 + [False]   # each db() call is a new connection
+    assert db(lambda s: tries(s, 42, 1)) == [False]
+    assert db(lambda s: tries(s, 43, 1)) == [True]
+
+
 def test_password_reset_signs_out_old_sessions(api):
     register(api)
     old = sign_in(api)

@@ -380,6 +380,11 @@ def test_prompt_has_identity_rules_facts_and_the_chosen_mode():
 # B. THE REAL ROUTES (AI call replaced by a fake)
 # =============================================================
 
+async def over_limit(*args, **kwargs):
+    from fastapi import HTTPException
+    raise HTTPException(status_code=429)
+
+
 @pytest.fixture()
 def api(monkeypatch):
     monkeypatch.setenv("JWT_SECRET_KEY", os.environ.get("JWT_SECRET_KEY", "test-secret-for-tests"))
@@ -392,7 +397,15 @@ def api(monkeypatch):
 
     fake_user = SimpleNamespace(id=1, username="tester", email="tester@example.com")
     main.app.dependency_overrides[main.get_current_user] = lambda: fake_user
-    main.chat_call_times.clear()
+
+    async def no_limit(*args, **kwargs):
+        return None   # rate limits need a real database: see test_accounts_db.py
+
+    async def fake_db():
+        yield SimpleNamespace()
+
+    monkeypatch.setattr(main, "throttle", no_limit)
+    main.app.dependency_overrides[main.get_db] = fake_db
 
     async def no_sleep(_):
         return None
@@ -400,7 +413,6 @@ def api(monkeypatch):
     monkeypatch.setattr(main.asyncio, "sleep", no_sleep)   # keep retry tests fast
     yield TestClient(main.app), main
     main.app.dependency_overrides.clear()
-    main.chat_call_times.clear()
 
 
 def ask(client, message, module=None, history=None, quiz_seen=None, language="en"):
@@ -441,7 +453,7 @@ def test_scenario_feedback_prompt_requests_accessible_arabic(api):
 
 def test_scenario_feedback_offline_fallback_is_arabic(api, monkeypatch):
     client, main = api
-    monkeypatch.setattr(main, "feedback_allowed", lambda _: False)
+    monkeypatch.setattr(main, "throttle", over_limit)
     response = client.post("/api/scenario-feedback", json={
         "module": 1,
         "incident": "موقف تجريبي مختلف",
@@ -593,13 +605,6 @@ def test_route_sends_the_prompt_with_mode_and_drops_fake_system_history(api, mon
     assert msgs[-1] == {"role": "user", "content": "What is CyberGuard?"}
 
 
-def test_chat_rate_limit_is_per_user(api):
-    _, main = api
-    assert all(main.chat_allowed(42) for _ in range(main.CHAT_CALLS_PER_MINUTE))
-    assert main.chat_allowed(42) is False
-    assert main.chat_allowed(43) is True
-
-
 # =============================================================
 # C. FOLLOW-UPS AND ARABIC (V2 fixes)
 # =============================================================
@@ -690,7 +695,7 @@ def test_arabic_security_question_with_an_off_topic_word_is_answered():
 
 def test_arabic_offline_feedback_teaches_this_choice(api, monkeypatch):
     client, main = api
-    monkeypatch.setattr(main, "feedback_allowed", lambda _: False)
+    monkeypatch.setattr(main, "throttle", over_limit)
     data = client.post("/api/scenario-feedback", json={
         "module": 6, "incident": "فاتورة", "choice_text": "ادفع", "correct": False,
         "teaching_point": "هل تغيّر الحساب؟ اتصل بالمورّد أولًا.", "language": "ar"}).json()
