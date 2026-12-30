@@ -10,6 +10,8 @@ Every realm teaches guidance from a published source, so a security team can che
 | 4. OverShared | Safe use of AI | [OWASP Top 10 for LLM Applications 2026](https://genai.owasp.org/top-10-for-llm-applications-2026/) |
 | 6. Breached | Invoice fraud, fake calls, ransomware, data handling at work | [FBI IC3](https://www.ic3.gov/) PSA I-091124-PSA and I-120324-PSA, [CISA StopRansomware](https://www.cisa.gov/stopransomware) |
 
+**The Shift** (finance desk) uses CISA phishing guidance and FBI IC3 PSA [I-091124-PSA](https://www.ic3.gov/PSA/2024/PSA240911) and [I-120324-PSA](https://www.ic3.gov/PSA/2024/PSA241203). The gift card and sign-in code items still need a checked source. Its results stay in the player's browser and are not in the company report yet.
+
 The takeover battle (module 5) reviews all five realms.
 
 ## Awareness-training requirements it can support

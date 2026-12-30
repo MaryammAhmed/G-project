@@ -642,6 +642,9 @@ export default function MissionMapPage() {
             {/* mission counter: fades out on small screens while the intel card is open so they never overlap */}
             <div className={`pointer-events-none absolute start-3 top-3 z-20 flex flex-col gap-2 ${selected ? "opacity-0 sm:opacity-100" : ""}`} style={MONO}>
               <span className="w-fit rounded border border-cyan-300/40 bg-[#050611]/90 px-2 py-1 text-[9px] font-bold tracking-widest text-cyan-200 sm:text-[10px]">{t("map.missionCount").replace("{done}", String(doneCount)).replace("{total}", String(MISSIONS.length))}</span>
+              <Link href="/shift" className="pointer-events-auto inline-flex min-h-11 w-fit items-center gap-2 rounded-lg bg-white px-4 text-sm font-bold text-[#0b1430] shadow-lg hover:bg-cyan-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">
+                <span aria-hidden="true">💼</span> {t("map.shift")}
+              </Link>
             </div>
 
             {/* swipe hint: only in pan mode, disappears after the first swipe */}

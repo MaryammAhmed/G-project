@@ -68,7 +68,8 @@ npm run dev
 3. Use the language button (English / Arabic) in the header; Arabic switches the layout to right-to-left.
 4. Open **Chat** to talk to **Ask Cipher**, the AI mentor.
 5. Open **Profile → My company** to create a company and share its join code, or to join one. Managers see who finished what and can download the report.
-6. Finish all five realms to get a certificate with a link anyone can check.
+6. Choose **Work a shift** on the map (or **Try a work shift** on the home page, no account needed) for a simulated morning at a finance desk, with attacks hidden among ordinary work.
+7. Finish all five realms to get a certificate with a link anyone can check.
 
 ## 6. Configuration (environment files)
 

@@ -251,9 +251,14 @@ export default function Home() {
           &quot;{t("home.quote")}&quot;
         </p>
         <p className="max-w-[40rem] px-2 text-sm leading-relaxed text-white/80 sm:text-base">{t("home.what")}</p>
+        <div className="flex flex-wrap justify-center gap-3">
+        <Link href="/shift" className="inline-flex min-h-11 items-center rounded-full bg-white px-5 text-sm font-bold text-[#3b0764] hover:bg-fuchsia-100">
+          {t("home.shift")}
+        </Link>
         <Link href="/company" className="inline-flex min-h-11 items-center rounded-full border border-fuchsia-400/40 px-5 text-sm font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10">
           {t("home.companies")}
         </Link>
+        </div>
       </main>
     </div>
   );
