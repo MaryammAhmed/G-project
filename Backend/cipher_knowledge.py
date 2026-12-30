@@ -2,7 +2,7 @@
 Backend/cipher_knowledge.py
 Approved facts, prompt builder and safety checks for Cipher (CyberGuard AI Tutor).
 Maps NIST SP 800-63B-4, the NIST Phish Scale, CISA guidance and the OWASP Top 10 for LLM
-Applications (2026) into plain-language explanations for non-technical learners (ages 16-18).
+Applications (2026) into plain-language explanations for non-technical learners (students and employees).
 
 WHAT CHANGED IN THIS VERSION (search for "CIPHER UPGRADE" to find each change)
   1. APPROVED FACTS: every topic is now a short list of approved claims (not long essays).
@@ -25,17 +25,20 @@ import random
 import re
 from typing import Optional
 
+from cipher_arabic import ARABIC_CARDS
+
 # =============================================================
 # ABOUT CYBERGUARD
 # =============================================================
 # Facts Cipher may state about the game. Keep this short and TRUE. Cipher is told not to
 # invent anything beyond it (no names, dates, stores, prices).
 ABOUT_CYBERGUARD = (
-    "CyberGuard is a gamified cybersecurity and AI-safety learning platform for high school "
-    "students (ages 16-18) and other non-technical learners. It has four realms: LockedOut "
+    "CyberGuard is a gamified cybersecurity and AI-safety learning platform for students, employees "
+    "and other non-technical learners. It has five realms: LockedOut "
     "(passwords and sign-in security), Phished (spotting fake messages and links), Manipulated "
-    "(social engineering and pressure tactics) and OverShared (safe AI use and privacy). Players "
-    "work through story missions, make decisions, see the consequences, and get feedback from "
+    "(social engineering and pressure tactics), OverShared (safe AI use and privacy) and Breached "
+    "(protecting a workplace: payment fraud, deepfake calls and ransomware). They can be played in any "
+    "order. Players work through story missions, make decisions, see the consequences, and get feedback from "
     "Cipher, the in-game mentor. CyberGuard was created as a Computer Science graduation project. "
     "It is not sold in an app store. If someone asks for the creator's name or any other detail "
     "you do not have, say you do not have that information. Never guess or invent details."
@@ -102,7 +105,7 @@ CIPHER_KNOWLEDGE_BASE: dict[str, dict] = {
             {
                 "id": "breaches_and_blocklists",
                 "title": "Leaks, reuse and credential stuffing",
-                "keywords": ["breach", "leak", "reused", "reuse", "credential stuffing", "blocklist", "exposed", "dark web"],
+                "keywords": ["breach", "leak", "reused", "reuse", "reusing", "reusing password", "credential stuffing", "blocklist", "exposed", "dark web"],
                 "source_ref": "NIST SP 800-63B-4, password requirements (blocklists, no routine changes)",
                 "check": VERIFIED,
                 "claims": [
@@ -241,7 +244,7 @@ CIPHER_KNOWLEDGE_BASE: dict[str, dict] = {
                 "source_ref": "CISA phishing guidance: check where a link really goes",
                 "check": RECALLED,
                 "claims": [
-                    "To find who owns a web address, read the part before the first single slash from the end. In 'northhigh-portal.secure-login.co' the owner is 'secure-login.co', not 'northhigh'.",
+                    "To find who owns a web address, look at the end of the name, just before the first single slash. In 'northhigh-portal.secure-login.co' the owner is 'secure-login.co', not 'northhigh'.",
                     "Words like 'northhigh' or 'secure' in front of the owner are just decoration that the attacker typed.",
                     "The padlock icon only means the connection is encrypted. It does not prove the site is who it says it is.",
                     "The safest habit is to not tap links in messages. Open the site or app yourself, or use your own bookmark.",
@@ -299,7 +302,7 @@ CIPHER_KNOWLEDGE_BASE: dict[str, dict] = {
             {
                 "id": "post_click_recovery",
                 "title": "What to do after you fall for a phishing page",
-                "keywords": ["clicked", "fell for", "entered password", "typed my password", "compromised", "hacked", "recover", "what do i do", "by mistake"],
+                "keywords": ["click", "fell for", "entered password", "typed my password", "compromised", "hacked", "recover", "what do i do", "by mistake"],
                 "source_ref": "CISA phishing guidance: report phishing, then delete it",
                 "check": RECALLED,
                 "claims": [
@@ -630,6 +633,139 @@ CIPHER_KNOWLEDGE_BASE: dict[str, dict] = {
             },
         ],
     },
+    # ------------------------------------------------------------------ Breached (workplace)
+    "breached": {
+        "module_title": "Breached (Protecting Your Workplace)",
+        "standards": ["FBI IC3 public service announcements", "CISA #StopRansomware Guide", "CISA Secure Our World"],
+        "overview": "Fake invoices, fake bosses, ransomware and reporting: how one person can stop an attack on a company.",
+        "topics": [
+            {
+                "id": "payment_change_fraud",
+                "title": "Fake invoices and changed bank details",
+                "keywords": ["invoice", "bec", "business email compromise", "bank detail", "bank account", "supplier", "vendor", "payment", "wire", "transfer", "payroll", "refund"],
+                "source_ref": "FBI IC3 PSA I-091124-PSA, Business Email Compromise (Sep 2024)",
+                "check": VERIFIED,
+                "claims": [
+                    "Business email compromise is a scam where a criminal pretends to be a supplier or a boss to get a payment sent to them.",
+                    "The FBI recommends using a second channel to verify any request to change account information.",
+                    "The invoice, the amount and the writing style can all look right. The changed account number is the clue.",
+                    "If money was already sent, contact the bank immediately and ask for a recall of the funds.",
+                ],
+                "analogy": "It is like someone changing the name on a mailbox: the letter is real, but it reaches the wrong person.",
+                "example": "A supplier's invoice has the right amount but a new bank account. You call the number already saved in your records, and the supplier says nothing changed.",
+                "actions": [
+                    "Call a number you already had, not the one in the message.",
+                    "If money was sent, contact the bank right away and ask for a recall.",
+                ],
+                "avoid": ["Do not say replying to the same email is a good way to verify."],
+                "go_deeper": "What should we do if we already paid a fake invoice?",
+                "quiz": {
+                    "q": "A regular supplier emails new bank details for this month's invoice. What do you do first?",
+                    "right": "Call the supplier on the number already in your records.",
+                    "wrong": [
+                        "Reply to the email and ask if it is real.",
+                        "Pay it, because the amount is correct.",
+                        "Call the phone number printed on the new invoice.",
+                    ],
+                    "why": "If the mailbox was hacked, the criminal answers the reply. Only a contact you already had can confirm the change.",
+                },
+            },
+            {
+                "id": "report_at_work",
+                "title": "Reporting a suspicious message at work",
+                "keywords": ["report", "reporting", "it team", "security team", "unsubscribe", "coworker", "colleague", "at work", "company", "employee"],
+                "source_ref": "CISA Secure Our World: Recognize and Report Phishing; Teach Employees to Avoid Phishing",
+                "check": VERIFIED,
+                "claims": [
+                    "Report a suspicious message first, then delete it, so the security team can warn other people.",
+                    "Do not reply and do not click anything in it, not even an 'unsubscribe' link.",
+                    "To check a message, use contact details you find yourself, never the ones inside the message.",
+                    "Reporting quickly helps even if you already clicked.",
+                ],
+                "analogy": "Reporting is like pulling a fire alarm: you may be the first person to smell the smoke.",
+                "example": "Nour gets an 'overdue invoice' from a strange address. She uses the report button, and IT removes the same message from her coworkers' inboxes.",
+                "actions": [
+                    "Find out how to report at your company before you need it.",
+                    "Report quickly, even if you already clicked.",
+                ],
+                "avoid": ["Do not say people who clicked should hide it or will be punished."],
+                "go_deeper": "Why should I report a message before deleting it?",
+                "quiz": {
+                    "q": "You spot a phishing email at work. What is the best order?",
+                    "right": "Report it, then delete it.",
+                    "wrong": [
+                        "Delete it and say nothing.",
+                        "Click unsubscribe, then delete it.",
+                        "Forward it to all your coworkers as a warning.",
+                    ],
+                    "why": "Reporting lets the security team protect everyone who received it. Deleting it quietly protects only you.",
+                },
+            },
+            {
+                "id": "ransomware_first_minutes",
+                "title": "Ransomware: the first minutes",
+                "keywords": ["ransomware", "ransom", "encrypted files", "files are locked", "red screen", "backup", "isolate", "unplug", "disconnect"],
+                "source_ref": "CISA #StopRansomware Guide, response checklist",
+                "check": VERIFIED,
+                "claims": [
+                    "Ransomware locks files and then demands money. It can spread from one computer to others over the network.",
+                    "CISA says to isolate affected systems immediately: unplug the network cable or take the device off Wi-Fi.",
+                    "Power a device down only if you cannot disconnect it from the network.",
+                    "Tell IT by phone, because the attackers may be watching company messages.",
+                    "Offline backups let a company restore its data.",
+                ],
+                "analogy": "It is like closing the door of a burning room before you call for help: disconnecting stops the spread.",
+                "example": "A red message covers Omar's screen and his files will not open. He pulls the network cable, leaves the computer on, and calls IT from his phone.",
+                "actions": [
+                    "Disconnect the device from the network, then phone IT.",
+                    "Do not pay, delete files or restart the computer on your own.",
+                ],
+                "avoid": ["Do not say switching the computer off is the first step.", "Do not say paying gets the files back."],
+                "go_deeper": "Why should I not switch off a computer with ransomware straight away?",
+                "quiz": {
+                    "q": "A ransom message appears on your work computer. What is the first move?",
+                    "right": "Disconnect it from the network, then phone IT.",
+                    "wrong": [
+                        "Restart it to see if the message goes away.",
+                        "Pay quickly before the price goes up.",
+                        "Email everyone in the company from that computer.",
+                    ],
+                    "why": "Disconnecting stops the spread. A phone call reaches IT without using a network the attackers may be watching.",
+                },
+            },
+            {
+                "id": "deepfake_calls",
+                "title": "Deepfake bosses on a video call",
+                "keywords": ["deepfake", "video call", "cloned voice", "voice clone", "fake boss", "ceo", "ai voice", "secret word"],
+                "source_ref": "FBI IC3 PSA I-120324-PSA, Generative AI and Financial Fraud (Dec 2024)",
+                "check": VERIFIED,
+                "claims": [
+                    "Criminals can use AI to copy a person's voice or face, even in a video call.",
+                    "The FBI advises hanging up, looking up the contact details yourself, and calling back directly.",
+                    "Odd hands, strange shadows or a delay between voice and lips can be clues, but a good fake may show none of them.",
+                    "The FBI also suggests agreeing on a secret word with your family to check identity. A team can do the same.",
+                ],
+                "analogy": "A face on video is like a photo on a badge: it can be forged, so you check with whoever issued it.",
+                "example": "The 'director' joins a short video call and asks for an urgent, secret transfer. Salma hangs up and calls the director's number in the company directory.",
+                "actions": [
+                    "Hang up and call back on a number you look up yourself.",
+                    "Agree on a secret word with your team or family.",
+                ],
+                "avoid": ["Do not say people can always spot a deepfake by looking closely."],
+                "go_deeper": "Why is seeing a face on a video call not proof of who it is?",
+                "quiz": {
+                    "q": "Your director asks for a secret, urgent transfer on a video call. The face and voice look right. What do you do?",
+                    "right": "End the call and phone the director on a number from the company directory.",
+                    "wrong": [
+                        "Make the transfer, because you saw their face.",
+                        "Ask them to wave to prove they are real, then pay.",
+                        "Ask them to confirm by chat in the same call.",
+                    ],
+                    "why": "Faces and voices can be faked. A call you start, to a number you looked up, reaches the real person.",
+                },
+            },
+        ],
+    },
     # ------------------------------------------------------------------ General habits
     "general": {
         "module_title": "Everyday safety habits",
@@ -677,6 +813,7 @@ SOURCE_BY_MODULE: dict[str, str] = {
     "phished": "NIST Phish Scale (TN 2276) & CISA",
     "manipulated": "CISA Social Engineering & Cialdini Influence Principles",
     "overshared": "OWASP Top 10 for LLM Applications (2026)",
+    "breached": "FBI IC3 & CISA #StopRansomware",
     "general": "CISA Secure Our World",
 }
 
@@ -687,6 +824,7 @@ MODULE_ALIASES = {
     "phished": "phished", "phish": "phished", "module 2": "phished", "2": "phished",
     "manipulated": "manipulated", "social": "manipulated", "module 3": "manipulated", "3": "manipulated",
     "overshared": "overshared", "oracle": "overshared", "the oracle": "overshared", "module 4": "overshared", "4": "overshared",
+    "breached": "breached", "module 6": "breached", "6": "breached",
 }
 
 
@@ -709,6 +847,21 @@ def keyword_hit(keyword: str, query: str) -> bool:
 
 
 ARABIC_TOPIC_TERMS = {
+    "الفاتورة": "invoice", "فاتورة": "invoice", "حساب بنكي": "bank account", "الحساب البنكي": "bank account",
+    "مورد": "supplier", "تحويل": "transfer", "الابلاغ": "report", "ابلغ": "report", "الشركة": "company",
+    "برامج الفدية": "ransomware", "برنامج فدية": "ransomware", "نسخة احتياطية": "backup",
+    "مكالمة فيديو": "video call", "مكالمة الفيديو": "video call", "التزييف العميق": "deepfake", "استنساخ الصوت": "voice clone",
+    "إعادة استخدام": "reused", "تسرب": "leak", "تسربت": "leak", "سؤال الأمان": "security question",
+    "أسئلة الأمان": "security question", "حيوان أليف": "pet", "مفاتيح المرور": "passkey",
+    "تسجيل الدخول": "login", "تسجيل دخول": "login", "رمز": "code", "رموز": "codes",
+    "رمز تسجيل الدخول": "login code", "رمز تسجيل دخول": "login code", "رمز القفل": "padlock",
+    "رمز qr": "qr", "الرسائل النصية": "text message", "بالخطأ": "by mistake", "ضغطت على": "clicked",
+    "صفحة مزيفة": "fake page entered password", "الأجهزة الأخرى": "compromised", "مزيف": "fake",
+    "منشوراتي": "public post", "منشورات": "public post", "ملف شخصي": "profile", "قناة مستقلة": "out-of-band",
+    "الموافقة على": "approve", "الإشعارات": "notification", "محادثة": "ai chat", "دردشة": "ai chat", "ألا أضع": "paste", "ذكاء اصطناعي": "ai",
+    "كلمات مرور": "password", "تصيد": "phishing", "التفاصيل الصغيرة": "clue combine",
+    "مصادر": "source", "المصادر": "source", "اقتباس": "citation", "التعليمات المخفية": "hidden instructions",
+    "عادة": "habit", "العادات": "habits", "أهم": "most important", "حماية": "protect", "أحمي": "protect",
     "كلمات المرور": "password",
     "كلمة المرور": "password",
     "كلمة مرور": "password",
@@ -719,8 +872,8 @@ ARABIC_TOPIC_TERMS = {
     "التصيد": "phishing",
     "احتيال": "scam",
     "رسالة احتيالية": "phishing",
-    "رابط": "link url",
-    "روابط": "link url",
+    "رابط": "link",
+    "روابط": "link",
     "مرفق": "attachment",
     "رسالة بريد": "email",
     "البريد الإلكتروني": "email",
@@ -744,12 +897,20 @@ ARABIC_TOPIC_TERMS = {
 }
 
 
+def _plain_arabic(text: str) -> str:
+    """Remove vowel marks and unify the alef forms, so 'التصيّد' and 'التصيد' match."""
+    return re.sub(r"[\u064B-\u0652\u0640]", "", text).translate(str.maketrans("أإآ", "ااا"))
+
+
+_ARABIC_TERMS = sorted(((_plain_arabic(a), e) for a, e in ARABIC_TOPIC_TERMS.items()), key=lambda t: -len(t[0]))
+
+
 def normalize_topic_query(message: str) -> str:
     """Add English topic keywords to common Arabic wording for existing fact-card retrieval."""
-    query = (message or "").lower()
-    for arabic, english in sorted(ARABIC_TOPIC_TERMS.items(), key=lambda item: len(item[0]), reverse=True):
-        query = query.replace(arabic, english)
-    return query
+    query = _plain_arabic((message or "").lower())
+    for arabic, english in _ARABIC_TERMS:
+        query = query.replace(arabic, f" {english} ")   # spaces: Arabic prefixes such as "ب" must not glue on
+    return " ".join(query.split())
 
 
 def _all_cards():
@@ -777,6 +938,17 @@ def match_module(message: str, active_module=None) -> Optional[str]:
     tied = [m for m, s in scores.items() if s == best]
     target = resolve_module(active_module)
     return target if target in tied else tied[0]
+
+
+def topic_message(message: str, earlier: list[str], mode: str = "explain") -> str:
+    """The message that says what we are talking about.
+
+    "Make it shorter" names no topic, so use the newest earlier question that does. A longer new
+    question is never swapped for an old one.
+    """
+    if mode == "chat" or match_module(message) or (mode == "explain" and len((message or "").split()) > 6):
+        return message
+    return next((m for m in reversed(earlier) if match_module(m)), message)
 
 
 # =============================================================
@@ -821,14 +993,14 @@ def is_off_topic(message: str, language: str = "en") -> bool:
     q = normalize_topic_query(message).strip()
     if not q:
         return False
+    if _ON_TOPIC.search(q):
+        return False
     if language == "ar":
         return bool(re.search(
             r"فضاء|كواكب|نجوم|مجرة|مغني|مشهور|وصفة|طبخ|كرة القدم|مباراة|رياضة|"
             r"عاصمة|معادلة|واجب الرياضيات|ديناصور|الحرب العالمية",
             q,
         ))
-    if _ON_TOPIC.search(q):
-        return False
     return _OFF_TOPIC.search(q) is not None
 
 
@@ -838,6 +1010,7 @@ REDIRECT_IDEAS: dict[str, list[str]] = {
     "phished": ["how to spot a fake login link", "what to do if you click a phishing link"],
     "manipulated": ["how attackers use urgency to rush you", "how to verify a suspicious request safely"],
     "overshared": ["what you should never paste into an AI chat", "how prompt injection works"],
+    "breached": ["how to check a changed invoice", "what to do in the first minutes of ransomware"],
 }
 
 
@@ -850,6 +1023,7 @@ def off_topic_reply(message: str, active_module=None, language: str = "en") -> s
             "phished": ("تمييز الروابط المزيفة", "التحقق من عنوان المرسل"),
             "manipulated": ("التعرّف على أساليب الضغط", "التحقق من الطلب عبر قناة موثوقة"),
             "overshared": ("حماية خصوصيتك عند استخدام الذكاء الاصطناعي", "التعرّف على حقن الأوامر"),
+            "breached": ("التحقق من فاتورة تغيّرت بياناتها", "ما تفعله في أول دقائق هجوم الفدية"),
             None: ("حماية الحسابات", "اكتشاف الرسائل الاحتيالية"),
         }
         first, second = topics.get(target, topics[None])
@@ -916,11 +1090,15 @@ def clean_reply(text: str) -> str:
 def detect_mode(message: str) -> str:
     """explain | short | example | simple | chat | quiz. Decided here, not by the AI."""
     q = (message or "").lower().strip()
+    if len(q.split()) <= 4 and re.match(r"(مرحبا|أهلا|اهلا|السلام عليكم|شكرا|شكرًا)", q):
+        return "chat"
+    if re.search(r"ما هو (cyberguard|سايفر)|من (أنت|انت|صنعك|أنشأ|صنع)", q):
+        return "chat"
     if re.search(r"اختبرني|اختبر معلوماتي|اسألني سؤال|اختبار قصير", q):
         return "quiz"
-    if re.search(r"باختصار|اختصر|جملة واحدة|لخّص|لخص", q):
+    if re.search(r"باختصار|اختصر|أقصر|اقصر|جملة واحدة|لخّص|لخص", q):
         return "short"
-    if re.search(r"ببساطة|اشرح ببساطة|لا أفهم|لم أفهم", q):
+    if re.search(r"ببساطة|أبسط|ابسط|لا أفهم|لم أفهم", q):
         return "simple"
     if re.search(r"مثال|سيناريو واقعي", q):
         return "example"
@@ -946,16 +1124,16 @@ MODE_RULES: dict[str, str] = {
         "RESPONSE MODE: EXPLAIN. Reply in plain text, about 80 to 110 words in total, using exactly these four labels, "
         "each at the start of its own line, with a blank line between sections:\n"
         "Core Idea: (1 to 3 short sentences that answer the question directly)\n"
-        "Real-Life Example: (1 or 2 sentences about a teenager's everyday life)\n"
+        "Real-Life Example: (1 or 2 sentences about everyday life at school or work)\n"
         "What To Do: (then 2 lines, each starting with \"- \")\n"
-        "Go Deeper: (one short question a student could ask next, 12 words or fewer)"
+        "Go Deeper: (one short question the player could ask next, 12 words or fewer)"
     ),
     "short": (
         "RESPONSE MODE: SHORT. Give a 2 to 3 sentence version of the topic. "
         "Use no labels and no lists."
     ),
     "example": (
-        "RESPONSE MODE: EXAMPLE. Give ONE realistic example about a teenager at school or online, in 3 to 4 sentences, "
+        "RESPONSE MODE: EXAMPLE. Give ONE realistic example from school, work or online life, in 3 to 4 sentences, "
         "then one final sentence that starts with \"The lesson:\". Use no labels and no lists."
     ),
     "simple": (
@@ -968,6 +1146,24 @@ MODE_RULES: dict[str, str] = {
     ),
     "quiz": "RESPONSE MODE: QUIZ. The app runs quizzes itself, so just tell the player to press 'Quiz me'.",
 }
+
+# The same section labels in Arabic. app/chat/page.tsx reads these exact words to draw the cards.
+ARABIC_LABELS = {
+    "Core Idea:": "الفكرة الأساسية:",
+    "Real-Life Example:": "مثال من الحياة:",
+    "What To Do:": "ما الذي يمكنك فعله:",
+    "Go Deeper:": "للتعمق:",
+    "The lesson:": "الدرس:",
+}
+
+
+def mode_rules(mode: str, language: str = "en") -> str:
+    rules = MODE_RULES[mode]
+    if language == "ar":
+        for english, arabic in ARABIC_LABELS.items():
+            rules = rules.replace(english, arabic)
+    return rules
+
 
 # =============================================================
 # APPROVED FACTS FOR A QUESTION
@@ -1069,6 +1265,8 @@ def check_reply(reply: str, mode: str, user_message: str = "", context_texts: Op
                 problems.append("missing the Core Idea and What To Do labels")
         elif labels:
             problems.append("do not use the layout labels in this mode")
+    elif mode == "explain" and not ("الفكرة الأساسية:" in text and "ما الذي يمكنك فعله:" in text):
+        problems.append("missing the labels الفكرة الأساسية and ما الذي يمكنك فعله")
 
     for pattern, why in BANNED_PATTERNS:
         if re.search(pattern, text, re.IGNORECASE):
@@ -1103,33 +1301,44 @@ def retry_reminder(problems: list[str]) -> str:
 # =============================================================
 # AUTHORED FALLBACK (built only from the approved facts)
 # =============================================================
-def render_authored(card: dict, mode: str = "explain") -> str:
+def render_authored(card: dict, mode: str = "explain", language: str = "en") -> str:
     """An answer written from one card, with no AI involved."""
     claims = card["claims"]
     if mode == "short":
         return " ".join(claims[:2])
     if mode == "example":
-        return f"{card['example']} The lesson: {card['actions'][0][0].lower() + card['actions'][0][1:]}"
+        action = card["actions"][0]
+        if language == "ar":
+            return f"{card['example']} الدرس: {action}"
+        return f"{card['example']} The lesson: {action[0].lower() + action[1:]}"
     if mode == "simple":
         return f"{claims[0]} {card['analogy']}"
     core = " ".join(claims[:2])
     actions = "\n".join(f"- {a}" for a in card["actions"][:2])
-    return (
+    text = (
         f"Core Idea: {core}\n\n"
         f"Real-Life Example: {card['example']}\n\n"
         f"What To Do:\n{actions}\n\n"
         f"Go Deeper: {card['go_deeper']}"
     )
+    if language == "ar":
+        for english, arabic in ARABIC_LABELS.items():
+            text = text.replace(english, arabic)
+    return text
 
 
-def authored_answer(message: str, active_module=None, mode: str = "explain") -> Optional[str]:
-    """Used when the AI is down or its answer fails the checks. None for chat and quiz modes."""
-    if mode in ("chat", "quiz"):
+def authored_answer(message: str, active_module=None, mode: str = "explain", language: str = "en") -> Optional[str]:
+    """Used when the AI is down or its answer fails the checks.
+
+    None for chat and quiz modes, and for a question that matches no card: a wrong-topic answer is
+    worse than saying "try again".
+    """
+    if mode in ("chat", "quiz") or match_module(message, active_module) is None:
         return None
-    cards = best_cards(message, active_module, max_cards=1)
-    if not cards:
-        return None
-    return render_authored(cards[0][1], mode)
+    module, card = best_cards(message, active_module, max_cards=1)[0]
+    if language == "ar":
+        card = ARABIC_CARDS[f"{module}:{card['id']}"]
+    return render_authored(card, mode, language)
 
 
 def unverified_cards() -> list[str]:
@@ -1262,6 +1471,30 @@ ARABIC_QUIZZES: dict[str, dict[str, object]] = {
         "wrong": ["أضف عبارة «لا تخبر أحدًا» مرتين.", "اكتب الرمز بأحرف كبيرة.", "اطلب من الأعضاء ألا يسألوا عنه."],
         "why": "إذا عرف الذكاء الاصطناعي السر، فقد يُخدع لمشاركته. لا تضع السر في نظام الذكاء الاصطناعي أصلًا.",
     },
+    "breached:payment_change_fraud": {
+        "question": "أرسل مورّد دائم بيانات بنكية جديدة لفاتورة هذا الشهر. ماذا تفعل أولًا؟",
+        "right": "اتصل بالمورّد على الرقم المحفوظ في سجلاتك.",
+        "wrong": ["رد على الرسالة واسأل إن كانت حقيقية.", "ادفع لأن المبلغ صحيح.", "اتصل بالرقم المطبوع على الفاتورة الجديدة."],
+        "why": "إذا كان البريد مخترقًا، فالمجرم هو من سيرد عليك. لا يؤكد التغيير إلا جهة اتصال كانت لديك من قبل.",
+    },
+    "breached:report_at_work": {
+        "question": "اكتشفت رسالة تصيد في العمل. ما الترتيب الأفضل؟",
+        "right": "أبلغ عنها ثم احذفها.",
+        "wrong": ["احذفها ولا تخبر أحدًا.", "اضغط «إلغاء الاشتراك» ثم احذفها.", "أعد توجيهها إلى كل زملائك كتحذير."],
+        "why": "الإبلاغ يتيح لفريق الأمن حماية كل من وصلته الرسالة. أما حذفها بصمت فيحميك وحدك.",
+    },
+    "breached:ransomware_first_minutes": {
+        "question": "ظهرت رسالة فدية على جهاز عملك. ما الخطوة الأولى؟",
+        "right": "افصله عن الشبكة، ثم اتصل بقسم التقنية هاتفيًا.",
+        "wrong": ["أعد تشغيله لترى إن كانت الرسالة ستختفي.", "ادفع بسرعة قبل أن يرتفع المبلغ.", "راسل كل موظفي الشركة من ذلك الجهاز."],
+        "why": "الفصل يوقف الانتشار. والمكالمة الهاتفية تصل إلى قسم التقنية من دون شبكة قد يراقبها المهاجمون.",
+    },
+    "breached:deepfake_calls": {
+        "question": "يطلب مديرك تحويلًا سريًا عاجلًا في مكالمة فيديو، والوجه والصوت يبدوان صحيحين. ماذا تفعل؟",
+        "right": "أنهِ المكالمة واتصل بالمدير على رقم من دليل الشركة.",
+        "wrong": ["نفّذ التحويل لأنك رأيت وجهه.", "اطلب منه أن يلوّح بيده لإثبات هويته ثم ادفع.", "اطلب منه التأكيد في دردشة المكالمة نفسها."],
+        "why": "يمكن تزييف الوجوه والأصوات. أما المكالمة التي تبدأها أنت إلى رقم بحثت عنه فتصل إلى الشخص الحقيقي.",
+    },
     "general:core_habits": {
         "question": "أي مما يلي من عادات CISA الأساسية؟",
         "right": "فعّل المصادقة متعددة العوامل (MFA).",
@@ -1290,7 +1523,7 @@ def pick_quiz(active_module=None, last_user_text: str = "", seen=None, rng=rando
     if not pool:
         return None
     # Prefer the card the player was just asking about.
-    if last_user_text:
+    if last_user_text and match_module(last_user_text):
         topic = best_cards(last_user_text, active_module, max_cards=1)[0][1]["id"]
         same_topic = [q for q in pool if q["card"] == topic]
         pool = same_topic or pool
@@ -1323,13 +1556,15 @@ def grade_quiz(quiz_id: str, answer: str, language: str = "en") -> Optional[dict
 # THE PROMPT
 # =============================================================
 def build_cipher_system_prompt(user_message: str, active_module: Optional[str] = None,
-                               mode: Optional[str] = None, language: str = "en") -> str:
+                               mode: Optional[str] = None, language: str = "en",
+                               topic: Optional[str] = None) -> str:
     """
     Builds the complete system prompt for Groq / Cipher chat.
     `mode` is normally chosen by detect_mode() in the route and passed in.
+    `topic` is the message that names the topic (see topic_message); it picks the facts.
     """
     mode = mode if mode in MODE_RULES else detect_mode(user_message)
-    cards = best_cards(user_message, active_module)
+    cards = best_cards(topic or user_message, active_module)
     target = resolve_module(active_module)
     if target and target in CIPHER_KNOWLEDGE_BASE:
         realm_line = f"The player has the {CIPHER_KNOWLEDGE_BASE[target]['module_title']} realm open."
@@ -1340,13 +1575,13 @@ def build_cipher_system_prompt(user_message: str, active_module: Optional[str] =
     language_rules = (
         "Respond in clear, accessible Arabic suitable for 8th-grade learners. Explain cybersecurity "
         "concepts naturally in Arabic. Keep product names and standard identifiers unchanged. "
-        "For explain mode, use these Arabic headings: الفكرة الأساسية، مثال من الحياة، ما الذي يمكنك فعله، للتعمق. "
+        "Copy any section label exactly as written below. "
         "Never change the meaning of an approved fact."
         if language == "ar"
         else "Respond in English."
     )
 
-    return f"""You are Cipher, the friendly cybersecurity mentor inside CyberGuard (a cybersecurity and AI safety learning game for high school students and non-technical users, ages 16-18).
+    return f"""You are Cipher, the friendly cybersecurity mentor inside CyberGuard (a cybersecurity and AI safety learning game for students, employees and other non-technical people).
 
 ABOUT CYBERGUARD (facts you may state about the game; never add details beyond these):
 {ABOUT_CYBERGUARD}
@@ -1365,11 +1600,11 @@ ACCURACY RULES (these stop you inventing things):
 4. If the question is not covered by the APPROVED FACTS, say plainly "That isn't covered in my lessons yet", give the closest idea you do have, and suggest the realm to explore. Never guess.
 5. Never promise that something makes a person completely safe. Say "helps protect" or "makes it much harder".
 6. Never use these words: sandbox, human-in-the-loop, validation rules, developers, mitigate, attack surface, exfiltrate. If you need a technical word, explain it in everyday words.
-7. For examples, use made-up school or everyday situations. Never use real websites, brands or real people. If you need a web address, use example.com.
+7. For examples, use made-up school, work or everyday situations. Never use real websites, brands or real people. If you need a web address, use example.com.
 8. Never write quiz questions yourself. The app runs quizzes.
 
 WHAT YOU TALK ABOUT:
-On-topic = cybersecurity, online safety, privacy, safe use of AI, and CyberGuard itself (what it is, how it works, who made it, the four realms, Cipher).
+On-topic = cybersecurity, online safety, privacy, safe use of AI, and CyberGuard itself (what it is, how it works, who made it, the five realms, Cipher).
 Off-topic = anything else (for example outer space, celebrities, recipes, sports, homework, general trivia).
 
 IF THE QUESTION IS OFF-TOPIC:
@@ -1381,7 +1616,7 @@ Plain, warm, jargon-free language. Speak to the player as "you". Be kind and nev
 LANGUAGE:
 {language_rules}
 
-{MODE_RULES[mode]}
+{mode_rules(mode, language)}
 
 CURRENT CONTEXT: {realm_line}
 

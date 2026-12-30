@@ -169,6 +169,7 @@ def test_arabic_answer_validation_does_not_require_english_labels():
     reply = "الفكرة الأساسية: استخدم كلمة مرور طويلة وفريدة. ما الذي يمكنك فعله: استخدم مدير كلمات المرور."
     assert ck.check_reply(reply, "explain", language="ar") == []
     card = next(card for mod, card in ALL_CARDS if mod == "lockedout" and card["id"] == "length_over_complexity")
+    assert ck.check_reply("استخدم كلمة مرور طويلة وفريدة دائمًا.", "explain", language="ar")
     numbered = "الفكرة الأساسية: كلمة المرور يجب أن تكون بطول ١٥ حرفًا. ما الذي يمكنك فعله: استخدم عبارة مرور."
     assert ck.check_reply(numbered, "explain", cards=[("lockedout", card)], language="ar") == []
 
@@ -199,7 +200,7 @@ def test_cards_have_everything_they_need():
 
 
 def test_every_realm_has_source_and_cards():
-    for mod in ("lockedout", "phished", "manipulated", "overshared", "general"):
+    for mod in ("lockedout", "phished", "manipulated", "overshared", "breached", "general"):
         assert mod in ck.SOURCE_BY_MODULE and ck.CIPHER_KNOWLEDGE_BASE[mod]["topics"]
 
 
@@ -568,7 +569,7 @@ def test_route_follow_up_example_and_meta_answers_get_no_source(api, monkeypatch
     short = ask(client, "make it shorter", module="lockedout",
                 history=[{"role": "user", "content": "How long should a passphrase be?"},
                          {"role": "assistant", "content": "Core Idea: ..."}])
-    assert short["source"] is None and "fallback_reason" not in short
+    assert short["source"] == LOCKEDOUT and "fallback_reason" not in short   # the topic of the question before it
 
     sequence(main, monkeypatch, [("Sam gets a text saying his report card is ready, with a link. He opens the school portal himself "
                                   "instead of tapping it. The lesson: open the site yourself.", "stop")])
@@ -597,4 +598,100 @@ def test_chat_rate_limit_is_per_user(api):
     assert all(main.chat_allowed(42) for _ in range(main.CHAT_CALLS_PER_MINUTE))
     assert main.chat_allowed(42) is False
     assert main.chat_allowed(43) is True
-    
+
+
+# =============================================================
+# C. FOLLOW-UPS AND ARABIC (V2 fixes)
+# =============================================================
+
+ASKED = "What should I do if I click a phishing link by mistake?"
+HISTORY = [{"role": "user", "content": ASKED}, {"role": "assistant", "content": "Core Idea: ..."}]
+
+
+@pytest.mark.parametrize("follow_up", ["Make it shorter", "Give me a real example", "Explain it more simply", "why?"])
+def test_follow_ups_keep_the_earlier_topic_even_when_the_ai_is_down(api, monkeypatch, follow_up):
+    client, main = api
+    seen = []
+
+    def broken(messages):
+        seen.append(messages[0]["content"])
+        raise RuntimeError("simulated outage")
+
+    monkeypatch.setattr(main, "call_groq_chat", broken)
+    data = ask(client, follow_up, module="lockedout", history=HISTORY)   # a different realm is open
+    assert "What to do after you fall for a phishing page" in seen[0]
+    assert data["source"] == PHISHED
+    card = next(c for _, c in ALL_CARDS if c["id"] == "post_click_recovery")
+    assert card["claims"][0] in data["reply"] or card["example"] in data["reply"]
+
+
+def test_a_new_long_question_never_borrows_the_old_topic(api, monkeypatch):
+    client, main = api
+    monkeypatch.setattr(main, "call_groq_chat", lambda m: (_ for _ in ()).throw(RuntimeError("simulated outage")))
+    data = ask(client, "Could you describe how satellites stay up there all year?", history=HISTORY)
+    assert data["source"] is None and "trouble connecting" in data["reply"]
+
+
+ARABIC_TILES = {   # Arabic tile in app/chat/page.tsx -> the card it must reach
+    "لماذا تكون عبارة المرور الطويلة أفضل من كلمة مرور قصيرة ومعقدة؟": "length_over_complexity",
+    "ما الطول المناسب لعبارة المرور؟": "length_over_complexity",
+    "لماذا تعد إعادة استخدام كلمات المرور محفوفة بالمخاطر؟": "breaches_and_blocklists",
+    "كيف أتعرف على رابط تسجيل دخول مزيف؟": "url_anatomy_and_spoofing",
+    "ماذا أفعل إذا ضغطت على رابط تصيد بالخطأ؟": "post_click_recovery",
+    "لماذا لا يثبت رمز القفل أن الموقع آمن؟": "url_anatomy_and_spoofing",
+    "اشرح كيف يستخدم المهاجمون الاستعجال لخداع الناس.": "psychological_triggers",
+    "ما معنى التحقق عبر قناة مستقلة؟": "out_of_band_verification",
+    "لماذا يجب ألا أقرأ رمز تسجيل الدخول لأي شخص؟": "mfa_and_passkeys",
+    "لماذا يجب ألا أضع كلمات مرور حقيقية في دردشة ذكاء اصطناعي؟": "sensitive_disclosure_and_lifecycle",
+    "ما المقصود بحقن الأوامر؟": "prompt_injection",
+    "لماذا يخترع الذكاء الاصطناعي أحيانًا مصادر غير حقيقية؟": "hallucinations_and_overreliance",
+    "علّمني أهم عادة في الأمن الرقمي.": "core_habits",
+    "كيف أتحقق من فاتورة تغيّر فيها الحساب البنكي؟": "payment_change_fraud",
+    "ماذا أفعل في أول دقائق هجوم برامج الفدية؟": "ransomware_first_minutes",
+    "كيف أتعامل مع مكالمة فيديو بالتزييف العميق؟": "deepfake_calls",
+    "لماذا يجب الإبلاغ عن رسالة مشبوهة في العمل؟": "report_at_work",
+}
+
+
+@pytest.mark.parametrize("question,card_id", ARABIC_TILES.items())
+def test_arabic_tiles_reach_the_right_card(question, card_id):
+    assert ck.best_cards(question)[0][1]["id"] == card_id
+
+
+def test_every_card_has_a_clean_arabic_version_that_passes_the_checks():
+    assert set(ck.ARABIC_CARDS) == set(ck.QUIZ_INDEX)
+    for mod, card in ALL_CARDS:
+        arabic = ck.ARABIC_CARDS[f"{mod}:{card['id']}"]
+        assert len(arabic["claims"]) >= 2 and len(arabic["actions"]) == 2 and arabic["go_deeper"].endswith("؟")
+        for mode in ("explain", "short", "example", "simple"):
+            text = ck.render_authored(arabic, mode, "ar")
+            assert "Core Idea" not in text and "The lesson" not in text
+            assert ck.check_reply(text, mode, cards=[(mod, card)], language="ar") == [], (card["id"], mode)
+
+
+def test_arabic_go_deeper_questions_stay_in_their_realm():
+    for key, card in ck.ARABIC_CARDS.items():
+        assert ck.match_module(card["go_deeper"], key.split(":")[0]) == key.split(":")[0], card["go_deeper"]
+
+
+def test_arabic_follow_up_gets_an_arabic_answer_about_the_same_topic(api, monkeypatch):
+    client, main = api
+    monkeypatch.setattr(main, "call_groq_chat", lambda m: (_ for _ in ()).throw(RuntimeError("simulated outage")))
+    data = ask(client, "اجعل الإجابة أقصر.", module="lockedout", language="ar",
+               history=[{"role": "user", "content": "ما المقصود بحقن الأوامر؟"}])
+    assert data["reply"].startswith("حقن الأوامر") and data["source"] == OVERSHARED
+
+
+def test_arabic_security_question_with_an_off_topic_word_is_answered():
+    assert ck.is_off_topic("كيف أحمي حسابي إذا راسلني شخص مشهور وطلب كلمة المرور؟", "ar") is False
+    assert ck.detect_mode("اشرحها بأسلوب أبسط.") == "simple"
+    assert ck.detect_mode("ما هو CyberGuard؟") == "chat"
+
+
+def test_arabic_offline_feedback_teaches_this_choice(api, monkeypatch):
+    client, main = api
+    monkeypatch.setattr(main, "feedback_allowed", lambda _: False)
+    data = client.post("/api/scenario-feedback", json={
+        "module": 6, "incident": "فاتورة", "choice_text": "ادفع", "correct": False,
+        "teaching_point": "هل تغيّر الحساب؟ اتصل بالمورّد أولًا.", "language": "ar"}).json()
+    assert data["bullets"] == ["هل تغيّر الحساب؟", "اتصل بالمورّد أولًا."]

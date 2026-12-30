@@ -22,7 +22,7 @@ CyberGuard is structured into four distinct training realms, each tackling a cri
    - **Mechanics:** Simulated DM chats and phone call triage; identifying psychological manipulation cues and defending personal information.
 
 4. **The Oracle (Safe AI Use & Prompt Security)**
-   - **Core Topic:** OWASP Top 10 for Large Language Models (LLM01 Prompt Injection, LLM02 Insecure Output Handling), hallucination verification, and data minimization.
+   - **Core Topic:** OWASP Top 10 for Large Language Models (LLM01 Prompt Injection, LLM02 Sensitive Information Disclosure), hallucination verification, and data minimization.
    - **Mechanics:** Prompt-injection lab (interacting with an AI bot to secure or exploit system prompts); fact-checking AI claims against verified sources.
 
 ---

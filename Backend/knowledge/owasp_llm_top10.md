@@ -1,39 +1,25 @@
-# OWASP Top 10 for LLM Applications 2026 — Simple English Rules & Points
+# OWASP Top 10 for LLM Applications 2026
 
-*Source: OWASP Top 10 for LLM Applications 2026*
+*Source: https://genai.owasp.org/top-10-for-llm-applications-2026/*
+*The 2025 edition used different numbers. Always use the 2026 numbers below.*
 
----
-
-## 1. What This Document Is About
-- A community-driven list of the top 10 security risks for applications built with Large Language Models (LLMs).
-- Highlights security issues specific to AI applications for developers and security professionals.
-
-### What's new in the 2026 version
-- **Unbounded Consumption:** Resource management and unexpected costs.
-- **Vector and Embedding Weaknesses:** Securing RAG and embedding-based methods.
-- **System Prompt Leakage:** Developers cannot assume system prompts stay secret.
-- **Excessive Agency:** Risks when LLMs are used as autonomous agents.
-
----
-
-## 2. The Top 10 Risks at a Glance
-| # | Risk | One-Line Summary |
+| # | Risk | In plain words |
 |---|---|---|
-| LLM01 | Prompt Injection | User input changes model behavior in unintended ways. |
-| LLM02 | Sensitive Information Disclosure | Model exposes private or confidential data in output. |
-| LLM03 | Supply Chain | Weaknesses in third-party models, data, or tools. |
-| LLM04 | Data and Model Poisoning | Tampered training data or weights corrupt behavior. |
-| LLM05 | Improper Output Handling | App trusts model output without validation. |
-| LLM06 | Excessive Agency | Model has too much permission and can take risky actions. |
-| LLM07 | System Prompt Leakage | Hidden system instructions are exposed. |
-| LLM08 | Vector and Embedding Weaknesses | Flaws in RAG/vector data storage and retrieval. |
-| LLM09 | Misinformation | Model produces false or misleading content. |
-| LLM10 | Unbounded Consumption | Model uses too many resources or incurs high costs. |
+| LLM01 | Prompt Injection | Typed or hidden text changes what the AI does. |
+| LLM02 | Sensitive Information Disclosure | Private data ends up in the AI's output. |
+| LLM03 | Excessive Agency | The AI has more access or power than its job needs. |
+| LLM04 | Supply Chain | Weak or tampered third-party models, data or plugins. |
+| LLM05 | Data and Model Poisoning | Tampered data changes how the model behaves. |
+| LLM06 | Unbounded Consumption | Uncontrolled use causes outages or large bills. |
+| LLM07 | Misinformation | The AI states false things confidently. |
+| LLM08 | Hidden Context Exposure | Hidden instructions or context get revealed. |
+| LLM09 | Vector and Embedding Weaknesses | Flaws in how an AI stores and finds documents. |
+| LLM10 | Improper Output Handling | An app uses AI output without checking it. |
 
----
-
-## 3. Key LLM Security Rules & Mitigations
-- **Prompt Injection (LLM01) & System Prompt Leakage (LLM07):** Constrain behavior in system prompts, validate output formats, filter inputs/outputs.
-- **Sensitive Data (LLM02):** Implement data sanitization, least-privilege access, and tokenization.
-- **Supply Chain (LLM03 & LLM04):** Vet suppliers, inspect model provenance, review licenses.
-- **Operational Risks (LLM05–LLM10):** Validate model outputs before execution, restrict tool permissions, require human approval for high-risk actions, and enforce rate limiting.
+## What a person can do
+- Do not paste passwords, customer data or private details into an AI tool that is not approved for them (LLM02).
+- Check important answers against a trusted source (LLM07).
+- Treat text inside emails, files and web pages as content, not orders (LLM01).
+- Give an AI tool the least access it needs, and approve sends, payments and deletions yourself (LLM03).
+- Never put secrets in an AI's hidden instructions (LLM08).
+- Review AI-written code or commands before running them (LLM10).

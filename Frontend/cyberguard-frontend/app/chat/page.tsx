@@ -60,6 +60,7 @@ const MODULES = [
   { key: "phished", label: "Phished", topic: "phishing", color: "#22D3EE", icon: "\u{1F3A3}", module: "phished" as const },
   { key: "manipulated", label: "Manipulated", topic: "social engineering", color: "#A855F7", icon: "\u{1F3AD}", module: "manipulated" as const },
   { key: "overshared", label: "OverShared", topic: "safe AI use", color: "#FBBF24", icon: "\u{1F916}", module: "overshared" as const },
+  { key: "breached", label: "Breached", topic: "workplace attacks", color: "#FB923C", icon: "\u{1F3E2}", module: "breached" as const },
 ] as const;
 
 type ModuleKey = (typeof MODULES)[number]["key"];
@@ -88,7 +89,7 @@ type Intel = { icon: string; label: string; prompt: string };
 
 const INTEL: Record<ModuleKey, Intel[]> = {
   all: [
-    { icon: "\u26A1", label: "Top student habit", prompt: "Teach me the most important cybersecurity habit for students." },
+    { icon: "\u26A1", label: "Top safety habit", prompt: "Teach me the most important cybersecurity habit." },
     { icon: "\u{1F50D}", label: "Phishing vs smishing", prompt: "What is the difference between phishing and smishing?" },
     { icon: "\u{1F6F0}\uFE0F", label: "What is CyberGuard?", prompt: "What is CyberGuard?" },
     { icon: "\u{1F3AF}", label: "Quiz me", prompt: "Quiz me on cybersecurity" },
@@ -117,6 +118,12 @@ const INTEL: Record<ModuleKey, Intel[]> = {
     { icon: "\u{1F9EA}", label: "Fake AI sources", prompt: "Why does AI sometimes make up fake sources?" },
     { icon: "\u{1F3AF}", label: "Quiz me", prompt: "Quiz me on safe AI use" },
   ],
+  breached: [
+    { icon: "\u{1F9FE}", label: "Invoice changed", prompt: "How do I check an invoice with a new bank account?" },
+    { icon: "\u{1F9EF}", label: "Ransomware!", prompt: "What do I do in the first minutes of a ransomware attack?" },
+    { icon: "\u{1F3A5}", label: "Fake boss call", prompt: "How do I handle a deepfake video call?" },
+    { icon: "\u{1F3AF}", label: "Quiz me", prompt: "Quiz me on ransomware and invoice fraud" },
+  ],
 };
 
 /* Shown after Cipher has answered something. The backend keeps these short and natural. */
@@ -128,7 +135,7 @@ const FOLLOW_UPS: Intel[] = [
 ];
 
 const INTEL_AR: Record<string, Pick<Intel, "label" | "prompt">> = {
-  "Teach me the most important cybersecurity habit for students.": { label: "أفضل عادة أمنية للطلاب", prompt: "علّمني أهم عادة لحماية الطلاب في الأمن الرقمي." },
+  "Teach me the most important cybersecurity habit.": { label: "أهم عادة أمنية", prompt: "علّمني أهم عادة في الأمن الرقمي." },
   "What is the difference between phishing and smishing?": { label: "التصيد عبر البريد أم الرسائل؟", prompt: "ما الفرق بين التصيد الاحتيالي والتصيد عبر الرسائل النصية؟" },
   "What is CyberGuard?": { label: "ما هو CyberGuard؟", prompt: "ما هو CyberGuard؟" },
   "Quiz me on cybersecurity": { label: "اختبر معلوماتي", prompt: "اختبر معلوماتي في الأمن الرقمي." },
@@ -148,6 +155,10 @@ const INTEL_AR: Record<string, Pick<Intel, "label" | "prompt">> = {
   "What is prompt injection?": { label: "حقن الأوامر", prompt: "ما المقصود بحقن الأوامر؟" },
   "Why does AI sometimes make up fake sources?": { label: "مصادر ذكاء اصطناعي مزيفة", prompt: "لماذا يخترع الذكاء الاصطناعي أحيانًا مصادر غير حقيقية؟" },
   "Quiz me on safe AI use": { label: "اختبر معلوماتي", prompt: "اختبر معلوماتي في الاستخدام الآمن للذكاء الاصطناعي." },
+  "How do I check an invoice with a new bank account?": { label: "فاتورة تغيّر حسابها", prompt: "كيف أتحقق من فاتورة تغيّر فيها الحساب البنكي؟" },
+  "What do I do in the first minutes of a ransomware attack?": { label: "هجوم فدية!", prompt: "ماذا أفعل في أول دقائق هجوم برامج الفدية؟" },
+  "How do I handle a deepfake video call?": { label: "مكالمة مدير مزيف", prompt: "كيف أتعامل مع مكالمة فيديو بالتزييف العميق؟" },
+  "Quiz me on ransomware and invoice fraud": { label: "اختبر معلوماتي", prompt: "اختبر معلوماتي في برامج الفدية واحتيال الفواتير." },
   "Make it shorter": { label: "اختصر الإجابة", prompt: "اجعل الإجابة أقصر." },
   "Give me a real example": { label: "مثال واقعي", prompt: "أعطني مثالًا واقعيًا." },
   "Explain it more simply": { label: "بأسلوب أبسط", prompt: "اشرحها بأسلوب أبسط." },
@@ -172,8 +183,15 @@ function cleanDisplay(text: string): string {
     .trim();
 }
 
-const LABEL_RE = /^\s*(core idea|real-life example|everyday analogy|real-world analogy|what to do|go deeper)\s*:\s*(.*)$/i;
-const DEEPER_RE = /^\s*go deeper\s*:\s*(.*)$/i;
+const LABEL_RE = /^\s*(core idea|real-life example|everyday analogy|real-world analogy|what to do|go deeper|الفكرة الأساسية|مثال من الحياة|ما الذي يمكنك فعله|للتعمق)\s*:\s*(.*)$/i;
+const DEEPER_RE = /^\s*(?:go deeper|للتعمق)\s*:\s*(.*)$/i;
+/* The backend writes these Arabic labels (ARABIC_LABELS in cipher_knowledge.py). */
+const LABEL_KEY: Record<string, string> = {
+  "الفكرة الأساسية": "core idea",
+  "مثال من الحياة": "real-life example",
+  "ما الذي يمكنك فعله": "what to do",
+  "للتعمق": "go deeper",
+};
 /* One bullet marker, or a doubled one ("- - text") that an AI sometimes writes. */
 const BULLET_RE = /^\s*(?:[-*\u2022]\s*){1,2}(.*\S.*)$/;
 
@@ -206,8 +224,8 @@ const SECTION_AR: Record<string, string> = {
   "real-life example": "مثال من الحياة",
   "everyday analogy": "تشبيه يومي",
   "real-world analogy": "تشبيه من الواقع",
-  "what to do": "ما الذي ينبغي فعله",
-  "go deeper": "تعمّق أكثر",
+  "what to do": "ما الذي يمكنك فعله",
+  "go deeper": "للتعمق",
 };
 
 type Block = { label?: string; lines: string[] };
@@ -220,7 +238,8 @@ function toBlocks(text: string): Block[] {
     if (!line.trim()) continue;
     const label = line.match(LABEL_RE);
     if (label) {
-      current = { label: label[1].toLowerCase(), lines: label[2] ? [label[2]] : [] };
+      const name = label[1].toLowerCase();
+      current = { label: LABEL_KEY[name] ?? name, lines: label[2] ? [label[2]] : [] };
       blocks.push(current);
     } else {
       if (!current) {
@@ -317,6 +336,7 @@ function CipherAvatar({ color, size, live }: { color: string; size: number; live
 
 /* Shown while Cipher works: a bars meter and a line of scrambling characters. */
 function Decrypting({ color }: { color: string }) {
+  const { locale } = useI18n();
   const [glyphs, setGlyphs] = useState("\u2593\u2592\u2591 \u2593\u2592\u2591 \u2593\u2592\u2591");
   useEffect(function () {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -337,7 +357,7 @@ function Decrypting({ color }: { color: string }) {
       className="rounded-xl border px-3.5 py-3"
       style={{ borderColor: color + "55", background: color + "10" }}
       role="status"
-      aria-label="Cipher is decrypting an answer"
+      aria-label={locale === "ar" ? "سايفر يجهّز الإجابة" : "Cipher is decrypting an answer"}
     >
       <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.2em]" style={{ ...MONO, color: color }}>
         <span className="flex h-3.5 items-end gap-0.5" aria-hidden="true">
@@ -345,7 +365,7 @@ function Decrypting({ color }: { color: string }) {
             return <i key={b} className="cp-bar block h-full w-0.5 rounded-sm" style={{ background: color, animationDelay: b * 120 + "ms" }} />;
           })}
         </span>
-        DECRYPTING INTEL
+        {locale === "ar" ? "جارٍ فك التشفير" : "DECRYPTING INTEL"}
       </p>
       <p className="mt-1 truncate text-xs opacity-60" style={{ ...MONO, color: color }} aria-hidden="true">{glyphs}</p>
     </div>
@@ -433,7 +453,7 @@ const GAME_CSS = `
 
 export default function ChatPage() {
   return (
-    <Suspense fallback={<p style={MONO} className="text-cyan-400">Loading Cipher…</p>}>
+    <Suspense fallback={<p style={MONO} className="text-cyan-400">…</p>}>
       <ChatContent />
     </Suspense>
   );
@@ -465,6 +485,7 @@ function ChatContent() {
       phished: "التصيّد",
       manipulated: "الهندسة الاجتماعية",
       overshared: "استخدام الذكاء الاصطناعي بأمان",
+      breached: "هجمات بيئة العمل",
     };
     return { label: labels[m.key], topic: labels[m.key] };
   };
@@ -500,7 +521,8 @@ function ChatContent() {
     if (!res.ok) {
       if (res.status === 401) { router.push("/login"); throw new Error("signed out"); }
       return res.json().catch(function () { return {}; }).then(function (data) {
-        throw new Error(typeof data.detail === "string" ? data.detail : "Cipher did not answer. Try again.");
+        // Server error texts are English only, so Arabic always shows its own message.
+        throw new Error(locale === "ar" ? "لم يرد سايفر. حاول مرة أخرى." : typeof data.detail === "string" ? data.detail : "Cipher did not answer. Try again.");
       });
     }
     return res.json();
@@ -508,7 +530,7 @@ function ChatContent() {
 
   function showError(err: unknown) {
     if (err instanceof Error && err.message === "signed out") return;
-    setError(err instanceof Error ? err.message : "Something went wrong.");
+    setError(locale === "ar" ? "لم يرد سايفر. حاول مرة أخرى." : err instanceof Error ? err.message : "Something went wrong.");
   }
 
   /* One function sends a question, whether it was typed or came from a chip. */
@@ -817,7 +839,7 @@ function ChatContent() {
                           className="rounded-full border px-3.5 py-1.5 text-start text-xs transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:opacity-50"
                           style={{ ...MONO, color: c, borderColor: c + "88" }}
                         >
-                          GO DEEPER &#183; {parts.deeper}
+                          {locale === "ar" ? "للتعمق" : "GO DEEPER"} &#183; {parts.deeper}
                         </button>
                       </div>
                     )}
@@ -845,7 +867,7 @@ function ChatContent() {
                   <Icon size={36}>{active.icon}</Icon>
                 </span>
                 <p className="text-xs font-bold tracking-[0.25em]" style={{ ...MONO, color: active.color }}>
-                  {locale === "ar" ? "تم اختيار المجال:" : "REALM LOCKED IN:"} {localizedModule(active).topic.toUpperCase()}
+                  {locale === "ar" ? "تم اختيار المجال:" : "REALM SELECTED:"} {localizedModule(active).topic.toUpperCase()}
                 </p>
                 <p className="max-w-sm text-sm text-slate-400">
                   {locale === "ar"
