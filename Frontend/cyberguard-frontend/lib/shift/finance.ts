@@ -49,6 +49,17 @@ const pay = (attack: boolean, loss = 0): Option => attack
 const IC3_BEC = "FBI IC3 PSA I-091124-PSA";
 const IC3_AI = "FBI IC3 PSA I-120324-PSA";
 
+/** The guided first message. Not scored, and never part of a real shift. */
+export const PRACTICE: ShiftEvent = {
+  id: "practice", trick: "link", channel: "mail", from: ["Office Services", "خدمات المكتب"], address: "office@harborfoods-cards.example",
+  subject: ["Confirm your staff card", "أكّد بطاقة الموظف الخاصة بك"],
+  body: ["Welcome to the team! Confirm your staff card today with your password, or the door will not open for you tomorrow.", "أهلًا بك في الفريق! أكّد بطاقتك اليوم باستخدام كلمة مرورك، وإلا فلن يُفتح لك الباب غدًا."],
+  link: { label: ["Confirm my card", "أكّد بطاقتي"], url: "harborfoods-cards.example/confirm", page: ["Harbor Foods sign-in", "تسجيل الدخول إلى هاربر فودز"] },
+  check: { contact: "it", says: ["Staff cards never need your password. That message is fake. Please report it.", "بطاقات الموظفين لا تحتاج إلى كلمة مرورك أبدًا. هذه الرسالة مزيفة، أبلغ عنها من فضلك."] },
+  clue: ["The address was harborfoods-cards.example. Ours is harborfoods.example.", "كان العنوان harborfoods-cards.example، وعنواننا هو harborfoods.example."],
+  source: "CISA Secure Our World", options: [reply("attack"), report(true), archive("attack"), signIn(true)],
+};
+
 export const FINANCE: Content = {
   attacks: {
     link: [

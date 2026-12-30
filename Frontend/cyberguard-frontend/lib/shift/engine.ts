@@ -15,9 +15,9 @@ export interface Option {
   id: string;
   label: Pair;
   grade: Grade;
-  /** Shown at once. Neutral on purpose: real work does not tell you that you were wrong. */
+  /** What happens on the desk. */
   done: Pair;
-  /** Shown in the replay. */
+  /** Shown right after the choice and in the replay. */
   why: Pair;
   flag?: Flag;
   loss?: number;
@@ -100,7 +100,7 @@ export function step(desk: Desk, move: Move): Desk {
 export const isOver = (desk: Desk) => !desk.waiting.length && !desk.open.length;
 
 export interface Content { attacks: Record<Trick, [easy: ShiftEvent, hard: ShiftEvent]>; normal: ShiftEvent[]; invoices: ShiftEvent[]; consequences: ShiftEvent[] }
-export interface Memory { runs: number; missed: Trick[]; hard: boolean; last?: { stopped: number; attacks: number } }
+export interface Memory { runs: number; missed: Trick[]; hard: boolean; last?: { stopped: number; attacks: number }; best?: number }
 export const FRESH: Memory = { runs: 0, missed: [], hard: false };
 
 function shuffled<T>(list: T[], random: () => number): T[] {
@@ -147,9 +147,25 @@ export function summary(desk: Desk) {
   };
 }
 
+export const SHIELDS = 3;
+
+/** Points, the run of good calls and the shields left, worked out from the choices so far. */
+export function score(log: Desk["log"]) {
+  let points = 0, streak = 0, shields = SHIELDS, gained = 0;
+  for (const { event, option, checked } of log) {
+    streak = option.grade === "good" ? streak + 1 : 0;
+    gained = option.grade === "good" ? 100 * Math.min(streak, 3) : option.grade === "weak" ? 30 : 0;
+    if (checked && option.grade !== "bad") gained += 50;   // checking first is the habit worth paying for
+    if (event.trick && option.grade === "bad") shields = Math.max(0, shields - 1);
+    if (event.alarm && option.grade === "good") shields = Math.min(SHIELDS, shields + 1);
+    points += gained;
+  }
+  return { points, streak, shields, gained };
+}
+
 export function remember(memory: Memory, desk: Desk): Memory {
   const s = summary(desk);
-  return { runs: memory.runs + 1, missed: s.missed, hard: s.missed.length === 0, last: { stopped: s.stopped, attacks: s.attacks } };
+  return { runs: memory.runs + 1, missed: s.missed, hard: s.missed.length === 0, last: { stopped: s.stopped, attacks: s.attacks }, best: Math.max(memory.best ?? 0, score(desk.log).points) };
 }
 
 export const clock = (minute: number) => `${9 + Math.floor(minute / 60)}:${String(minute % 60).padStart(2, "0")}`;

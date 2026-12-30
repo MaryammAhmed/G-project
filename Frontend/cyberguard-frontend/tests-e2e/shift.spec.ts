@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { buildShift, FRESH, isOver, remember, step, summary, type Desk, type Grade, type ShiftEvent } from "../lib/shift/engine";
-import { CONTACTS, FINANCE } from "../lib/shift/finance";
+import { buildShift, FRESH, isOver, remember, score, step, summary, type Desk, type Grade, type ShiftEvent } from "../lib/shift/engine";
+import { CONTACTS, FINANCE, PRACTICE } from "../lib/shift/finance";
 
 /* Rules and content, no browser. */
-const all: ShiftEvent[] = [...Object.values(FINANCE.attacks).flat(), ...FINANCE.normal, ...FINANCE.invoices, ...FINANCE.consequences];
+const all: ShiftEvent[] = [...Object.values(FINANCE.attacks).flat(), ...FINANCE.normal, ...FINANCE.invoices, ...FINANCE.consequences, PRACTICE];
 
 function play(desk: Desk, want: Grade): Desk {
   for (let i = 0; i < 100 && !isOver(desk); i++) {
@@ -45,6 +45,19 @@ test("good choices stop everything; bad ones cost money and bring consequences",
   }
 });
 
+test("score: streaks and checking pay, a missed fake costs a shield, fixing damage repairs one", () => {
+  const start = buildShift(FINANCE, FRESH);
+  // 9 jobs and the thank-you that a report brings: 100 + 200 + 8 x 300.
+  expect(score(play(start, "good").log)).toMatchObject({ points: 2700, streak: 10, shields: 3 });
+  const [attack] = play(start, "bad").log.filter((l) => l.event.trick);
+  expect(score([attack])).toMatchObject({ points: 0, streak: 0, shields: 2 });
+  const good = { ...attack, option: attack.event.options.find((o) => o.grade === "good")!, checked: true };
+  expect(score([good])).toMatchObject({ points: 150, shields: 3 });
+  expect(score([attack, attack, attack, attack]).shields).toBe(0);
+  const repair = FINANCE.consequences.find((e) => e.alarm)!;
+  expect(score([attack, { ...attack, event: repair, option: repair.options.find((o) => o.grade === "good")! }]).shields).toBe(3);
+});
+
 test("missed tricks come back, and a clean shift makes the next one subtler", () => {
   const desk = buildShift(FINANCE, FRESH);
   const after = remember(FRESH, play(desk, "bad"));
@@ -60,7 +73,7 @@ test("missed tricks come back, and a clean shift makes the next one subtler", ()
 /* In the browser: whole shifts, played well and badly. */
 for (const [lang, want] of [["en", "good"], ["ar", "good"], ["en", "bad"], ["ar", "bad"]] as const) {
   test(`a whole shift can be played (${lang}, ${want} choices)`, async ({ page, context, baseURL }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     const n = lang === "ar" ? 1 : 0;
@@ -68,6 +81,17 @@ for (const [lang, want] of [["en", "good"], ["ar", "good"], ["en", "bad"], ["ar"
     if (want === "bad") await page.addInitScript(() => { if (!localStorage.getItem("cg-shift")) localStorage.setItem("cg-shift", '{"runs":1,"missed":["boss","code"],"hard":true,"last":{"stopped":2,"attacks":4}}'); });
     await page.goto("/shift");
     await page.getByRole("button", { name: ["Start the shift", "ابدأ النوبة"][n] }).click();
+    if (want === "good") {   // first visit: story, then the guided practice, doing only what the coach says
+      await page.getByRole("button", { name: ["Next", "التالي"][n] }).click();
+      await page.waitForTimeout(500); await page.screenshot({ path: `test-results/shift-story-${lang}.png` });
+      await page.getByRole("button", { name: ["Next", "التالي"][n] }).click();
+      await page.getByRole("button", { name: ["Practise first", "تدرّب أولًا"][n] }).click();
+      await page.screenshot({ path: `test-results/shift-practice-${lang}.png` });
+      await page.getByRole("button", { name: ["Archive", "أرشفة"][n], exact: true }).click();   // a mistake is allowed
+      await page.getByRole("button", { name: ["Try again", "حاول مجددًا"][n] }).click();
+      for (let i = 0; i < 6; i++) await page.locator(".sh-hint").last().click();   // details, link, directory, call, mail, report
+      await page.getByRole("button", { name: /ready|مستعد/ }).click();
+    }
     const over = page.getByRole("heading", { name: ["Your morning, replayed", "إعادة عرض صباحك"][n] });
     let shot = false, alarmShot = false;
     while (!(await over.isVisible())) {
@@ -82,6 +106,10 @@ for (const [lang, want] of [["en", "good"], ["ar", "good"], ["en", "bad"], ["ar"
       const option = event.options.find((o) => o.grade === want) ?? event.options[0];
       if (option.onPage) await article.getByRole("button", { name: event.link!.label[n] }).click();
       await page.getByRole("button", { name: option.label[n], exact: true }).click();
+      const card = page.getByRole("dialog");
+      await expect(card).toContainText(option.why[n]);
+      if (event.trick) { await page.waitForTimeout(450); await page.screenshot({ path: `test-results/shift-card-${lang}-${want}.png` }); }
+      await card.getByRole("button").click();
     }
     await expect(page.getByText(want === "good" ? "4 / 4" : "0 / 4").first()).toBeVisible();
     await page.screenshot({ path: `test-results/shift-replay-${lang}-${want}.png` });
@@ -92,7 +120,10 @@ for (const [lang, want] of [["en", "good"], ["ar", "good"], ["en", "bad"], ["ar"
   });
 }
 
+const played = () => localStorage.setItem("cg-shift", '{"runs":1,"missed":[],"hard":false}');   // skips the story
+
 test("calling the directory tells the truth, and pause stops the clock", async ({ page }) => {
+  await page.addInitScript(played);
   await page.goto("/shift");
   await page.getByRole("button", { name: "Start the shift" }).click();
   await page.getByRole("button", { name: /Directory/ }).click();
@@ -107,6 +138,7 @@ test("calling the directory tells the truth, and pause stops the clock", async (
 });
 
 test("the desk fits a phone", async ({ page }) => {
+  await page.addInitScript(played);
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto("/shift");
   await page.getByRole("button", { name: "Start the shift" }).click();

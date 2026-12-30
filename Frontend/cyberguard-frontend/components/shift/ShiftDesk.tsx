@@ -2,7 +2,8 @@
 
 /*
   THE SHIFT: a morning at a simulated work computer. Rules: lib/shift/engine.ts. Content: lib/shift/finance.ts.
-  Nothing says "this is a test": ordinary work and attacks arrive together, on the same buttons.
+  First time: story (Intro.tsx), one guided practice message, then the scored shift.
+  Ordinary work and attacks arrive together, on the same buttons. Every choice is answered at once.
   ponytail: results stay in this browser. Save them on the server when managers need them in the report.
 */
 
@@ -12,8 +13,9 @@ import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
 import CompanionSkeleton from "@/components/mission/CompanionSkeleton";
 import { useI18n } from "@/lib/i18n";
 import { ensureAudio, sfx } from "@/lib/mission/audio";
-import { buildShift, clock, FRESH, isOver, remember, step, summary, type Channel, type Desk, type Memory, type Move, type Option, type Pair, type ShiftEvent, type Trick } from "@/lib/shift/engine";
-import { CONTACTS, FINANCE } from "@/lib/shift/finance";
+import { buildShift, clock, FRESH, isOver, remember, score, SHIELDS, step, summary, type Channel, type Desk, type Memory, type Move, type Option, type Pair, type ShiftEvent, type Trick } from "@/lib/shift/engine";
+import { CONTACTS, FINANCE, PRACTICE } from "@/lib/shift/finance";
+import Intro from "./Intro";
 import NightOffice from "./NightOffice";
 import "./shift.css";
 
@@ -34,6 +36,25 @@ const TRICKS: Record<Trick, Pair> = {
   data: ["Asking for private staff data", "طلب بيانات الموظفين الخاصة"],
 };
 
+/** The guided practice, one small action at a time. `hint` names the thing that glows. */
+const COACH: { hint: string; text: Pair }[] = [
+  { hint: "details", text: ["This is a message. First, see who really sent it: press “sender details”.", "هذه رسالة. أولًا، اعرف من أرسلها فعلًا: اضغط «تفاصيل المرسل»."] },
+  { hint: "link", text: ["Our company is harborfoods.example. This address is different! Now press “Where does it go?” to check the link safely.", "عنوان شركتنا harborfoods.example، وهذا العنوان مختلف! اضغط الآن «إلى أين يقود؟» لفحص الرابط بأمان."] },
+  { hint: "records", text: ["Strange too. Let's ask someone we trust: open the Directory and call “IT and security”.", "غريب أيضًا. لنسأل جهة نثق بها: افتح «الدليل» واتصل بـ«التقنية والأمن»."] },
+  { hint: "mail", text: ["They never sent it. It's a fake! Go back to Mail.", "لم يرسلوها. إنها مزيفة! عُد إلى البريد."] },
+  { hint: "report", text: ["Now press “Report”. That protects you and warns everyone else.", "اضغط الآن «أبلغ». هكذا تحمي نفسك وتحذّر الجميع."] },
+];
+const practiceDesk = (): Desk => ({ minute: 0, waiting: [], open: [{ at: 0, event: PRACTICE }], log: [], checked: [], flags: [], consequences: [] });
+
+/** Web addresses stay in one piece and in the right order, also inside Arabic. */
+const rich = (text: string) => text.split(/([\w-]+(?:\.[\w-]+)*\.example(?:\/\w+)?)/).map((part, i) => (i % 2 ? <bdi key={i} className="sh-addr">{part}</bdi> : part));
+
+/** What the player reads right after a choice. */
+function verdict(event: ShiftEvent, option: Option): { title: Pair; icon: string; tone: string } {
+  if (option.grade === "good") return { icon: event.trick ? "🎯" : event.alarm ? "🧯" : "✅", tone: "#4ade80", title: event.trick ? ["You caught a fake!", "كشفت خدعة!"] : event.alarm ? ["Damage under control!", "تمت السيطرة على الضرر!"] : ["Good work!", "عمل جيد!"] };
+  if (option.grade === "weak") return { icon: "🤔", tone: "#f6c453", title: event.trick ? ["Safe, but you can do better", "أنت بأمان، لكن هناك ما هو أفضل"] : ["Not quite", "ليس تمامًا"] };
+  return { icon: "💥", tone: "#ff7b88", title: event.trick ? ["They got through!", "نجحت خدعتهم!"] : ["That made it worse", "ازداد الأمر سوءًا"] };
+}
 const RANKS: Pair[] = [["Rookie", "مبتدئ"], ["Rookie", "مبتدئ"], ["On guard", "يقِظ"], ["Sharp eye", "عين ثاقبة"], ["Human firewall", "جدار حماية بشري"]];
 const colour = (c: string) => ({ "--c": c }) as CSSProperties;
 /** A sender's picture: first letter on a colour that always belongs to that name. */
@@ -67,12 +88,19 @@ export default function ShiftDesk() {
   const [linkShown, setLinkShown] = useState(false);
   const [page, setPage] = useState(false);
   const [called, setCalled] = useState<{ id: string; says: Pair[] } | null>(null);
-  const [toast, setToast] = useState<Pair | null>(null);
+  const [story, setStory] = useState(false);
+  const [coach, setCoach] = useState<number | null>(null);   // step of the guided practice; null in a real shift
+  const [result, setResult] = useState<{ event: ShiftEvent; option: Option } | null>(null);
   const [paused, setPaused] = useState(false);
   const [sound, setSound] = useState(true);
 
-  const over = !!desk && isOver(desk);
-  const running = !!desk && !over && !paused;
+  const practising = coach !== null;
+  const over = !!desk && isOver(desk) && !result;
+  const running = !!desk && !over && !paused && !result && !practising;
+  const hint = (name: string) => (practising && COACH[coach].hint === name ? "sh-hint" : "");
+  const learn = (at: number) => setCoach((c) => (c === at ? c + 1 : c));
+  const game = score(desk?.log ?? []);
+  const caught = desk ? summary(desk).stopped : 0;
   const newest = desk?.open.at(-1)?.event;
   const total = desk ? desk.log.length + desk.open.length + desk.waiting.length : 1;
   const progress = desk ? desk.log.length / total : 0;
@@ -92,22 +120,23 @@ export default function ShiftDesk() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per arrival
   }, [newestId]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const id = setTimeout(() => setToast(null), 5000);
-    return () => clearTimeout(id);
-  }, [toast]);
-
   function open(event: ShiftEvent | undefined) {
     setPicked(event?.id ?? null);
     setDetails(false); setLinkShown(false); setPage(false);
     if (event) setApp(event.channel);
   }
 
+  function practise() {
+    ensureAudio();
+    setStory(false); setCoach(0); setDesk(practiceDesk()); setCalled(null); setResult(null); setPaused(false);
+    open(PRACTICE);
+  }
+
   function start() {
     ensureAudio();
+    setStory(false); setCoach(null); setResult(null);
     const first = buildShift(FINANCE, memory);
-    setBefore(memory); setDesk(first); setCalled(null); setToast(null); setPaused(false);
+    setBefore(memory); setDesk(first); setCalled(null); setPaused(false);
     open(first.open[0]?.event);
   }
 
@@ -118,14 +147,24 @@ export default function ShiftDesk() {
     return next;
   }
 
+  /** Close the answer card. A practice that went wrong is simply tried again. */
+  function carryOn() {
+    const done = practising && result?.option.grade === "good";
+    setResult(null);
+    if (done) start();
+    else if (practising) open(PRACTICE);
+    else if (desk && isOver(desk) && sound) sfx("win");
+  }
+
   function choose(event: ShiftEvent, option: Option) {
+    if (sound) sfx(option.grade === "good" ? "good" : option.grade === "bad" ? "bad" : "tick");
+    setResult({ event, option });
+    if (practising) return;
     const next = move({ type: "choose", event: event.id, option: option.id });
     if (!next) return;
-    setToast(option.done);
     open(next.open.find((o) => o.event.alarm)?.event ?? next.open.find((o) => o.event.channel === app)?.event ?? next.open[0]?.event);
     if (isOver(next)) {
       try { localStorage.setItem(KEY, JSON.stringify(remember(before, next))); } catch { /* private mode: play still works */ }
-      if (sound) sfx("win");
     }
   }
 
@@ -133,17 +172,22 @@ export default function ShiftDesk() {
     const says = desk?.open.flatMap((o) => (o.event.check?.contact === id ? [o.event.check.says] : [])) ?? [];
     setCalled({ id, says: says.length ? says : [["Hello! Nothing new from us today.", "مرحبًا! لا جديد لدينا اليوم."]] });
     move({ type: "call", contact: id });
+    if (id === "it") learn(2);
   }
 
   const bar = (
     <header className="sh-bar">
       <strong className="sh-kick">HARBOR FOODS</strong>
-      {desk && !over && (
+      {practising && <button type="button" className="sh-btn" onClick={start}>{tx(["Skip practice", "تخطَّ التدريب"])}</button>}
+      {desk && !over && !practising && (
         <>
           <span className="sh-clock tabular-nums" dir="ltr">{clock(desk.minute)}</span>
           <span className="sh-day" role="progressbar" aria-label={tx(["Shift progress", "التقدم في النوبة"])} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><i style={{ width: `${progress * 100}%` }} /></span>
-          <button type="button" className="sh-btn" aria-pressed={paused} onClick={() => setPaused(!paused)}>{paused ? tx(["▶ Resume", "▶ استئناف"]) : tx(["⏸ Pause", "⏸ إيقاف مؤقت"])}</button>
-          <button type="button" className="sh-btn" aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? tx(["🔊 Sound on", "🔊 الصوت مفعّل"]) : tx(["🔇 Sound off", "🔇 الصوت متوقف"])}</button>
+          <span className="sh-hud" role="img" aria-label={tx([`${game.shields} of ${SHIELDS} shields left`, `بقي ${game.shields} من ${SHIELDS} دروع`])}>{Array.from({ length: SHIELDS }, (_, i) => <i key={i} className={i < game.shields ? "" : "gone"}>🛡️</i>)}</span>
+          <span className="sh-hud">🎯 {tx(["Fakes caught", "خدع كُشفت"])} <b dir="ltr">{caught}/4</b></span>
+          <span className="sh-hud">⭐ <b>{game.points}</b>{game.streak > 1 && <em key={game.streak} className="sh-new" dir="ltr">🔥 ×{Math.min(game.streak, 3)}</em>}</span>
+          <button type="button" className="sh-btn" aria-label={paused ? tx(["Resume", "استئناف"]) : tx(["Pause", "إيقاف مؤقت"])} onClick={() => setPaused(!paused)}>{paused ? "▶" : "⏸"}</button>
+          <button type="button" className="sh-btn" aria-pressed={sound} aria-label={tx(["Sound", "الصوت"])} onClick={() => setSound(!sound)}>{sound ? "🔊" : "🔇"}</button>
         </>
       )}
       <span className="ms-auto flex items-center gap-3">
@@ -160,26 +204,28 @@ export default function ShiftDesk() {
         <NightOffice />
         {bar}
         <main className="sh-scroll">
-          <div className="sh-paper sh-card sh-new space-y-5">
+          {story ? <Intro tx={tx} onDone={practise} /> : <div className="sh-paper sh-card sh-new space-y-5">
             <p className="sh-kick">{tx(["Finance desk · about 6 minutes", "مكتب المالية · نحو 6 دقائق"])}</p>
             <h1 className="sh-title">{tx(["Your morning at Harbor Foods", "صباحك في هاربر فودز"])}</h1>
-            <p className="max-w-prose text-lg">{tx(["You pay invoices and answer colleagues. Messages and calls come in while you work. Most are ordinary. A few are from criminals, and nobody will tell you which.", "مهمتك دفع الفواتير والرد على الزملاء. تصلك رسائل ومكالمات أثناء العمل. معظمها عادي، وبعضها من محتالين، ولن يخبرك أحد أيها."])}</p>
+            <p className="max-w-prose text-lg">{tx(["The realms teach you the criminals' tricks. Here you face them for real, on an ordinary work day. Can you catch all 4 fakes?", "العوالم تعلّمك حيل المحتالين. وهنا تواجهها فعليًا في يوم عمل عادي. هل يمكنك كشف الخدع الأربع كلها؟"])}</p>
             <ul className="sh-steps">
-              <li className="sh-box"><span aria-hidden="true">📥</span>{tx(["Deal with everything that lands on your desk.", "تعامل مع كل ما يصل إلى مكتبك."])}</li>
-              <li className="sh-box"><span aria-hidden="true">🔎</span>{tx(["Not sure? Look at the sender, check the link, or call someone from the directory.", "لست متأكدًا؟ انظر إلى المرسل، أو افحص الرابط، أو اتصل بشخص من الدليل."])}</li>
-              <li className="sh-box"><span aria-hidden="true">⏳</span>{tx(["What you do now can come back later in the morning.", "ما تفعله الآن قد يعود إليك لاحقًا هذا الصباح."])}</li>
+              <li className="sh-box"><span aria-hidden="true">📥</span>{tx(["Messages and calls arrive. Open one and choose what to do.", "تصلك رسائل ومكالمات. افتح واحدة واختر ما ستفعله."])}</li>
+              <li className="sh-box"><span aria-hidden="true">🔎</span>{tx(["Real or fake? Look at the sender, check the link, or call someone you trust.", "حقيقية أم مزيفة؟ انظر إلى المرسل، أو افحص الرابط، أو اتصل بمن تثق به."])}</li>
+              <li className="sh-box"><span aria-hidden="true">🛡️</span>{tx(["Protect your 3 shields. A mistake can come back to you later.", "احمِ دروعك الثلاثة. قد يعود إليك الخطأ لاحقًا."])}</li>
             </ul>
             {memory.last && (
               <p className="sh-box">
                 {tx([`Last shift: you stopped ${memory.last.stopped} of ${memory.last.attacks} attacks.`, `نوبتك السابقة: أوقفت ${memory.last.stopped} من ${memory.last.attacks} هجمات.`])}{" "}
                 {memory.missed.length ? tx(["The tricks you missed will be back, in some form.", "الحيل التي فاتتك ستعود بشكل ما."]) : tx(["Clean work. Today they are harder to spot.", "عمل نظيف. اليوم سيكون كشفها أصعب."])}
+                {!!memory.best && <strong> 🏆 {tx(["Best score", "أفضل نتيجة"])}: {memory.best}</strong>}
               </p>
             )}
             <div className="relative flex min-h-36 items-center">
-              <button type="button" className="sh-btn main px-8 text-xl" onClick={start}>{tx(["Start the shift", "ابدأ النوبة"])}</button>
+              <button type="button" className="sh-btn main px-8 text-xl" onClick={memory.runs ? start : () => setStory(true)}>{tx(["Start the shift", "ابدأ النوبة"])}</button>
+              {memory.runs > 0 && <button type="button" className="sh-btn ms-3" onClick={() => setStory(true)}>{tx(["How to play", "طريقة اللعب"])}</button>}
               <div aria-hidden="true"><CompanionSkeleton mood="safe" /></div>
             </div>
-          </div>
+          </div>}
         </main>
       </div>
     );
@@ -201,6 +247,7 @@ export default function ShiftDesk() {
         <main className="sh-scroll">
           <div className="sh-paper sh-card space-y-5">
             <p className="sh-kick">🛡️ {tx(["Your rank", "رتبتك"])}: {tx(RANKS[s.stopped] ?? RANKS[0])}</p>
+            <p className="text-2xl font-black">⭐ {tx(["Score", "النتيجة"])}: {game.points}{game.points > (before.best ?? 0) && <span className="ms-3 text-[#f6c453]">🏆 {tx(["New best!", "رقم قياسي جديد!"])}</span>}</p>
             <h1 className="sh-title">{s.missed.length ? tx(["Shift over. Here is how it happened.", "انتهت النوبة. هكذا جرت الأمور."]) : tx(["Shift over. Nobody got past you.", "انتهت النوبة. لم يتجاوزك أحد."])}</h1>
             <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {tiles.map(([label, value]) => (
@@ -218,8 +265,8 @@ export default function ShiftDesk() {
                     <span className="sh-dot" aria-hidden="true">{icon}</span>
                     <p className="flex flex-wrap items-baseline gap-x-3"><span className="tabular-nums" dir="ltr">{clock(at)}</span><strong>{tx(event.from)}: {tx(event.subject)}</strong><span className="font-bold" style={{ color: tone }}>{tx(word)}</span></p>
                     <p>{tx(["You chose", "اخترت"])}: <strong>{tx(option.label)}</strong>{checked && <> · {tx(["you called to check", "اتصلت للتأكد"])}</>}</p>
-                    <p><strong>{event.trick ? `${tx(["Attack", "هجوم"])}: ${tx(TRICKS[event.trick])}. ` : event.after ? "" : `${tx(["Ordinary work", "عمل عادي"])}. `}</strong>{tx(event.clue)}</p>
-                    <p>{tx(option.why)}</p>
+                    <p><strong>{event.trick ? `${tx(["Attack", "هجوم"])}: ${tx(TRICKS[event.trick])}. ` : event.after ? "" : `${tx(["Ordinary work", "عمل عادي"])}. `}</strong>{rich(tx(event.clue))}</p>
+                    <p>{rich(tx(option.why))}</p>
                     {option.grade !== "good" && <p>{tx(["Better", "الأفضل"])}: <strong>{tx(best.label)}</strong></p>}
                     {event.source && <p className="text-sm" style={{ color: "var(--dim)" }}>{tx(["Based on", "المصدر"])}: <bdi>{event.source}</bdi></p>}
                   </li>
@@ -247,14 +294,15 @@ export default function ShiftDesk() {
       {bar}
       <h1 className="sr-only">{tx(["Your work computer", "حاسوب عملك"])}</h1>
       {alarm && <p role="alert" className="px-4 pt-3 text-center text-lg font-bold">⚠ {tx(["Something you did this morning has come back", "شيء فعلته هذا الصباح عاد إليك"])}</p>}
+      {practising && <p role="status" className="sh-coach"><b>{tx(["Practice", "تدريب"])} <span dir="ltr">{coach + 1}/{COACH.length}</span></b> {rich(tx(COACH[coach].text))}</p>}
       <div className="sh-stage">
-      <main className="sh-main" inert={paused}>
+      <main className="sh-main" inert={paused || !!result}>
         <nav className="sh-apps" aria-label={tx(["Programs", "البرامج"])}>
           {APPS.map((a) => {
             const count = desk.open.filter((o) => o.event.channel === a.id).length;
             return (
-              <button key={a.id} type="button" className={`sh-app ${a.id === "phone" && count ? "sh-ring" : ""}`} aria-pressed={app === a.id} style={colour(a.colour)}
-                onClick={() => { setApp(a.id); open(desk.open.find((o) => o.event.channel === a.id)?.event); setApp(a.id); }}>
+              <button key={a.id} type="button" className={`sh-app ${hint(a.id)} ${a.id === "phone" && count ? "sh-ring" : ""}`} aria-pressed={app === a.id} style={colour(a.colour)}
+                onClick={() => { setApp(a.id); open(desk.open.find((o) => o.event.channel === a.id)?.event); setApp(a.id); if (a.id === "mail") learn(3); }}>
                 <span aria-hidden="true">{a.icon}</span><span>{tx(a.name)}</span>
                 {count > 0 && <span className="sh-count">{count}<span className="sr-only"> {tx(["waiting", "في الانتظار"])}</span></span>}
               </button>
@@ -270,7 +318,7 @@ export default function ShiftDesk() {
                 <li key={c.id} className="sh-box">
                   <strong>{tx(c.name)}</strong> <span style={{ color: "var(--dim)" }}>· {tx(c.role)}</span>
                   <p><bdi>{c.phone}</bdi>{c.account && <> · {tx(["account", "الحساب"])} <bdi>{c.account}</bdi></>}</p>
-                  <button type="button" className="sh-btn mt-2" onClick={() => call(c.id)}>📞 {tx(["Call", "اتصل"])}</button>
+                  <button type="button" className={`sh-btn mt-2 ${c.id === "it" ? hint("records") : ""}`} onClick={() => call(c.id)}>📞 {tx(["Call", "اتصل"])}</button>
                   {called?.id === c.id && <div role="status">{called.says.map((line) => <p key={line[0]} className="sh-new mt-2 font-medium">“{tx(line)}”</p>)}</div>}
                 </li>
               ))}
@@ -308,7 +356,7 @@ export default function ShiftDesk() {
                   {current.channel === "phone" && <p className="sh-face" aria-hidden="true">👤</p>}
                   <header>
                     <h2 className="text-xl font-bold">{tx(current.subject)}</h2>
-                    <p>{tx(current.from)} <button type="button" className="underline" style={{ minHeight: "2rem", color: "var(--dim)" }} aria-expanded={details} onClick={() => setDetails(!details)}>{tx(["sender details", "تفاصيل المرسل"])}</button></p>
+                    <p>{tx(current.from)} <button type="button" className={`underline ${hint("details")}`} style={{ minHeight: "2rem", color: "var(--dim)" }} aria-expanded={details} onClick={() => { setDetails(!details); learn(0); }}>{tx(["sender details", "تفاصيل المرسل"])}</button></p>
                     {details && <p className="sh-box"><bdi className="break-all">{current.address}</bdi></p>}
                   </header>
                   <p className="sh-body max-w-prose text-lg">{tx(current.body)}</p>
@@ -322,12 +370,12 @@ export default function ShiftDesk() {
                   {current.link && (
                     <div className="flex flex-wrap items-center gap-3">
                       <button type="button" className="sh-btn main" onClick={() => setPage(true)}>{tx(current.link.label)}</button>
-                      <button type="button" className="sh-btn" aria-expanded={linkShown} onClick={() => setLinkShown(!linkShown)}>{tx(["Where does it go?", "إلى أين يقود؟"])}</button>
+                      <button type="button" className={`sh-btn ${hint("link")}`} aria-expanded={linkShown} onClick={() => { setLinkShown(!linkShown); learn(1); }}>{tx(["Where does it go?", "إلى أين يقود؟"])}</button>
                       {linkShown && <bdi className="sh-box break-all">{current.link.url}</bdi>}
                     </div>
                   )}
                   <div className="sh-acts">
-                    {current.options.filter((o) => !o.onPage).map((o) => <button key={o.id} type="button" className="sh-btn" onClick={() => choose(current, o)}>{tx(o.label)}</button>)}
+                    {current.options.filter((o) => !o.onPage).map((o) => <button key={o.id} type="button" className={`sh-btn ${hint(o.id)}`} onClick={() => choose(current, o)}>{tx(o.label)}</button>)}
                   </div>
                 </article>
               )}
@@ -336,11 +384,27 @@ export default function ShiftDesk() {
         )}
       </main>
       <aside className="sh-pal" aria-label={tx(["Tip", "نصيحة"])}>
-        <p className="sh-say">{tx(alarm ? ["Move fast. What limits the damage?", "تحرّك بسرعة. ما الذي يحد من الضرر؟"] : APPS.find((a) => a.id === app)!.tip)}</p>
+        <p className="sh-say">{tx(practising ? ["Follow the glowing button. You can't break anything here.", "اتبع الزر المضيء. لا يمكنك إفساد أي شيء هنا."] : alarm ? ["Move fast. What limits the damage?", "تحرّك بسرعة. ما الذي يحد من الضرر؟"] : APPS.find((a) => a.id === app)!.tip)}</p>
         <div aria-hidden="true"><CompanionSkeleton mood={alarm ? "breach" : "alert"} /></div>
       </aside>
       </div>
-      <div role="status">{toast && <p className="sh-toast">{tx(toast)}</p>}</div>
+      {result && (() => {
+        const { event, option } = result;
+        const v = verdict(event, option);
+        return (
+          <div className="sh-veil">
+            <div role="dialog" aria-modal="true" aria-labelledby="sh-verdict" className="sh-card sh-result" style={colour(v.tone)}>
+              <p className="sh-burst" aria-hidden="true">{v.icon}</p>
+              <h2 id="sh-verdict" className="text-3xl font-black" style={{ color: v.tone }}>{tx(v.title)}</h2>
+              {!practising && <p className="text-xl font-bold">{game.gained > 0 && <span dir="ltr">+{game.gained} ⭐</span>}{event.trick && option.grade === "bad" && <span> 🛡️ {tx(["You lost a shield", "خسرت درعًا"])}</span>}{event.alarm && option.grade === "good" && <span> 🛡️ {tx(["Shield repaired", "أُصلح الدرع"])}</span>}</p>}
+              <p style={{ color: "var(--dim)" }}>{tx(option.done)}</p>
+              <p className="text-lg">{rich(tx(option.why))}</p>
+              {event.trick && <p className="sh-box">🔎 <strong>{tx(["The clue", "الدليل على الخدعة"])}:</strong> {rich(tx(event.clue))}</p>}
+              <button type="button" autoFocus className="sh-btn main px-10 text-lg" onClick={carryOn}>{!practising ? tx(["Next", "التالي"]) : option.grade === "good" ? tx(["I'm ready. Start!", "أنا مستعد. ابدأ!"]) : tx(["Try again", "حاول مجددًا"])}</button>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
