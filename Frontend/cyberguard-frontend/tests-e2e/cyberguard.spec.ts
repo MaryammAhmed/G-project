@@ -168,8 +168,8 @@ test.describe('CyberGuard – Full Website E2E Tests', () => {
   test('Login page renders form and key elements', async ({ page }) => {
     await page.goto(`${BASE_URL}/login`);
     await expect(page).toHaveTitle(/CyberGuard/);
-    // Heading "Four doors." and the form heading "Welcome Back, Agent"
-    await expect(page.getByRole('heading', { name: /Four doors/i })).toBeVisible();
+    // Heading "Five doors." and the form heading "Welcome Back, Agent"
+    await expect(page.getByRole('heading', { name: /Five doors/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Welcome Back, Agent/i })).toBeVisible();
     // Username input
     await expect(page.locator('#lg-user')).toBeVisible();
@@ -187,11 +187,11 @@ test.describe('CyberGuard – Full Website E2E Tests', () => {
     await page.goto(`${BASE_URL}/login`);
     await expect(page.getByRole('heading', { name: 'مرحبًا بعودتك أيها العميل' })).toBeVisible();
     await expect(page.getByLabel('اسم المستخدم')).toBeVisible();
-    await expect(page.getByRole('heading', { name: /أربعة أبواب.*عميل واحد/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /خمسة أبواب.*عميل واحد/ })).toBeVisible();
 
     await page.goto(`${BASE_URL}/register`);
     await expect(page.getByRole('heading', { name: 'إنشاء حساب' })).toBeVisible();
-    await expect(page.locator('ul[aria-live="polite"]')).toContainText('٨ أحرف على الأقل');
+    await expect(page.locator('ul[aria-live="polite"]')).toContainText(/15|١٥/);
     await expect(page.locator('body')).toContainText('مكتب التجنيد');
 
     await page.goto(`${BASE_URL}/forgot-password`);
@@ -201,7 +201,7 @@ test.describe('CyberGuard – Full Website E2E Tests', () => {
     await expect(page.getByRole('heading', { name: 'عيّن كلمة مرور جديدة' })).toBeVisible();
 
     await page.goto(`${BASE_URL}/privacy`);
-    await expect(page.getByRole('heading', { name: 'سياسة الخصوصية والامتثال للائحة GDPR' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'سياسة الخصوصية' })).toBeVisible();
   });
 
   // ---------------------------------------------------------------
@@ -218,10 +218,9 @@ test.describe('CyberGuard – Full Website E2E Tests', () => {
     await expect(page.locator('#rg-pass')).toBeVisible();
     // Password rules list (scoped to the aria-live list inside the form)
     const rules = page.locator('ul[aria-live="polite"]');
-    await expect(rules).toContainText(/At least 8 characters/);
-    await expect(rules).toContainText(/An uppercase letter/);
-    await expect(rules).toContainText(/A lowercase letter/);
-    await expect(rules).toContainText(/A number/);
+    await expect(rules).toContainText(/15 characters or more/);
+    await expect(rules).toContainText(/Not just repeats/);
+    await expect(rules).toContainText(/Does not include your name/);
     // Create Account button
     await expect(page.getByRole('button', { name: /Create Account/i })).toBeVisible();
   });
@@ -265,10 +264,10 @@ test.describe('CyberGuard – Full Website E2E Tests', () => {
     // "Ask Cipher" next to the avatar; the TerminalHeader shows ASK CIPHER)
     await expect(page.getByRole('heading', { name: /Ask Cipher/i }).first()).toBeVisible();
     // Module (realm) tabs: the redesigned page labels them with realm badge
-    // names (All Realms, LockedOut, Phished, Manipulated, OverShared) and
+    // names (All Realms, LockedOut, Phished, Manipulated, OverShared, Breached) and
     // topics in the accessible name, e.g. "LockedOut, passwords"
     await expect(page.locator('button[role="tab"]').filter({ hasText: 'LockedOut' })).toBeVisible();
-    await expect(page.locator('button[role="tab"]')).toHaveCount(5);
+    await expect(page.locator('button[role="tab"]')).toHaveCount(6);
     // Chat input placeholder follows the active realm
     await expect(page.locator('input[placeholder*="Ask about"]')).toBeVisible();
     // Ask button (disabled until text is typed)
@@ -286,7 +285,7 @@ test.describe('CyberGuard – Full Website E2E Tests', () => {
     await expect(page.getByRole('heading', { name: 'اسأل سايفر' })).toBeVisible();
     await expect(page.getByText('معلومات سريعة')).toBeVisible();
     await expect(page.getByText('QUICK INTEL', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /أفضل عادة أمنية للطلاب.*علّمني أهم عادة لحماية الطلاب/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /أهم عادة أمنية.*علّمني أهم عادة في الأمن الرقمي/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /التصيد عبر البريد أم الرسائل.*ما الفرق بين التصيد/ })).toBeVisible();
     await expect(page.getByText(/Tap a Quick Intel/i)).toHaveCount(0);
     await expect(page.getByText(/REALM LOCKED IN/i)).toHaveCount(0);

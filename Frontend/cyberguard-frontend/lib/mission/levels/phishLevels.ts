@@ -32,7 +32,7 @@ export const phishLevels: LevelSpec[] = [
       story("m2-link-1", "You are stressing about your report card, which drops online today. Your phone buzzes. It's a text from an unknown number claiming to be Principal Davis: 'URGENT: Your grade portal is locked due to unpaid fees. Open the portal immediately to avoid failing the semester.'"),
       story("m2-link-2", "There's a big blue button that says 'Open North High Portal'. You've used the school portal all year, and the real address is northhigh.edu. You definitely didn't ask for this text, and you don't have unpaid fees.", "alert"),
       decide("m2-link-3", "The message is scary and the button looks official. What is your first move as the investigator?", "The label on the button is not the address. Scammers use fear to make you rush.", [
-        { text: "Tap it. It says North High, and an hour is not long.", fallback: whyAddress },
+        { text: "Tap it. It says North High, and I can't risk failing.", fallback: whyAddress },
         { text: "Forward it to the class group so nobody misses the deadline.", fallback: whyAddress },
         { text: "Reply STOP. That always cancels school messages.", fallback: whyAddress },
         { text: "Long-press or hover over the button to see the real website address before tapping.", correct: true, fallback: whyAddress },

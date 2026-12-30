@@ -666,7 +666,7 @@ function PromptsTask({ onComplete, onMood }: TaskCallbacks) {
       onMood?.("safe");
       setNote(a.mine
         ? localize(locale, "Correct: you started that sign-in.", "صحيح: أنت من بدأ تسجيل الدخول.")
-        : localize(locale, "Denied. You didn't start that, so someone has your password.", "رفضته. لم تبدأ هذا الطلب، لذا قد يعرف شخص ما كلمة مرورك."));
+        : localize(locale, "Denied. You didn't start that, so someone probably has your password.", "رفضته. لم تبدأ هذا الطلب، لذا قد يعرف شخص ما كلمة مرورك."));
     } else {
       snd("bad");
       onMood?.("breach");

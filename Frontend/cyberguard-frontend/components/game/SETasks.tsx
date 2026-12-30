@@ -612,7 +612,7 @@ function DmChat({ onComplete, onMood }: TaskCallbacks) {
        why: "A first name is everywhere and answers nothing. Hiding it makes her hard to find with no safety gain." },
      { id: "twostep", label: "2-step verification", what: "A one-time code from Jordan's phone at login",
        from: "Off", to: "On", kind: "close", pts: 8, blocks: [], std: "NIST SP 800-63B / OWASP: multi-factor",
-       why: "Even if an attacker knows every answer, they still need the code on Jordan's phone. The strongest single upgrade." },
+       why: "Even if an attacker knows every answer, they still need the code on Jordan's phone. The strongest change on this list." },
    ];
    
    const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
@@ -879,7 +879,7 @@ const SCENARIOS: Scenario[] = [
   { channel: "\u{1F68F} Bus stop", text: "A friendly stranger: 'You go to North High, right? My kid's applying. Can I see your student ID to check the name of the school?'",
     se: true, tactic: "rapport", why: "Friendliness is the tool here; the ask (your ID) is the goal." },
   { channel: "\u{1F4F1} Text", text: "A text from the counselor's office number already saved in your student file: 'Appointment moved to 2:30. Reply YES to confirm.'",
-    se: false, why: "A pre-verified number and a harmless request (no secrets, no links). Genuine." },
+    se: false, why: "It fits an appointment you know about and asks for nothing secret: no link, no code. Sender names can be faked, so judge the request. Genuine." },
   { channel: "\u{1F3AE} Game chat", text: "A player you only know online: 'I'll gift you $50 of in-game currency, just give me your login so I can add it.'",
     se: true, tactic: "reward", why: "A prize in exchange for your login is the classic 'too good to be true'." },
   { channel: "\u{1F9D1}\u200D\u{1F4BB} In person", text: "A 'lab technician' you've never seen: 'Quick update test, give me your login. Don't mention it, I'm not supposed to do this.'",
@@ -1065,7 +1065,7 @@ const ROUNDS: Round[] = [
     line: "Last chance. I'll waive the $25 reinstatement fee, just buy a gift card and read me the number. I'm doing you a huge favour here.",
     opts: [
       { text: "Fine, I'll buy the gift card.", grade: "bad", pts: 0, mistake: true,
-        why: "Gift-card payments are untraceable, and no real IT department asks for them." },
+        why: "Gift-card money is almost impossible to get back, and no real IT department asks for it." },
       { text: "I don't have money. What else can you do?", grade: "ok", pts: 3,
         why: "You're still negotiating with him. There's nothing to negotiate: no legitimate service asks for this." },
       { text: "No. I'm reporting this number. Goodbye.", grade: "best", pts: 15,

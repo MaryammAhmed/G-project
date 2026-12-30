@@ -424,8 +424,8 @@ const DOMAIN_FILES: CSIFileItem[] = [
     content: "https://bit.ly/northhigh-grades\n\nPosted in a class group chat with the caption 'check your grades here!'",
     contentAr: "https://bit.ly/northhigh-grades\n\nنُشر في دردشة مجموعة الصف مع التعليق «تحقق من درجاتك هنا!»",
     isThreat: true,
-    explanation: "This is a threat. A shortened link hides its real destination completely. If you can't see the real owner before clicking, treat it as a scam.",
-    explanationAr: "هذا تهديد. يخفي الرابط المختصر وجهته الحقيقية تمامًا. إذا لم تستطع رؤية المالك الحقيقي قبل النقر، عامل الرابط على أنه احتيال.",
+    explanation: "This is a threat. A shortened link hides its real destination completely. If you can't see the real owner before clicking, don't open it. Go to the portal yourself.",
+    explanationAr: "هذا تهديد. يخفي الرابط المختصر وجهته الحقيقية تمامًا. إذا لم تستطع رؤية المالك الحقيقي قبل النقر، فلا تفتحه. اذهب إلى البوابة بنفسك.",
   },
 ];
 
@@ -472,7 +472,7 @@ const ITEMS: Item[] = [
   { icon: "\u{1F4C4}", name: "Lunch_Menu.pdf", ctx: "From cafeteria@northhigh.edu, a school address you subscribed to. You expected it.", answer: "open", why: "Known sender, expected file, a normal file type and no odd requests. Fine to open." },
   { icon: "\u2699\uFE0F", name: "Invoice_4471.pdf.exe", ctx: "Arrived as 'Your order receipt'. You didn't order anything.", answer: "never", why: "The real ending is .exe: a program pretending to be a PDF. Double extensions are a classic disguise." },
   { icon: "\u{1F4DD}", name: "Grades_Report.docm", ctx: "The email says: 'Click Enable Content to view your grades.'", answer: "never", why: "A .docm file is a Word document that can carry macros, which are small programs. 'Enable Content' switches them on. A real grade report is a PDF you open in the portal." },
-  { icon: "\u25A6", name: "Poster QR: 'WIN $50, SCAN NOW'", ctx: "Taped over the real cheer-squad notice. No organiser named.", answer: "never", why: "A QR code is a link you can't read. A sticker can cover a real poster and take you to a fake website that steals your info or downloads viruses onto your phone."},
+  { icon: "\u25A6", name: "Poster QR: 'WIN $50, SCAN NOW'", ctx: "Taped over the real cheer-squad notice. No organiser named.", answer: "never", why: "A QR code is a link you can't read. A sticker can cover a real poster and take you to a fake website that steals your login or pushes a harmful app."},
   { icon: "\u{1F5DC}\uFE0F", name: "Group_Project.zip", ctx: "From a classmate you know, but you weren't expecting it. The message includes the zip's password.", answer: "verify", why: "A real person, an unexpected file and a password included (so scanners can't look inside) is suspicious. Ask them on another channel." },
   { icon: "\u{1F4D1}", name: "Fall_Schedule.pdf", ctx: "From the school office, via the portal's message centre. You asked for it yesterday.", answer: "open", why: "Expected, from the official channel, no pressure. Open it." },
 ];
@@ -584,7 +584,7 @@ function AttachTask({ onComplete, onMood }: TaskCallbacks) {
               "Lunch_Menu.pdf": "مرسل معروف، وملف متوقع، ونوع ملف عادي ولا توجد طلبات غريبة. يمكنك فتحه.",
               "Invoice_4471.pdf.exe": "النهاية الحقيقية .exe: برنامج يتظاهر بأنه PDF. الامتدادات المزدوجة أسلوب تمويه شائع.",
               "Grades_Report.docm": "ملف .docm مستند Word يمكن أن يحمل أكوادًا صغيرة تسمى macros. وEnable Content يشغّلها. تقرير الدرجات الحقيقي PDF تفتحه من البوابة.",
-              "Poster QR: 'WIN $50, SCAN NOW'": "رمز QR رابط لا يمكنك قراءته. قد يغطي ملصقًا حقيقيًا ويأخذك إلى موقع مزيف يسرب معلوماتك أو ينزّل فيروسات إلى هاتفك.",
+              "Poster QR: 'WIN $50, SCAN NOW'": "رمز QR رابط لا يمكنك قراءته. قد يغطي ملصقًا حقيقيًا ويأخذك إلى موقع مزيف يسرق بيانات دخولك أو يدفعك إلى تثبيت تطبيق ضار.",
               "Group_Project.zip": "مرسل حقيقي، وملف غير متوقع، وكلمة مرور مرفقة تعيق فحص الماسح له. اسأله على قناة أخرى.",
               "Fall_Schedule.pdf": "متوقع، ومن قناة رسمية، ولا ضغط. افتحه.",
             } as Record<string,string>)[it.name] ?? it.why : it.why}</p>
@@ -739,7 +739,7 @@ const SMS: Sms[] = [
     ],
     flags: [],
     signals: [
-      "It comes from a contact you already saved.",
+      "It fits what you know. A saved name alone is not proof, because sender names can be faked.",
       "It matches your bank app, which shows the same blocked charge. You can check it yourself.",
       "There is no link, and a YES or NO reply doesn't ask for a password or card number.",
     ],
@@ -829,7 +829,7 @@ const SMS: Sms[] = [
     ],
     flags: [],
     signals: [
-      "It comes from a contact you saved, and you really do have an appointment.",
+      "You really do have an appointment, so the message fits what you know.",
       "There is no link, no deadline and no request.",
       "It asks nothing of you, so there is nothing to check.",
     ],
@@ -961,14 +961,14 @@ const FLAG_WHY_AR: Record<string, string> = {
     "العنوان يحمل اسم المدرسة، لكنه عنوان جديد يملكه شخص آخر. موقع مدرستك الحقيقي هو الذي أعطته لك المدرسة.",
   "No office, person or phone number you can contact.":
     "لا يوجد مكتب أو شخص أو رقم هاتف يمكنك التواصل معه.",
-  "It comes from a contact you already saved.":
-    "جاءت من جهة اتصال محفوظة لديك أصلًا.",
+  "It fits what you know. A saved name alone is not proof, because sender names can be faked.":
+    "تناسب ما تعرفه. الاسم المحفوظ وحده ليس دليلًا، لأن أسماء المرسلين يمكن تزييفها.",
   "It matches your bank app, which shows the same blocked charge. You can check it yourself.":
     "تطابق تطبيقك البنكي، الذي يعرض العملية المحجوبة نفسها. يمكنك التحقق بنفسك.",
   "There is no link, and a YES or NO reply doesn't ask for a password or card number.":
     "لا يوجد رابط، والرد بنعم أو لا لا يطلب كلمة مرور أو رقم بطاقة.",
-  "It comes from a contact you saved, and you really do have an appointment.":
-    "جاءت من جهة اتصال محفوظة لديك، ولديك موعد فعلًا.",
+  "You really do have an appointment, so the message fits what you know.":
+    "لديك موعد فعلًا، فالرسالة تناسب ما تعرفه.",
   "There is no link, no deadline and no request.":
     "لا يوجد رابط ولا موعد نهائي ولا طلب.",
   "It asks nothing of you, so there is nothing to check.":
@@ -1536,7 +1536,7 @@ function TextStormTask({ onComplete, onMood }: TaskCallbacks) {
           score={Math.min(42, pts)} max={42}
           lines={[
             locale === "ar" ? "يكتب المحتالون لشخص بعينه. ينسخون تفاصيل حقيقية لتبدو الرسالة طبيعية. ويسمي مقياس التصيّد ذلك توافق الموضوع." : "Phishers write for someone. They copy TRUE details so the email feels normal. The Phish Scale calls this premise alignment.",
-            locale === "ar" ? "دليل الكشف تقني دائمًا: عنوان المرسل الحقيقي أو وجهة الرابط الحقيقية — حوم فوق الرابط قبل النقر، كل مرة." : "The giveaway is always technical: the sender's real address, or the link's real destination — hover before you click, every time.",
+            locale === "ar" ? "أوضح دليل هنا كان عنوان المرسل الحقيقي أو وجهة الرابط الحقيقية. وإذا اختُرق حساب حقيقي فسيبدو المرسل صحيحًا، لذا افحص الرابط والطلب أيضًا." : "The clearest proof here was the sender's real address or the link's real destination. If a real account was hacked, even the sender looks right, so check the link and the request too.",
             locale === "ar" ? "إذا نقرت الشيء الخطأ، فقد تعلمت أن الحقائق الحقيقية قد تكون طُعمًا." : "If you clicked the wrong thing, you learned that true facts are just bait.",
           ]}
           onDone={() => onComplete(Math.min(42, pts), 0)}
