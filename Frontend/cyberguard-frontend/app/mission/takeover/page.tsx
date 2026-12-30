@@ -2,7 +2,7 @@
 
 /*
   app/takeover/page.tsx
-  The finale gate + a reactive "rogue AI" arcade backdrop.
+  The finale + a reactive "rogue AI" arcade backdrop.
 
   The page reacts to events fired by TakeoverBattle:
     window.dispatchEvent(new CustomEvent("takeover:result", { detail: "correct" }))
@@ -366,7 +366,7 @@ const CHEERS_AR = ["أحسنت!", "تم الصد!", "ضربة موفقة!", "ا�
 export default function TakeoverPage() {
   const { token } = useAuth();
   const { locale } = useI18n();
-  const [gate, setGate] = useState<"check" | "ok" | "locked">("check");
+  const [gate, setGate] = useState<"check" | "ok">("check");
   const [won, setWon] = useState(false);
 
   /* reactive backdrop state */
@@ -386,7 +386,7 @@ export default function TakeoverPage() {
       const status = finaleStatus(snap);
       setWon(status === "completed");
       if (status === "completed") setPower(0);
-      setGate(status === "locked" ? "locked" : "ok");
+      setGate("ok");
     });
   }, [token]);
 
@@ -441,7 +441,7 @@ export default function TakeoverPage() {
     return () => window.removeEventListener("takeover:result", onResult);
   }, [react]);
 
-  const ambient: Mood = gate === "locked" ? "wrong" : won ? "win" : "idle";
+  const ambient: Mood = won ? "win" : "idle";
   const mood = override ?? ambient;
 
   if (gate === "check") {
@@ -449,23 +449,6 @@ export default function TakeoverPage() {
       <Shell mood="idle" burst={0} shake={false} streak={0}>
         <div className="grid min-h-[70vh] place-items-center text-xs tracking-[0.3em] text-[#b8b5c9]" style={MONO}>
           <span className="tk-blink">{locale === "ar" ? "جارٍ التحقق من التصريح..." : "CHECKING CLEARANCE..."}</span>
-        </div>
-      </Shell>
-    );
-  }
-
-  if (gate === "locked") {
-    return (
-      <Shell mood="wrong" burst={0} shake={false} streak={0}>
-        <div className="grid min-h-[70vh] place-items-center p-6">
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-[#fb4b5b]/40 bg-[#111329]/80 p-6 text-center backdrop-blur">
-            <p className="text-4xl" aria-hidden="true">{"\u{1F512}"}</p>
-            <h1 className="text-2xl font-bold tracking-widest" style={MONO}>{locale === "ar" ? "المواجهة النهائية مقفلة" : "FINALE LOCKED"}</h1>
-            <p className="text-sm text-[#b8b5c9]">{locale === "ar" ? "أكمل المجالات الأربعة أولًا، وعندها ستُفتح المواجهة الأخيرة مع الذكاء الاصطناعي المارق." : "Finish all four realms first. Then the rogue AI opens the last fight."}</p>
-            <Link href="/map" className="inline-block rounded-xl bg-[#fb4b5b] px-6 py-3 text-sm font-semibold text-[#070711] transition hover:brightness-110 active:scale-95">
-              {locale === "ar" ? "العودة إلى الخريطة" : "Back to map"}
-            </Link>
-          </div>
         </div>
       </Shell>
     );

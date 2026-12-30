@@ -1013,9 +1013,6 @@ export default function MissionPlayer({
   const checkpoint = useRef({ index: 0, xp: 0 }); // the last checkpoint reached (for "retry")
 
   const { token } = useAuth();
-  const [access, setAccess] = useState<"checking" | "ok" | "locked">(
-    "checking",
-  ); // result of asking the server if this level is unlocked
   const startedFor = useRef<string | null>(null); // remembers which login already counted this attempt
 
   // ---- DERIVED VALUES: calculated from the state above on every draw ----
@@ -1067,16 +1064,11 @@ export default function MissionPlayer({
   const security =
     maxXp > 0 ? Math.min(100, Math.round(10 + 90 * (xp / maxXp))) : 10;
 
-  // EFFECT 1: when the level opens, tell the server an attempt started, and ask if the level
-  // is unlocked. With no login token (preview mode) nothing is saved or locked.
+  // EFFECT 1: when the level opens, tell the server an attempt started (signed in only).
   useEffect(() => {
-    if (!token) {
-      setAccess("ok");
-      return;
-    } // preview mode / not logged in: nothing saved, nothing locked
-    if (startedFor.current === token) return; // already counted (also stops React dev double-run)
+    if (!token || startedFor.current === token) return; // already counted (also stops React dev double-run)
     startedFor.current = token;
-    startAttempt(token, mission.module, mission.id, level).then(setAccess);
+    startAttempt(token, mission.module, mission.id, level);
   }, [token, mission.module, mission.id, level]);
 
   // EFFECTS 2 and 3: keep the refs in sync with the on/off switches, so code that runs later
@@ -1229,44 +1221,6 @@ export default function MissionPlayer({
   function toggleMute() {
     setMuted((m) => !m);
     stopSpeaking();
-  }
-
-  // While the server answers, show a short loading screen. If the previous module isn't finished, show a lock screen.
-  if (access === "checking") {
-    return (
-      <div
-        className="grid min-h-screen place-items-center bg-[#070711] text-xs tracking-[0.3em] text-[#b8b5c9]"
-        style={MONO}
-      >
-        {t("mission.checkingClearance")}
-      </div>
-    );
-  }
-  if (access === "locked") {
-    return (
-      <div className="grid min-h-screen place-items-center bg-[#070711] p-6 text-[#f5f3ff]">
-        <div
-          className="w-full max-w-md space-y-4 rounded-2xl border-2 border-[#fb4b5b] bg-[#111329] p-6 text-center"
-          style={{ boxShadow: "0 0 50px rgba(251,75,91,.35)" }}
-        >
-          <p className="text-4xl" aria-hidden="true">
-            &#128274;
-          </p>
-          <h1 className="text-2xl font-bold text-[#fb4b5b]" style={MONO}>
-            {t("map.accessDenied")}
-          </h1>
-          <p className="text-sm text-[#b8b5c9]">
-            {t("mission.lockedMessage").replace("{title}", mission.title)}
-          </p>
-          <Link
-            href="/map"
-            className="inline-block rounded-xl bg-[#4cc9ff] px-6 py-3 text-sm font-semibold text-[#070711]"
-          >
-            Back to the map
-          </Link>
-        </div>
-      </div>
-    );
   }
 
   // ───────────── EDIT 10 · the intro ─────────────

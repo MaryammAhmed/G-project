@@ -146,41 +146,34 @@ def test_sensitive_routes_require_a_token(client):
         assert response.status_code == 401, path
 
 
-def test_level_two_is_locked_until_level_one_is_done(client, monkeypatch):
+def test_any_level_can_be_played_first_but_must_exist(client, monkeypatch):
     async def no_rows(db, user_id):
         return []
+
+    async def fake_db():
+        async def commit():
+            return None
+        yield SimpleNamespace(add=lambda row: None, commit=commit)
 
     async def fake_user():
         return SimpleNamespace(id=1, email="student@example.com")
 
     monkeypatch.setattr(main, "load_progress", no_rows)
+    app.dependency_overrides[get_db] = fake_db
     app.dependency_overrides[get_current_user] = fake_user
-    response = client.post(
-        "/api/progress/start",
-        json={"module": 1, "scenario": "vault", "level": 2},
-        headers={"Authorization": "Bearer test"},
-    )
-    assert response.status_code == 403
 
-    response = client.post(
-        "/api/progress/start",
-        json={"module": 2, "scenario": "spot-the-phish", "level": 1},
-        headers={"Authorization": "Bearer test"},
-    )
-    assert response.status_code == 403
+    def start(module, scenario, level):
+        return client.post(
+            "/api/progress/start", json={"module": module, "scenario": scenario, "level": level}
+        ).status_code
+
+    assert start(4, "safe-ai", 5) == 200    # straight to the last AI level
+    assert start(5, "takeover", 1) == 200   # straight to the finale
+    assert start(5, "takeover", 2) == 400   # no such stage
+    assert start(1, "takeover", 1) == 400   # scenario must match the module
+    assert start(1, "vault", 6) == 422
 
 
-def test_admin_can_open_a_later_realm(client, monkeypatch):
-    async def no_rows(db, user_id):
-        return []
-
-    async def admin():
-        return SimpleNamespace(id=1, email="admin@example.com", is_admin=True)
-
-    monkeypatch.setattr(main, "load_progress", no_rows)
-    app.dependency_overrides[get_current_user] = admin
-    response = client.get("/api/progress", headers={"Authorization": "Bearer test"})
-    assert response.status_code == 200
 def test_chat_endpoint_returns_reply_and_source(client, monkeypatch):
     async def fake_user():
         return SimpleNamespace(id=1, username="agent1")

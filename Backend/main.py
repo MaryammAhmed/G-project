@@ -1512,10 +1512,8 @@ async def scenario_feedback(payload: ScenarioFeedbackPayload, user: User = Depen
 #
 # RULES
 #   - Module 1 (LockedOut) is always open.
-#   - Module N opens only after all 5 levels of module N-1 are completed.
-#   - Inside a module, level L opens only after level L-1 is completed.
-#   - The finale (module 5) opens after all four realms are finished.
-#   - The SERVER enforces this, so editing the browser cannot skip ahead.
+#   - Every realm, level and the finale is open from the start (V2): people learn in any order.
+#   - The server still checks that the module, scenario and level really exist.
 #
 # KNOWN LIMIT: the score is reported by the browser, so a determined user could fake it.
 # It is capped (0 to 5000) and the server assigns the badge itself. That is fine for a
@@ -1564,45 +1562,6 @@ def modules_finished(rows: list) -> set:
     return done   # e.g. {1, 2} means LockedOut and Phished are finished
 
 
-# WHAT: lists the modules the user may open. Module 1 is always open; module N opens when
-#       module N-1 is finished. An admin gets every realm open for testing (this does not mark
-#       any level as finished). The finale is not part of this chain.
-def unlocked_modules(done: set, open_all: bool = False) -> list:
-    """Module 1 is always open; module N opens when module N-1's five levels are done.
-
-    An admin gets every realm open so they can test the game. That does not mark the levels finished.
-    The finale (module 5) is not part of this realm chain.
-    """
-    if open_all:
-        return [1, 2, 3, 4]   # admin shortcut
-    return [1] + [m for m in (2, 3, 4) if (m - 1) in done]
-
-
-# WHAT: True when The Takeover (finale) is open: all four realms finished, or the user is an admin.
-def finale_is_open(rows: list, open_all: bool = False) -> bool:
-    """The Takeover unlocks when all four realms are finished, or for an admin."""
-    if open_all:
-        return True
-    return modules_finished(rows) >= {1, 2, 3, 4}   # all four realms complete
-
-
-# WHAT: decides if ONE level may be opened. This is the server's unlocking rule.
-#   - Finale: only level 1, and only once the finale gate is open.
-#   - Admin: any level.
-#   - Otherwise the whole module must be unlocked; level 1 is then open, and level N needs level N-1 completed.
-def level_is_open(rows: list, module: int, level: int, open_all: bool = False) -> bool:
-    """Level 1 of an unlocked module is open. Later levels need the previous level completed."""
-    if module == 5:
-        return level == 1 and finale_is_open(rows, open_all)
-    if open_all:
-        return True   # admin can open any level
-    if module not in unlocked_modules(modules_finished(rows)):
-        return False   # the whole module is still locked
-    if level == 1:
-        return True    # first level of an unlocked module is always open
-    return any(r.module == module and r.level == level - 1 and r.completed for r in rows)
-
-
 # WHAT: loads every progress row (one per module + level) that belongs to this user.
 async def load_progress(db: AsyncSession, user_id: int) -> list:
     result = await db.scalars(select(UserProgress).where(UserProgress.user_id == user_id))
@@ -1610,13 +1569,13 @@ async def load_progress(db: AsyncSession, user_id: int) -> list:
 
 
 # WHAT: builds the one summary the frontend reads (map page, level path and profile):
-#   modules  = the four realms (completed, best score, attempts, unlocked, levels done)
-#   levels   = every level with its badge info and unlocked status
+#   modules  = the four realms (completed, best score, attempts, levels done)
+#   levels   = every level with its badge info
 #   badges   = badges the user has earned
-#   finale   = whether The Takeover is unlocked / completed
+#   finale   = whether The Takeover is completed
 # A realm is completed only when all five of its levels are. The score is browser-reported
 # and capped, so do not use it as a grade.
-def progress_snapshot(rows: list, open_all: bool = False) -> dict:
+def progress_snapshot(rows: list) -> dict:
     """Map, level path, and profile all read this shape.
 
     `modules` is the four realms. A realm is completed only when its five levels are.
@@ -1625,7 +1584,6 @@ def progress_snapshot(rows: list, open_all: bool = False) -> dict:
     """
     by_key = {(r.module, r.level): r for r in rows}   # fast lookup: (module, level) -> row
     finished = modules_finished(rows)                 # fully completed modules
-    unlocked = unlocked_modules(finished, open_all)   # modules the user may open
     finale_row = by_key.get((5, 1))                   # the finale row, or None if never started
     modules = []   # summary per realm
     levels = []    # detail per level
@@ -1641,7 +1599,6 @@ def progress_snapshot(rows: list, open_all: bool = False) -> dict:
             "completed": module in finished,
             "best_score": sum((r.best_score or 0) for r in mod_rows),   # total of level best scores
             "attempts": sum((r.attempts or 0) for r in mod_rows),       # total attempts across levels
-            "unlocked": module in unlocked,
             "levels_done": done_count,
         })
         for lv in range(1, 6):
@@ -1654,7 +1611,6 @@ def progress_snapshot(rows: list, open_all: bool = False) -> dict:
                 "completed": earned,
                 "best_score": row.best_score if row else 0,
                 "attempts": row.attempts if row else 0,
-                "unlocked": level_is_open(rows, module, lv, open_all),
                 "badge": spec["id"] if earned else None,   # badge id only once earned
                 "badge_title": spec["title"],
                 "badge_icon": spec["icon"],
@@ -1669,11 +1625,9 @@ def progress_snapshot(rows: list, open_all: bool = False) -> dict:
         "modules": modules,
         "levels": levels,
         "finale": {
-            "unlocked": finale_is_open(rows, open_all),
             "completed": bool(finale_row and finale_row.completed),
         },
         "badges": badges,
-        "unlocked": unlocked,
         "total_score": sum(x["best_score"] for x in modules),
     }
 
@@ -1691,17 +1645,14 @@ class ProgressCompletePayload(ProgressStartPayload):
 
 
 # WHAT: validates a start/complete request. The scenario must match the module (so the browser
-#       cannot send module 1 with scenario "takeover"), the finale has only one stage, and the
-#       level must already be unlocked. RAISES 400 for mismatches and 403 if the level is locked.
-def check_level_request(module: int, scenario: str, level: int, rows: list, open_all: bool = False) -> None:
-    """The scenario must match the module, and this level must already be unlocked."""
+#       cannot send module 1 with scenario "takeover"), and the finale has only
+#       one stage. RAISES 400 for mismatches.
+def check_level_request(module: int, scenario: str, level: int) -> None:
+    """The scenario must match the module, and the level must exist."""
     if MODULE_SCENARIOS.get(module) != scenario:
         raise HTTPException(status_code=400, detail="Scenario does not match module")
     if module == 5 and level != 1:
         raise HTTPException(status_code=400, detail="Finale has only one stage")
-    # 403 = forbidden: the level exists but the user has not earned access yet.
-    if not level_is_open(rows, module, level, open_all):
-        raise HTTPException(status_code=403, detail="Level locked: finish the previous level first")
 
 
 # WHAT: returns the user's existing progress row for this level, or creates a new one.
@@ -1719,23 +1670,22 @@ async def get_or_create_row(db: AsyncSession, rows: list, user: User, module: in
 #       Also tells the frontend whether to show the admin console link.
 @app.get("/api/progress")
 async def get_progress(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    """What the map page reads: every module's status, best score and whether it's unlocked."""
-    # getattr(..., False) is a safe read: False if the column does not exist.
-    snapshot = progress_snapshot(await load_progress(db, user.id), open_all=bool(getattr(user, "is_admin", False)))
+    """What the map page reads: every module's status, best score and badges."""
+    snapshot = progress_snapshot(await load_progress(db, user.id))
     snapshot["is_admin"] = bool(getattr(user, "is_admin", False))
     return snapshot
 
 
-# WHAT: called when a mission opens. Refuses (403) if the level is locked; otherwise counts one attempt.
+# WHAT: called when a mission opens. Counts one attempt.
 @app.post("/api/progress/start")
 async def progress_start(
     payload: ProgressStartPayload,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Called when a mission opens. 403 if the module is still locked; otherwise counts one attempt."""
+    """Called when a mission opens. Counts one attempt."""
     rows = await load_progress(db, user.id)
-    check_level_request(payload.module, payload.scenario, payload.level, rows, open_all=bool(getattr(user, "is_admin", False)))
+    check_level_request(payload.module, payload.scenario, payload.level)
     row = await get_or_create_row(db, rows, user, payload.module, payload.level, payload.scenario)
     row.attempts = (row.attempts or 0) + 1   # +1 attempt ("or 0" handles an empty value)
     await db.commit()
@@ -1745,17 +1695,16 @@ async def progress_start(
 # WHAT: called on a mission's final step. Marks the level complete, assigns the badge itself
 #       (the server decides, not the browser), saves the last score, keeps the BEST score ever,
 #       and records the first completion time only. RETURNS the new snapshot so the frontend
-#       can show new unlocks and badges immediately.
+#       can show new badges immediately.
 @app.post("/api/progress/complete")
 async def progress_complete(
     payload: ProgressCompletePayload,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Called on the mission's final beat. Marks it complete, keeps the best score, and returns the new unlocks."""
+    """Called on the mission's final beat. Marks it complete, keeps the best score, and returns the new snapshot."""
     rows = await load_progress(db, user.id)
-    open_all = bool(getattr(user, "is_admin", False))
-    check_level_request(payload.module, payload.scenario, payload.level, rows, open_all=open_all)
+    check_level_request(payload.module, payload.scenario, payload.level)
     row = await get_or_create_row(db, rows, user, payload.module, payload.level, payload.scenario)
     row.completed = True
     row.badge = BADGE_CATALOG[(payload.module, payload.level)]["id"]   # server picks the badge, not the browser
@@ -1764,7 +1713,7 @@ async def progress_complete(
     if row.completed_at is None:
         row.completed_at = utcnow()   # first completion time only; replays do not overwrite it
     await db.commit()
-    return progress_snapshot(rows, open_all=open_all)
+    return progress_snapshot(rows)
 
 
 # ---------------------------------------------------------------

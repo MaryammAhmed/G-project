@@ -29,7 +29,7 @@ import { ensureAudio, sfx } from "@/lib/mission/audio";
 import type { SfxKind } from "@/lib/mission/audio";
 import { useAuth } from "@/context/AuthContext";
 import { fetchProgress, finaleStatus, moduleStatus } from "@/lib/progress";
-import type { ProgressSnapshot } from "@/lib/progress";
+import type { ProgressSnapshot, Status } from "@/lib/progress";
 import type { Mood } from "@/lib/mission/types";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 
@@ -47,8 +47,6 @@ const MIN_FIT_W = 720;
 const COMPANION_X = Math.min(1380, W - 80);
 const COMPANION_Y = 190;
 
-type Status = "completed" | "available" | "locked";
-
 interface Realm {
   id: string;
   order: number;
@@ -65,10 +63,10 @@ interface Realm {
 // with equal margins on the left and right.
 const BASE_MISSIONS: Realm[] = [
   { id: "vault", order: 1, title: "Locked Out", brief: "Strong passwords and 2FA stop hackers.", href: "/mission/vault", status: "available", color: "#34D399", x: 140, y: 450 },
-  { id: "mirage", order: 2, title: "Phished", brief: "Spot fake emails and scams.", href: "/mission/spot-the-phish", status: "locked", color: "#22D3EE", x: 420, y: 335 },
-  { id: "whisper", order: 3, title: "Manipulated", brief: "Outsmart fake calls and mind games.", href: "/mission/social-engineering", status: "locked", color: "#A855F7", x: 700, y: 450 },
-  { id: "oracle", order: 4, title: "Overshared", brief: "Stop leaking secrets to AI.", href: "/mission/safe-ai", status: "locked", color: "#FBBF24", x: 980, y: 335 },
-  { id: "takeover", order: 5, title: "The Takeover", brief: "Face the rogue AI. Prove what you learned.", href: "/mission/takeover", status: "locked", color: "#fb4b5b", x: 1260, y: 450 },
+  { id: "mirage", order: 2, title: "Phished", brief: "Spot fake emails and scams.", href: "/mission/spot-the-phish", status: "available", color: "#22D3EE", x: 420, y: 335 },
+  { id: "whisper", order: 3, title: "Manipulated", brief: "Outsmart fake calls and mind games.", href: "/mission/social-engineering", status: "available", color: "#A855F7", x: 700, y: 450 },
+  { id: "oracle", order: 4, title: "Overshared", brief: "Stop leaking secrets to AI.", href: "/mission/safe-ai", status: "available", color: "#FBBF24", x: 980, y: 335 },
+  { id: "takeover", order: 5, title: "The Takeover", brief: "Face the rogue AI. Prove what you learned.", href: "/mission/takeover", status: "available", color: "#fb4b5b", x: 1260, y: 450 },
 ];
 
 const MISSION_COPY_KEYS: Record<string, [TranslationKey, TranslationKey]> = {
@@ -281,24 +279,16 @@ function TakeoverArt({ hov, color }: { hov: boolean; color: string }) {
 }
 
 function RealmArt({ realm, hov }: { realm: Realm; hov: boolean }) {
-  const locked = realm.status === "locked";
   const done = realm.status === "completed";
   return (
     <g>
-      <g style={locked ? { filter: "grayscale(.85) brightness(.6)" } : undefined}>
+      <g>
         {realm.id === "vault" && <VaultArt hov={hov} color={realm.color} />}
         {realm.id === "mirage" && <MirageArt hov={hov} color={realm.color} />}
         {realm.id === "whisper" && <WhisperArt hov={hov} color={realm.color} />}
         {realm.id === "oracle" && <OracleArt kind={hov} color={realm.color} />}
         {realm.id === "takeover" && <TakeoverArt hov={hov} color={realm.color} />}
       </g>
-      {locked && (
-        <g transform="translate(0 -40)">
-          <circle r="27" fill="#0b0d1c" stroke="#9ca3af" strokeWidth="3" />
-          <rect x="-11" y="-3" width="22" height="16" rx="3" fill="#9ca3af" />
-          <path d="M-7 -3 v-6 a7 7 0 0 1 14 0 v6" fill="none" stroke="#9ca3af" strokeWidth="3" />
-        </g>
-      )}
       {done && (
         <g transform="translate(78 -118)">
           <circle r="15" fill="#052e1a" stroke="#4ade80" strokeWidth="3" />
@@ -307,10 +297,6 @@ function RealmArt({ realm, hov }: { realm: Realm; hov: boolean }) {
       )}
     </g>
   );
-}
-
-function isUnlocked(realm: Realm) {
-  return realm.status !== "locked";
 }
 
 function ProfileButton({ xp, isAdmin }: { xp: number | null; isAdmin: boolean }) {
@@ -372,9 +358,7 @@ export default function MissionMapPage() {
   const { locale, t } = useI18n();
   const router = useRouter();
   const [hovered, setHovered] = useState<string | null>(null);
-  const [denied, setDenied] = useState<Realm | null>(null);
   const gesture = useRef(false);
-  const deniedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { token } = useAuth();
   const [snap, setSnap] = useState<ProgressSnapshot | null>(null);
@@ -403,10 +387,9 @@ export default function MissionMapPage() {
   const statusText: Record<Status, string> = {
     completed: t("map.secured"),
     available: t("map.available"),
-    locked: t("map.restricted"),
   };
 
-  const unlockedCount = MISSIONS.filter(isUnlocked).length;
+  const doneCount = MISSIONS.filter((m) => m.status === "completed").length;
   const selected = MISSIONS.find((r) => r.id === hovered) ?? null;
 
   /* ---------------- RESPONSIVE SIZING ----------------
@@ -436,12 +419,12 @@ export default function MissionMapPage() {
   // pan mode = the whole map would be too small AND filling the height actually makes it wider than the screen
   const panMode = box.h > 0 && fitW < MIN_FIT_W && fullH_W > box.w + 1;
 
-  /* In pan mode, start centred on the player's current mission (the first available one,
-     otherwise the last unlocked one). Runs again when progress loads or the screen is rotated. */
+  /* In pan mode, start centred on the player's current mission (the first unfinished one,
+     otherwise the first). Runs again when progress loads or the screen is rotated. */
   useEffect(() => {
     const el = scrollRef.current;
     if (!panMode || !el) return;
-    const target = MISSIONS.find((m) => m.status === "available") ?? [...MISSIONS].reverse().find(isUnlocked) ?? MISSIONS[0];
+    const target = MISSIONS.find((m) => m.status === "available") ?? MISSIONS[0];
     el.scrollTo({ left: (target.x / W) * fullH_W - el.clientWidth / 2, behavior: "auto" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panMode, progressReady, fullH_W]);
@@ -453,7 +436,6 @@ export default function MissionMapPage() {
     return () => {
       window.removeEventListener("pointerdown", mark, { capture: true });
       window.removeEventListener("keydown", mark, { capture: true });
-      if (deniedTimer.current) clearTimeout(deniedTimer.current);
     };
   }, []);
 
@@ -466,18 +448,11 @@ export default function MissionMapPage() {
     setHovered(id);
   }
   function launch(realm: Realm) {
-    if (!isUnlocked(realm)) {
-      play("bad");
-      setDenied(realm);
-      if (deniedTimer.current) clearTimeout(deniedTimer.current);
-      deniedTimer.current = setTimeout(() => setDenied(null), 2400);
-      return;
-    }
     play("unlock");
     router.push(realm.href);
   }
 
-  const mood: Mood = denied ? "breach" : selected ? (isUnlocked(selected) ? "safe" : "alert") : "calm";
+  const mood: Mood = selected ? "safe" : "calm";
 
   /* ---------------- THE MAP ITSELF ----------------
      Built as a function so the SAME map is used in both modes.
@@ -519,14 +494,13 @@ export default function MissionMapPage() {
           const sx = a.x + 100, sy = a.y + 44, ex = b.x - 100, ey = b.y + 44;
           const k = (ex - sx) * 0.4;
           const d = `M${sx} ${sy} C ${sx + k} ${sy + 50}, ${ex - k} ${ey + 50}, ${ex} ${ey}`;
-          const live = isUnlocked(a) && isUnlocked(b);
           const lit = hovered === a.id || hovered === b.id;
-          const col = lit ? (selected?.color ?? "#4cc9ff") : live ? "#4cc9ff" : "#6b7280";
+          const col = lit ? (selected?.color ?? "#4cc9ff") : "#4cc9ff";
           return (
             <g key={a.id}>
               <path d={d} fill="none" stroke="#02040d" strokeWidth="12" strokeLinecap="round" opacity=".55" />
-              <path id={`mpRoute-${i}`} d={d} fill="none" stroke={col} strokeWidth={lit ? 4 : 2.2} strokeOpacity={lit ? 1 : live ? 0.7 : 0.35} strokeDasharray="4 9" strokeLinecap="round" className={live ? "mp-flow" : undefined} filter={lit ? "url(#mpGlow)" : undefined} />
-              {live && [0, 1.6].map((begin) => (
+              <path id={`mpRoute-${i}`} d={d} fill="none" stroke={col} strokeWidth={lit ? 4 : 2.2} strokeOpacity={lit ? 1 : 0.7} strokeDasharray="4 9" strokeLinecap="round" className="mp-flow" filter={lit ? "url(#mpGlow)" : undefined} />
+              {[0, 1.6].map((begin) => (
                 <circle key={begin} r="4.5" fill="#e6fbff" filter="url(#mpGlow)">
                   <animateMotion dur="3.4s" begin={`${begin}s`} repeatCount="indefinite"><mpath href={`#mpRoute-${i}`} /></animateMotion>
                 </circle>
@@ -540,7 +514,7 @@ export default function MissionMapPage() {
             <g className="mp-bob" style={{ animationDelay: `${i * 0.8}s` }}>
               <RealmArt realm={r} hov={hovered === r.id} />
             </g>
-            <ellipse cx="0" cy="84" rx="100" ry="10" fill="none" stroke={r.color} strokeOpacity={isUnlocked(r) ? 0.35 : 0.12} strokeDasharray="3 8" />
+            <ellipse cx="0" cy="84" rx="100" ry="10" fill="none" stroke={r.color} strokeOpacity={0.35} strokeDasharray="3 8" />
           </g>
         ))}
 
@@ -563,7 +537,7 @@ export default function MissionMapPage() {
           style={{ left: `${(r.x / W) * 100}%`, top: `${((r.y - 45) / H) * 100}%`, width: `${(240 / W) * 100}%`, height: `${(290 / H) * 100}%` } as CSSProperties}
         >
           <span className="pointer-events-none absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-0.5 whitespace-nowrap" style={{ bottom: "-1.75rem" }}>
-            <span className="rounded bg-[#050611]/95 px-1.5 py-0.5 font-bold tracking-widest" style={{ ...MONO, fontSize: "clamp(8px, .72cqw, 12px)", color: isUnlocked(r) ? r.color : "#9ca3af" }}>{t("mission.level")} 0{r.order}</span>
+            <span className="rounded bg-[#050611]/95 px-1.5 py-0.5 font-bold tracking-widest" style={{ ...MONO, fontSize: "clamp(8px, .72cqw, 12px)", color: r.color }}>{t("mission.level")} 0{r.order}</span>
             <span className="rounded bg-[#050611]/95 px-1.5 py-0.5 font-bold text-[#f5f3ff]" style={{ ...MONO, fontSize: "clamp(9px, .8cqw, 13px)" }}>{r.title}</span>
           </span>
         </button>
@@ -647,7 +621,7 @@ export default function MissionMapPage() {
 
             {/* mission counter: fades out on small screens while the intel card is open so they never overlap */}
             <div className={`pointer-events-none absolute start-3 top-3 z-20 flex flex-col gap-2 ${selected ? "opacity-0 sm:opacity-100" : ""}`} style={MONO}>
-              <span className="w-fit rounded border border-cyan-300/40 bg-[#050611]/90 px-2 py-1 text-[9px] font-bold tracking-widest text-cyan-200 sm:text-[10px]">{t("map.missionCount").replace("{done}", String(unlockedCount)).replace("{total}", String(MISSIONS.length))}</span>
+              <span className="w-fit rounded border border-cyan-300/40 bg-[#050611]/90 px-2 py-1 text-[9px] font-bold tracking-widest text-cyan-200 sm:text-[10px]">{t("map.missionCount").replace("{done}", String(doneCount)).replace("{total}", String(MISSIONS.length))}</span>
             </div>
 
             {/* swipe hint: only in pan mode, disappears after the first swipe */}
@@ -669,8 +643,8 @@ export default function MissionMapPage() {
                 >
                   <div className="flex items-center justify-between gap-2 border-b px-3 py-1.5" style={{ borderColor: `${selected.color}44`, background: `${selected.color}12` }}>
                     <span className="text-[10px] tracking-widest" style={{ ...MONO, color: selected.color }}>INTEL_0{selected.order}.SYS</span>
-                    <span className="text-[10px] font-bold tracking-widest" style={{ ...MONO, color: isUnlocked(selected) ? "#4ade80" : "#fb7185" }}>
-                      {isUnlocked(selected) ? t("map.deployment") : t("map.denied")}
+                    <span className="text-[10px] font-bold tracking-widest" style={{ ...MONO, color: "#4ade80" }}>
+                      {t("map.deployment")}
                     </span>
                   </div>
 
@@ -682,16 +656,6 @@ export default function MissionMapPage() {
               </div>
             )}
 
-            {denied && (
-              <div className="pointer-events-none absolute inset-x-3 top-1/2 z-50 mx-auto w-[min(360px,90%)] -translate-y-1/2">
-                <div className="mp-pop mp-shake rounded-xl border-2 border-rose-400 bg-[#190710]/95 p-5 text-center backdrop-blur-xl" style={{ ...MONO, boxShadow: "0 0 40px rgba(251,75,133,.35)" }} role="alert">
-                  <p className="text-3xl" aria-hidden="true">&#128274;</p>
-                  <p className="mt-2 text-xl font-black tracking-widest text-rose-300">{t("map.accessDenied")}</p>
-                  <p className="mt-2 text-[10px] font-bold tracking-widest text-amber-300">{t("map.realmLocked")}</p>
-                  <p className="mt-3 text-xs leading-relaxed text-slate-300">{t("map.deniedMessage").replace("{title}", denied.title)}</p>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>

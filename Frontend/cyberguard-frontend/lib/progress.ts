@@ -3,8 +3,8 @@ import { API_BASE_URL } from "@/lib/api";
 /*
   lib/progress.ts
   Talks to the backend progress endpoints. Every call takes the login token.
-  With no token, nothing is saved. The level path then uses this browser's
-  local list so a demo can still move forward one level at a time.
+  With no token, nothing is saved on the server and this browser's local list
+  remembers finished levels. Nothing is locked: people play any realm or level in any order.
 */
 
 const API = API_BASE_URL;  // backend address (see lib/api.ts)
@@ -20,7 +20,6 @@ export interface ModuleProgress {
   completed: boolean;
   best_score: number;
   attempts: number;
-  unlocked: boolean;
   levels_done?: number;
 }
 
@@ -31,7 +30,6 @@ export interface LevelProgress {
   completed: boolean;
   best_score: number;
   attempts: number;
-  unlocked: boolean;
   badge: string | null;
   badge_title: string;
   badge_icon: string;
@@ -46,37 +44,22 @@ export interface EarnedBadge {
   level: number;
 }
 
-// ProgressSnapshot = the whole answer: all realms, all levels, earned badges, unlocked realm numbers, total score, finale status and is_admin.
+// ProgressSnapshot = the whole answer: all realms, all levels, earned badges, total score, finale status and is_admin.
 export interface ProgressSnapshot {
   modules: ModuleProgress[];
   levels: LevelProgress[];
   badges: EarnedBadge[];
-  unlocked: number[];
   total_score: number;
-  finale?: { unlocked: boolean; completed: boolean };
+  finale?: { completed: boolean };
   is_admin?: boolean;
 }
 
-/** The Takeover opens when all four realms are finished (or the server says so for admins). */
-export function finaleStatus(snap: ProgressSnapshot | null): "completed" | "available" | "locked" {
-  // Case 1: the server sent a finale flag (newer backend) -> trust it.
-  if (snap?.finale) {
-    if (snap.finale.completed) return "completed";
-    return snap.finale.unlocked ? "available" : "locked";
-  }
-  // Case 2: the server answered but has no finale flag -> work it out from the four realms.
-  if (snap) {
-    const allDone = [1, 2, 3, 4].every((module) =>
-      snap.modules.some((row) => row.module === module && row.completed),
-    );
-    return allDone ? "available" : "locked";
-  }
-  // Case 3: signed out -> look at this browser's own list of finished levels.
-  const localAll = [1, 2, 3, 4].every((module) =>
-    [1, 2, 3, 4, 5].every((level) => localDone().includes(`${module}-${level}`)),
-  );
-  if (localDone().includes("5-1")) return "completed";
-  return localAll ? "available" : "locked";
+export type Status = "completed" | "available";
+
+/** Has The Takeover been beaten? */
+export function finaleStatus(snap: ProgressSnapshot | null): Status {
+  const won = snap ? !!snap.finale?.completed : localDone().includes("5-1");
+  return won ? "completed" : "available";
 }
 
 // Headers for every signed-in call: JSON body + the login token as "Authorization: Bearer <token>" (read by get_current_user in main.py).
@@ -109,47 +92,12 @@ export function markLocalLevel(module: number, level: number) {
   window.localStorage.setItem(LOCAL_KEY, JSON.stringify([...done]));
 }
 
-// Is the realm BEFORE this one fully finished (all five levels)? Realm 1 has no previous realm, so it is always open.
-function previousRealmDone(module: number, snap: ProgressSnapshot | null): boolean {
-  if (module <= 1) return true;
-  if (snap) return snap.modules.some((row) => row.module === module - 1 && row.completed);
-  return [1, 2, 3, 4, 5].every((level) => localDone().includes(`${module - 1}-${level}`));
-}
-
-/** A realm opens only after the previous realm's five levels are finished.
-
-The server snapshot is the authority when someone is signed in, including an admin
-whose realms are all open. Logged-out play still uses this browser's finished levels.
-*/
-export function moduleStatus(
-  module: number,
-  snap: ProgressSnapshot | null,
-): "completed" | "available" | "locked" {
-  // Signed in: the SERVER decides which realms are open (it also opens everything for admins).
-  if (snap) {
-    const row = snap.modules.find((item) => item.module === module);
-    // No row for this realm yet: only realm 1 is open.
-    if (!row) return module === 1 ? "available" : "locked";
-    if (row.completed) return "completed";
-    return row.unlocked ? "available" : "locked";
-  }
-  // Signed out: a realm is finished when all five of its levels are in the local list.
-  const finished = [1, 2, 3, 4, 5].every((level) => localDone().includes(`${module}-${level}`));
-  if (finished) return "completed";
-  return previousRealmDone(module, null) ? "available" : "locked";
-}
-
-/** Level 1 of an open realm is open. The next level opens when the previous one is finished. */
-export function levelUnlocked(module: number, level: number, snap: ProgressSnapshot | null): boolean {
-  // Signed in: use the server's unlocked flag for this level.
-  if (snap) {
-    // ?. avoids an error when the row is missing; !! turns the result into a strict true/false.
-    return !!snap.levels.find((row) => row.module === module && row.level === level)?.unlocked;
-  }
-  // Signed out: the whole realm must be open first, then level 1 is open and each later level needs the one before it.
-  if (!previousRealmDone(module, null)) return false;
-  if (level <= 1) return true;
-  return localDone().includes(`${module}-${level - 1}`);
+/** A realm is completed when all five of its levels are. */
+export function moduleStatus(module: number, snap: ProgressSnapshot | null): Status {
+  const finished = snap
+    ? !!snap.modules.find((row) => row.module === module)?.completed
+    : [1, 2, 3, 4, 5].every((level) => localDone().includes(`${module}-${level}`));
+  return finished ? "completed" : "available";
 }
 
 export function levelDone(module: number, level: number, snap: ProgressSnapshot | null): boolean {
@@ -173,30 +121,26 @@ export async function fetchProgress(token: string | null): Promise<ProgressSnaps
   }
 }
 
-// POST /api/progress/start: tells the server a level was opened (adds +1 attempt). Returns "locked" only when the server says 403.
+// POST /api/progress/start: tells the server a level was opened (adds +1 attempt). Never blocks the player.
 export async function startAttempt(
   token: string | null,
   module: number,
   scenario: string,
   level = 1,
-): Promise<"ok" | "locked"> {
-  // Signed out: let the player play (nothing is saved).
-  if (!token) return "ok";
+): Promise<void> {
+  if (!token) return;
   try {
-    const res = await fetch(`${API}/api/progress/start`, {
+    await fetch(`${API}/api/progress/start`, {
       method: "POST",
       headers: headers(token),
       body: JSON.stringify({ module, scenario, level }),
     });
-    // 403 = the server says this level is still locked. Any other result, even an error, lets the player continue.
-    return res.status === 403 ? "locked" : "ok";
-  // Server unreachable: do not block the player.
   } catch {
-    return "ok";
+    /* counting an attempt must never block the game */
   }
 }
 
-// POST /api/progress/complete: called when the final beat of a level is reached. Saves score, badge and unlocks on the server.
+// POST /api/progress/complete: called when the final beat of a level is reached. Saves score and badge on the server.
 export async function saveCompletion(
   token: string | null,
   module: number,

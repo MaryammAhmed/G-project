@@ -20,7 +20,6 @@ type ModuleProgress = {
   completed: boolean;
   best_score: number;
   attempts: number;
-  unlocked: boolean;
 };
 
 type EarnedBadge = { id: string; title: string; icon: string; module: number; level: number };
@@ -29,7 +28,6 @@ type ProgressResponse = {
   modules: ModuleProgress[];
   levels?: { module: number; level: number; completed: boolean; badge_title: string; badge_icon: string }[];
   badges?: EarnedBadge[];
-  unlocked: number[];
   total_score: number;
 };
 
@@ -199,16 +197,14 @@ export default function ProfilePage() {
                   {progress.modules.map((m) => {
                     const meta = MODULE_META[m.module];
                     const isDone = m.completed;
-                    const isUnlocked = m.unlocked;
 
                     return (
                       <div 
                         key={m.module} 
                         className="relative overflow-hidden rounded-xl border p-5 transition-all"
                         style={{ 
-                          borderColor: isDone ? `${meta.color}80` : isUnlocked ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.05)",
-                          background: isDone ? `${meta.color}10` : "rgba(10,15,30,0.6)",
-                          opacity: isUnlocked ? 1 : 0.6
+                          borderColor: isDone ? `${meta.color}80` : "rgba(255,255,255,0.2)",
+                          background: isDone ? `${meta.color}10` : "rgba(10,15,30,0.6)"
                         }}
                       >
                         <div className="flex justify-between items-start mb-4">
@@ -218,8 +214,8 @@ export default function ProfilePage() {
                               <span>{meta.icon}</span> {locale === "ar" ? t(MODULE_TITLE_KEYS[m.module]) : meta.title}
                             </h3>
                           </div>
-                          <span className="text-2xl" title={isDone ? t("profile.secured") : isUnlocked ? t("profile.unlocked") : t("profile.locked")}>
-                            {isDone ? "✅" : isUnlocked ? "🔓" : "🔒"}
+                          <span className="text-2xl" title={isDone ? t("profile.secured") : t("profile.unlocked")}>
+                            {isDone ? "✅" : "🔓"}
                           </span>
                         </div>
                         

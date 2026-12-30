@@ -1,8 +1,8 @@
 "use client";
 
 /*
-  The path inside one realm. Five levels, in order.
-  A level opens when the previous one is finished (server if signed in, this browser if not).
+  The path inside one realm. Five levels, all open: play them in any order.
+  The first unfinished one is highlighted as the suggested next step.
 
   Design: levels on the left, skeleton mascot on the right, purple base with waves
   pinned to the bottom of the screen. Each mission's `accent` colour tints the glow,
@@ -14,7 +14,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Mission } from "@/lib/mission/types";
 import { useAuth } from "@/context/AuthContext";
-import { fetchProgress, levelDone, levelUnlocked } from "@/lib/progress";
+import { fetchProgress, levelDone } from "@/lib/progress";
 import type { ProgressSnapshot } from "@/lib/progress";
 import { localizeMission, localizeMissionBlurb } from "@/lib/mission/localization";
 import { useI18n } from "@/lib/i18n";
@@ -49,11 +49,10 @@ export default function LevelPath({
 
   const states = localizedMission.levels.map((level) => ({
     level,
-    open: ready && levelUnlocked(mission.module, level.level, snap),
     done: ready && levelDone(mission.module, level.level, snap),
   }));
   const doneCount = states.filter((s) => s.done).length;
-  const nextUp = states.find((s) => s.open && !s.done);
+  const nextUp = ready ? states.find((s) => !s.done) : undefined;
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#0d0618] text-[#f5f3ff]">
@@ -121,15 +120,14 @@ export default function LevelPath({
             </header>
 
             <ol className="space-y-4">
-              {states.map(({ level, open, done }) => {
+              {states.map(({ level, done }) => {
                 const isNext = nextUp?.level.level === level.level;
                 return (
                   <li key={level.level}>
                     <button
                       type="button"
-                      disabled={!open}
-                      onClick={() => open && router.push(`${hrefBase}/${level.level}`)}
-                      className="group flex w-full items-center gap-5 rounded-2xl border px-5 py-4 text-start backdrop-blur-md transition duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+                      onClick={() => router.push(`${hrefBase}/${level.level}`)}
+                      className="group flex w-full items-center gap-5 rounded-2xl border px-5 py-4 text-start backdrop-blur-md transition duration-200 hover:-translate-y-0.5"
                       style={{
                         borderColor: done || isNext ? accent : "rgba(255,255,255,.14)",
                         background: done ? `${accent}1f` : "rgba(17,19,41,.62)",
@@ -145,16 +143,16 @@ export default function LevelPath({
                         }}
                         aria-hidden="true"
                       >
-                        {done ? "✓" : open ? level.icon : "🔒"}
+                        {done ? "✓" : level.icon}
                       </span>
 
                       <span className="min-w-0 flex-1">
                         <span className="block text-xs tracking-[0.22em] text-[#8f8ba8]" style={MONO}>
-                          {t("mission.level")} {level.level} {done ? t("mission.cleared") : open ? t("mission.open") : t("mission.locked")}
+                          {t("mission.level")} {level.level} {done ? t("mission.cleared") : t("mission.open")}
                         </span>
                         <span className="block text-xl font-bold">{level.title}</span>
                         <span className="block text-sm text-[#b8b5c9]">
-                          {done ? level.badge : open ? `${t("mission.badge")} ${level.badge}` : t("mission.finishPrevious")}
+                          {done ? level.badge : `${t("mission.badge")} ${level.badge}`}
                         </span>
                       </span>
 
