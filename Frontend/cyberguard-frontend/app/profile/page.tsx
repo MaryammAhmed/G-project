@@ -31,19 +31,21 @@ type ProgressResponse = {
   total_score: number;
 };
 
-const BADGE_COLORS = ["#34D399", "#22D3EE", "#A855F7", "#FBBF24"];
+const BADGE_COLORS = ["#34D399", "#22D3EE", "#A855F7", "#FBBF24", "", "#FB923C"];
 
 const MODULE_META: Record<number, { icon: string; title: string; color: string }> = {
   1: { icon: "🔐", title: "Locked Out", color: "#34D399" },
   2: { icon: "🎣", title: "Phished", color: "#22D3EE" },
   3: { icon: "🎭", title: "Manipulated", color: "#A855F7" },
   4: { icon: "🤖", title: "Overshared", color: "#FBBF24" },
+  6: { icon: "🏢", title: "Breached", color: "#FB923C" },
 };
 const MODULE_TITLE_KEYS: Record<number, TranslationKey> = {
   1: "profile.module.vault",
   2: "profile.module.phish",
   3: "profile.module.social",
   4: "profile.module.ai",
+  6: "profile.module.work",
 };
 
 export default function ProfilePage() {
@@ -182,7 +184,7 @@ export default function ProfilePage() {
                 </div>
                 <div className="rounded-xl border border-cyan-300/30 bg-cyan-300/5 p-4 text-center">
                   <p className="text-[10px] tracking-widest text-cyan-300/70 mb-1" style={MONO}>{t("profile.modulesSecured")}</p>
-                  <p className="text-3xl font-black text-cyan-300" style={MONO}>{completedCount} / 4</p>
+                  <p className="text-3xl font-black text-cyan-300" style={MONO}>{completedCount} / {progress.modules.length}</p>
                 </div>
                 <div className="rounded-xl border border-emerald-300/30 bg-emerald-300/5 p-4 text-center">
                   <p className="text-[10px] tracking-widest text-emerald-300/70 mb-1" style={MONO}>{t("profile.totalAttempts")}</p>

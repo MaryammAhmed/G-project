@@ -107,6 +107,7 @@ function TackleBox({ onNext }: { onNext: () => void }) {
 // IntroScene = generic opening animation. scenes = backdrops, stages, wave decoration and CSS.
 // CompanionSkeleton = the animated character that reacts to the player's mood.
 import IntroScene from "./IntroScene";
+import WorkStage from "./WorkStage";
 import { MOODS, SCENE_CSS, SceneBackdrop, SceneStage, Waves } from "./scenes";
 import type { AppState, StageKey, VirusState } from "./scenes";
 import type { InboxState } from "./Phished/Phishedscenes";
@@ -140,6 +141,7 @@ import { ORACLE_CHECKPOINTS } from "@/lib/mission/OverShared";
 
 // Module 1 (passwords, called "Vault" in code): its tasks, intro, scenes and checkpoints.
 import OracleTask, { AI_TASK_MAX_XP } from "@/components/game/OracleTasks";
+import WKTask, { WK_TASK_MAX_XP } from "@/components/game/WKTasks";
 import PWTask, { PW_TASK_MAX_XP } from "@/components/game/PWTasks";
 import VaultIntro from "@/components/mission/intros/LockedOutIntro";
 import {
@@ -191,6 +193,7 @@ const HARD_MODULES: Record<number, string[]> = {
   2: MIRAGE_CHECKPOINTS,
   3: WHISPER_CHECKPOINTS,
   4: ORACLE_CHECKPOINTS,
+  6: [],
 };
 
 // Helper type: pick one specific beat type, e.g. BeatOf<"decision">
@@ -234,6 +237,8 @@ function sceneFor(beat: Beat, module: number): StageKey {
       return "room";
     case "ai-task":
       return "phone";
+    case "wk-task":
+      return "network";
     case "ph-task":
       return "inbox"; // ───────────── EDIT 3 · sceneFor() ─────────────
     default:
@@ -272,6 +277,7 @@ const STAGE: Record<Beat["type"], string> = {
   "live-inspector": "FINAL EXAM",
   "se-task": "THREAT ASSESSMENT",
   "ai-task": "SAFE AI SORT",
+  "wk-task": "WORKPLACE DRILL",
   "pw-task": "PASSWORD LAB",
   "ph-task": "PHISHING LAB", // ───────────── EDIT 4 · STAGE ─────────────
 };
@@ -294,6 +300,7 @@ const STAGE_TRANSLATION_KEYS: Record<Beat["type"], TranslationKey> = {
   "live-inspector": "stage.liveInspector",
   "se-task": "stage.socialTask",
   "ai-task": "stage.aiTask",
+  "wk-task": "stage.workTask",
   "pw-task": "stage.passwordTask",
   "ph-task": "stage.phishTask",
 };
@@ -478,13 +485,8 @@ async function getFeedback(
     const finalText = source === "ai" ? text : (choice.fallback || text);
     return { text: finalText, source };
   } catch {
-    // Any failure: show a safe authored message (a fixed Arabic line, or the choice's own fallback).
-    return {
-      text: language === "ar"
-        ? "تحقّق من تفاصيل الموقف قبل اتخاذ القرار. استخدم التطبيق أو الموقع الرسمي لحماية حسابك."
-        : choice.fallback,
-      source: "fallback",
-    };
+    // Any failure: explain this choice with its own written lesson (already in the player's language).
+    return { text: choice.fallback, source: "fallback" };
   } finally {
     clearTimeout(timer); // always stop the timer, whether we succeeded or failed
   }
@@ -866,7 +868,7 @@ function BeatView({
 
         {/* All the hands-on task types are drawn inside this one wrapper.
             Only one of the blocks below shows, depending on beat.type. */}
-        {["se-task", "ai-task", "pw-task", "ph-task", "passphrase", "otp", "csi-investigate"].includes(beat.type) && (
+        {["wk-task", "se-task", "ai-task", "pw-task", "ph-task", "passphrase", "otp", "csi-investigate"].includes(beat.type) && (
           <div className="flex w-full flex-col">
             {/* Social-engineering task (module 3). `task` picks which mini-game; default "gauntlet". */}
             {beat.type === "se-task" && (
@@ -884,6 +886,11 @@ function BeatView({
                 onMood={onMood}
                 onComplete={finishTask}
               />
+            )}
+
+            {/* Workplace task (module 6). */}
+            {beat.type === "wk-task" && (
+              <WKTask task={beat.task} onMood={onMood} onComplete={finishTask} />
             )}
 
             {/* Password task (module 1). Default mini-game "guess". */}
@@ -989,7 +996,7 @@ export default function MissionPlayer({
   hubHref?: string;
   opening?: boolean;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   // ---- STATE: values that change while playing; changing one redraws the screen ----
   const [index, setIndex] = useState(0); // which beat the player is on
   const [xp, setXp] = useState(0); // XP earned
@@ -1054,6 +1061,7 @@ export default function MissionPlayer({
     if (b.type === "live-inspector") return sum + 50;
     if (b.type === "se-task") return sum + SE_TASK_MAX_XP[b.task ?? "gauntlet"];
     if (b.type === "ai-task") return sum + AI_TASK_MAX_XP[b.task ?? "switchboard"];
+    if (b.type === "wk-task") return sum + WK_TASK_MAX_XP[b.task];
     if (b.type === "pw-task") return sum + PW_TASK_MAX_XP[b.task ?? "guess"];
     // ───────────── EDIT 9 · maxXp reduce: add one line ─────────────
     if (b.type === "ph-task") return sum + PH_TASK_MAX_XP[b.task ?? "domain"];
@@ -1171,6 +1179,7 @@ export default function MissionPlayer({
         "damage-control",
         "se-task",
         "ai-task",
+        "wk-task",
         "pw-task",
         "ph-task", // ───────────── EDIT 9b · hands-on array ─────────────
       ].includes(beat.type)
@@ -1419,6 +1428,8 @@ export default function MissionPlayer({
             <WhisperStage scene={wScene} mood={mood} />
           ) : isOracle ? (
             <OracleStage scene={oScene} mood={mood} />
+          ) : mission.module === 6 ? (
+            <WorkStage beatId={beat.id} mood={mood} locale={locale} />
           ) : (
             <SceneStage scene={scene} mood={mood} virus={virus} app={app} />
           )}

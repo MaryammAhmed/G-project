@@ -59,14 +59,15 @@ interface Realm {
   y: number;
 }
 
-// Islands are spaced exactly 280 apart and alternate low / high / low / high / low,
+// Islands are spaced exactly 232 apart and alternate high / low,
 // with equal margins on the left and right.
 const BASE_MISSIONS: Realm[] = [
-  { id: "vault", order: 1, title: "Locked Out", brief: "Strong passwords and 2FA stop hackers.", href: "/mission/vault", status: "available", color: "#34D399", x: 140, y: 450 },
-  { id: "mirage", order: 2, title: "Phished", brief: "Spot fake emails and scams.", href: "/mission/spot-the-phish", status: "available", color: "#22D3EE", x: 420, y: 335 },
-  { id: "whisper", order: 3, title: "Manipulated", brief: "Outsmart fake calls and mind games.", href: "/mission/social-engineering", status: "available", color: "#A855F7", x: 700, y: 450 },
-  { id: "oracle", order: 4, title: "Overshared", brief: "Stop leaking secrets to AI.", href: "/mission/safe-ai", status: "available", color: "#FBBF24", x: 980, y: 335 },
-  { id: "takeover", order: 5, title: "The Takeover", brief: "Face the rogue AI. Prove what you learned.", href: "/mission/takeover", status: "available", color: "#fb4b5b", x: 1260, y: 450 },
+  { id: "vault", order: 1, title: "Locked Out", brief: "Strong passwords and 2FA stop hackers.", href: "/mission/vault", status: "available", color: "#34D399", x: 120, y: 335 },
+  { id: "mirage", order: 2, title: "Phished", brief: "Spot fake emails and scams.", href: "/mission/spot-the-phish", status: "available", color: "#22D3EE", x: 352, y: 450 },
+  { id: "whisper", order: 3, title: "Manipulated", brief: "Outsmart fake calls and mind games.", href: "/mission/social-engineering", status: "available", color: "#A855F7", x: 584, y: 335 },
+  { id: "oracle", order: 4, title: "Overshared", brief: "Stop leaking secrets to AI.", href: "/mission/safe-ai", status: "available", color: "#FBBF24", x: 816, y: 450 },
+  { id: "breached", order: 5, title: "Breached", brief: "Stop real attacks inside a company.", href: "/mission/breached", status: "available", color: "#FB923C", x: 1048, y: 335 },
+  { id: "takeover", order: 6, title: "The Takeover", brief: "Face the rogue AI. Prove what you learned.", href: "/mission/takeover", status: "available", color: "#fb4b5b", x: 1280, y: 450 },
 ];
 
 const MISSION_COPY_KEYS: Record<string, [TranslationKey, TranslationKey]> = {
@@ -74,10 +75,11 @@ const MISSION_COPY_KEYS: Record<string, [TranslationKey, TranslationKey]> = {
   mirage: ["map.phishTitle", "map.phishBrief"],
   whisper: ["map.socialTitle", "map.socialBrief"],
   oracle: ["map.aiTitle", "map.aiBrief"],
+  breached: ["map.workTitle", "map.workBrief"],
   takeover: ["map.takeoverTitle", "map.takeoverBrief"],
 };
 
-const MODULE_OF: Record<string, number> = { vault: 1, mirage: 2, whisper: 3, oracle: 4 };
+const MODULE_OF: Record<string, number> = { vault: 1, mirage: 2, whisper: 3, oracle: 4, breached: 6 };
 
 function wavePath(y: number, amp: number, step = 100, len = 3800): string {
   let d = `M-1000 ${y} q${step / 2} ${-amp} ${step} 0`;
@@ -263,6 +265,23 @@ function OracleArt({ kind, color }: { kind: boolean; color: string }) {
   );
 }
 
+/* An office block. On hover the red (attacked) windows turn green. */
+function OfficeArt({ hov, color }: { hov: boolean; color: string }) {
+  return (
+    <g>
+      <Islet color={color} />
+      <g style={{ filter: `drop-shadow(0 0 ${hov ? 16 : 6}px ${color})`, transition: "filter .3s" }}>
+        <rect x="-50" y="-112" width="100" height="146" rx="8" fill="#171c28" stroke={color} strokeWidth="3" />
+        <rect x="-14" y="4" width="28" height="30" rx="3" fill="#05070d" stroke={color} strokeWidth="2" />
+        {[-96, -68, -40, -12].flatMap((y, row) => [-36, -10, 16].map((x, col) => {
+          const hit = (row * 3 + col) % 4 === 1;
+          return <rect key={`${x}${y}`} x={x} y={y} width="20" height="14" rx="2" className={hit && !hov ? "mp-blink" : ""} style={{ fill: hit ? (hov ? "#4ade80" : "#ef4444") : "#fde68a", transition: "fill .35s" }} />;
+        }))}
+      </g>
+    </g>
+  );
+}
+
 function TakeoverArt({ hov, color }: { hov: boolean; color: string }) {
   return (
     <g>
@@ -287,6 +306,7 @@ function RealmArt({ realm, hov }: { realm: Realm; hov: boolean }) {
         {realm.id === "mirage" && <MirageArt hov={hov} color={realm.color} />}
         {realm.id === "whisper" && <WhisperArt hov={hov} color={realm.color} />}
         {realm.id === "oracle" && <OracleArt kind={hov} color={realm.color} />}
+        {realm.id === "breached" && <OfficeArt hov={hov} color={realm.color} />}
         {realm.id === "takeover" && <TakeoverArt hov={hov} color={realm.color} />}
       </g>
       {done && (
@@ -537,7 +557,7 @@ export default function MissionMapPage() {
           style={{ left: `${(r.x / W) * 100}%`, top: `${((r.y - 45) / H) * 100}%`, width: `${(240 / W) * 100}%`, height: `${(290 / H) * 100}%` } as CSSProperties}
         >
           <span className="pointer-events-none absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-0.5 whitespace-nowrap" style={{ bottom: "-1.75rem" }}>
-            <span className="rounded bg-[#050611]/95 px-1.5 py-0.5 font-bold tracking-widest" style={{ ...MONO, fontSize: "clamp(8px, .72cqw, 12px)", color: r.color }}>{t("mission.level")} 0{r.order}</span>
+            <span className="rounded bg-[#050611]/95 px-1.5 py-0.5 font-bold tracking-widest" style={{ ...MONO, fontSize: "clamp(8px, .72cqw, 12px)", color: r.color }}>{t("map.realm")} 0{r.order}</span>
             <span className="rounded bg-[#050611]/95 px-1.5 py-0.5 font-bold text-[#f5f3ff]" style={{ ...MONO, fontSize: "clamp(9px, .8cqw, 13px)" }}>{r.title}</span>
           </span>
         </button>

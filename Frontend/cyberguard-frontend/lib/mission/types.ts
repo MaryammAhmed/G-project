@@ -24,6 +24,8 @@ export type AITaskId =
   | "xray"           // L4 Detect and safely handle prompt injection
   | "switchboard";   // L5 Apply every skill in the AI breach simulation
 
+// The five hands-on tasks of the workplace realm ("Breached", module 6). A "wk-task" beat picks one with `task`.
+export type WKTaskId = "inbox" | "invoice" | "call" | "redgate" | "redact";
 
 // Choice = one answer option AFTER make.ts processed it: id (a/b/c/d), text, correct, the teaching sentence (fallback) and the severe flag.
 export interface Choice {
@@ -167,6 +169,8 @@ export type Beat =
   | { type: "se-task"; id: string; say: string; hint?: string; task?: SETaskId; mood?: Mood }
   // ---- Module 4 (safe AI) ----
   | { type: "ai-task"; id: string; say: string; hint?: string; task?: AITaskId; mood?: Mood }
+  // ---- Module 6 (workplace) ----
+  | { type: "wk-task"; id: string; say: string; hint?: string; task: WKTaskId; mood?: Mood }
   // ---- CSI Investigation beat (Module 2) ----
   | {
       type: "csi-investigate";

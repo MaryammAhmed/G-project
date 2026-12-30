@@ -39,7 +39,7 @@ type UserRow = {
   username: string;
   email: string | null; // can be missing, so it may be null
   is_admin: boolean;
-  modules_completed: number; // how many of the 4 realms they finished
+  modules_completed: number; // how many of the 5 realms they finished
 };
 
 // One user's detailed progress, as returned by GET /api/admin/users/{id}/progress
@@ -282,7 +282,7 @@ export default function AdminPage() {
                       where there is enough room to show the email on one line. */}
                       <td className="break-all px-3 py-2 text-slate-400 sm:break-normal">{u.email || "—"}</td>
                       {/* How many realms (modules) the user completed, out of 4 */}
-                      <td className="whitespace-nowrap px-3 py-2 text-slate-300">{u.modules_completed} / 4</td>
+                      <td className="whitespace-nowrap px-3 py-2 text-slate-300">{u.modules_completed} / 5</td>
 
                       {/* ACTIONS CELL
                           whitespace-nowrap = text inside can never wrap to a new line.

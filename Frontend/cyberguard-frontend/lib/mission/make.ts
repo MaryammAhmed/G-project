@@ -14,7 +14,7 @@ export function shuffle<T>(array: T[]): T[] {
 */
 
 // Type-only imports: they are erased at build time and only help TypeScript check the code.
-import type { AITaskId, Beat, Choice, LevelSpec, Mission, Mood, PHTaskId, PWTaskId, SETaskId } from "./types";
+import type { AITaskId, Beat, Choice, LevelSpec, Mission, Mood, PHTaskId, PWTaskId, SETaskId, WKTaskId } from "./types";
 
 // Re-export, so the level files can import LevelSpec from this file together with the helper functions.
 export type { LevelSpec };
@@ -67,6 +67,10 @@ export function phishScale(id: string, say: string, mood: Mood = "alert"): Beat 
 
 export function ai(id: string, say: string, task: AITaskId): Beat {
   return { id, type: "ai-task", say, task, mood: "alert", hint: "Read the example first. Then it is your turn." };
+}
+
+export function wk(id: string, say: string, task: WKTaskId): Beat {
+  return { id, type: "wk-task", say, task, mood: "alert", hint: "Read the instructions, then start. You see the result of every step at once." };
 }
 
 // finish(): the LAST beat of a level (the recap). Reaching it is what makes the game save the completion (see lib/progress.ts).

@@ -42,6 +42,7 @@ const MODULES: { id: ModId; name: string; color: string; topic: string; line: st
   { id: "mirage", name: "PHISHED", color: "#22D3EE", topic: "Phishing", line: "Cut the line before it bites." },
   { id: "whisper", name: "MANIPULATED", color: "#A855F7", topic: "Social engineering", line: "Verify the voice." },
   { id: "oracle", name: "OVERSHARED", color: "#FBBF24", topic: "Safe AI use", line: "Guard what you type." },
+  { id: "breached", name: "BREACHED", color: "#FB923C", topic: "Attacks at work", line: "Protect the whole team." },
 ];
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
@@ -107,6 +108,7 @@ function ModIcon({ id, color }: { id: ModId; color: string }) {
       {id === "mirage" && (<><path d="M12 3v8" {...p} /><path d="M12 11a4 4 0 1 0 4 4" {...p} /><circle cx="12" cy="3.5" r="1.4" fill={color} /></>)}
       {id === "whisper" && (<><path d="M5 5h6l1.5 4-2.5 1.5a10 10 0 0 0 4.5 4.5L16 12.5l4 1.5v6h-1C10.7 20 4 13.3 4 5Z" {...p} /></>)}
       {id === "oracle" && (<><circle cx="12" cy="12" r="8" {...p} /><circle cx="12" cy="12" r="3" fill={color} /></>)}
+      {id === "breached" && (<><rect x="5" y="3" width="14" height="18" rx="1.5" {...p} /><path d="M9 8h1M14 8h1M9 12h1M14 12h1M10 21v-4h4v4" {...p} /></>)}
     </svg>
   );
 }
@@ -262,7 +264,7 @@ export default function Login() {
                       <span className="block text-[11px] font-bold tracking-[0.2em]" style={{ ...MONO, color: i === active ? m.color : "#f5f3ff" }}>{locale === "ar" ? t(MODULE_TRANSLATION_KEYS[m.id].name) : m.name}</span>
                       <span className="block text-[11px] text-text-secondary">{locale === "ar" ? t(MODULE_TRANSLATION_KEYS[m.id].topic) : m.topic}</span>
                     </span>
-                    <span className="text-[10px]" style={{ ...MONO, color: i === active ? m.color : "#77748c" }}>{i === active ? t("auth.missionOpen") : t("auth.missionLocked")}</span>
+                    <span className="text-[10px]" style={{ ...MONO, color: i === active ? m.color : "#77748c" }}>{t("auth.missionOpen")}</span>
                   </button>
                 </li>
               ))}

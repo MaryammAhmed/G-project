@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n";
 import type { Beat, Mission } from "../types";
+import { breachedTranslation } from "./breached";
 import { oracleTranslation } from "./oracle";
 import { phishTranslation } from "./phish";
 import { socialTranslation } from "./social";
@@ -11,6 +12,7 @@ const translations: MissionTranslationMap = {
   "spot-the-phish": phishTranslation,
   "social-engineering": socialTranslation,
   "safe-ai": oracleTranslation,
+  breached: breachedTranslation,
 };
 
 function localizeBeat(beat: Beat, translation: BeatTranslation): Beat {
@@ -90,7 +92,7 @@ export function localizeMissionBadge(
   fallback: string,
 ): string {
   if (locale !== "ar") return fallback;
-  const missionId = ["", "vault", "spot-the-phish", "social-engineering", "safe-ai"][module];
+  const missionId = ["", "vault", "spot-the-phish", "social-engineering", "safe-ai", "", "breached"][module];
   return missionId ? translations[missionId]?.levels[level]?.badge ?? fallback : fallback;
 }
 

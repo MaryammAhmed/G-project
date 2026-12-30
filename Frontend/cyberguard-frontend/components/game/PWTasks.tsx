@@ -61,13 +61,13 @@ interface TaskCallbacks {
 }
 
 /* Play a sound effect; silently ignored if the browser blocks audio. */
-function snd(kind: SfxKind) {
+export function snd(kind: SfxKind) {
   try { ensureAudio(); sfx(kind); } catch {}
 }
 
 /* ---------- CSS for this file's animations ---------- */
 // CSS classes and keyframes used only by this file (they start with pw-).
-const PW_CSS = `
+export const PW_CSS = `
 @keyframes pwIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes pwShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px) rotate(-5deg); } 50% { transform: translateX(5px) rotate(5deg); } 75% { transform: translateX(-5px) rotate(-5deg); } }
 @keyframes pwPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(251,75,91,0.7); } 50% { box-shadow: 0 0 40px 10px rgba(251,75,91,0); } }
@@ -85,7 +85,7 @@ const PW_CSS = `
    SHARED UI (unchanged look from your version)
    ====================================================================== */
 // Panel: the common bordered card with a coloured title bar. The colour comes from the realm accent (var(--c)).
-function Panel({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
+export function Panel({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   return (
     <section className="pw-in overflow-hidden rounded-2xl border bg-[#111329]/85 backdrop-blur" style={{ borderColor: "color-mix(in srgb, var(--c) 40%, transparent)", boxShadow: "0 0 28px color-mix(in srgb, var(--c) 16%, transparent)" }}>
       <header className="flex items-center justify-between gap-3 border-b px-4 py-2" style={{ borderColor: "color-mix(in srgb, var(--c) 25%, transparent)", background: "color-mix(in srgb, var(--c) 10%, transparent)" }}>
@@ -98,7 +98,7 @@ function Panel({ title, right, children }: { title: string; right?: ReactNode; c
 }
 
 // Btn: the standard solid button in the realm colour.
-function Btn({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
+export function Btn({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} className="rounded-xl px-6 py-3 text-sm font-semibold tracking-wide text-[#070711] transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30" style={{ background: "var(--c)" }}>
       {children}
@@ -108,7 +108,7 @@ function Btn({ children, onClick, disabled }: { children: ReactNode; onClick: ()
 
 /* End-of-task card. The Continue button is the ONLY place a task calls onComplete,
    so the player always sees what they learned before the game moves on. */
-function Summary({ title, score, max, lines, onDone }: { title: string; score: number; max: number; lines: string[]; onDone: () => void }) {
+export function Summary({ title, score, max, lines, onDone }: { title: string; score: number; max: number; lines: string[]; onDone: () => void }) {
   const { locale } = useI18n();
   return (
     <Panel title={localize(locale, "TASK COMPLETE", "اكتملت المهمة")}>
