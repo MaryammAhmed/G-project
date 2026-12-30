@@ -6,22 +6,25 @@
   ponytail: results stay in this browser. Save them on the server when managers need them in the report.
 */
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import Link from "next/link";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
+import CompanionSkeleton from "@/components/mission/CompanionSkeleton";
 import { useI18n } from "@/lib/i18n";
 import { ensureAudio, sfx } from "@/lib/mission/audio";
 import { buildShift, clock, FRESH, isOver, remember, step, summary, type Channel, type Desk, type Memory, type Move, type Option, type Pair, type ShiftEvent, type Trick } from "@/lib/shift/engine";
 import { CONTACTS, FINANCE } from "@/lib/shift/finance";
+import NightOffice from "./NightOffice";
 import "./shift.css";
 
 const KEY = "cg-shift";
 type App = Channel | "records";
-const APPS: { id: App; icon: string; name: Pair }[] = [
-  { id: "mail", icon: "✉️", name: ["Mail", "البريد"] },
-  { id: "chat", icon: "💬", name: ["Chat", "الدردشة"] },
-  { id: "phone", icon: "📞", name: ["Phone", "الهاتف"] },
-  { id: "records", icon: "📇", name: ["Directory", "الدليل"] },
+/** tip: what the mascot says while this program is open. The same for real and fake messages, so it never gives one away. */
+const APPS: { id: App; icon: string; colour: string; name: Pair; tip: Pair }[] = [
+  { id: "mail", icon: "✉️", colour: "#22d3ee", name: ["Mail", "البريد"], tip: ["Who sent it? Where does it want to take you?", "من أرسلها؟ وإلى أين تريد أن تأخذك؟"] },
+  { id: "chat", icon: "💬", colour: "#4ade80", name: ["Chat", "الدردشة"], tip: ["A name and a photo are easy to copy.", "من السهل نسخ الاسم والصورة."] },
+  { id: "phone", icon: "📞", colour: "#ec4899", name: ["Phone", "الهاتف"], tip: ["You can always hang up and call back.", "يمكنك دائمًا إنهاء المكالمة ومعاودة الاتصال."] },
+  { id: "records", icon: "📇", colour: "#f6c453", name: ["Directory", "الدليل"], tip: ["These numbers are the real ones.", "هذه هي الأرقام الحقيقية."] },
 ];
 const TRICKS: Record<Trick, Pair> = {
   link: ["Fake sign-in page", "صفحة دخول مزيفة"],
@@ -30,6 +33,14 @@ const TRICKS: Record<Trick, Pair> = {
   code: ["Asking for your sign-in code", "طلب رمز الدخول"],
   data: ["Asking for private staff data", "طلب بيانات الموظفين الخاصة"],
 };
+
+const RANKS: Pair[] = [["Rookie", "مبتدئ"], ["Rookie", "مبتدئ"], ["On guard", "يقِظ"], ["Sharp eye", "عين ثاقبة"], ["Human firewall", "جدار حماية بشري"]];
+const colour = (c: string) => ({ "--c": c }) as CSSProperties;
+/** A sender's picture: first letter on a colour that always belongs to that name. */
+function Face({ name, seed }: { name: string; seed: string }) {
+  const hue = [...seed].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 360, 7);
+  return <span className="sh-who" style={{ "--h": hue } as CSSProperties} aria-hidden="true">{[...name][0]}</span>;
+}
 
 function readMemory(raw: string): Memory {
   try {
@@ -63,6 +74,8 @@ export default function ShiftDesk() {
   const over = !!desk && isOver(desk);
   const running = !!desk && !over && !paused;
   const newest = desk?.open.at(-1)?.event;
+  const total = desk ? desk.log.length + desk.open.length + desk.waiting.length : 1;
+  const progress = desk ? desk.log.length / total : 0;
   const alarm = desk?.open.find((o) => o.event.alarm)?.event;
 
   // One office minute per second.
@@ -124,10 +137,11 @@ export default function ShiftDesk() {
 
   const bar = (
     <header className="sh-bar">
-      <strong>Harbor Foods</strong>
+      <strong className="sh-kick">HARBOR FOODS</strong>
       {desk && !over && (
         <>
-          <span className="tabular-nums" dir="ltr">🕘 {clock(desk.minute)}</span>
+          <span className="sh-clock tabular-nums" dir="ltr">{clock(desk.minute)}</span>
+          <span className="sh-day" role="progressbar" aria-label={tx(["Shift progress", "التقدم في النوبة"])} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><i style={{ width: `${progress * 100}%` }} /></span>
           <button type="button" className="sh-btn" aria-pressed={paused} onClick={() => setPaused(!paused)}>{paused ? tx(["▶ Resume", "▶ استئناف"]) : tx(["⏸ Pause", "⏸ إيقاف مؤقت"])}</button>
           <button type="button" className="sh-btn" aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? tx(["🔊 Sound on", "🔊 الصوت مفعّل"]) : tx(["🔇 Sound off", "🔇 الصوت متوقف"])}</button>
         </>
@@ -143,16 +157,17 @@ export default function ShiftDesk() {
   if (!desk) {
     return (
       <div className="sh">
+        <NightOffice />
         {bar}
         <main className="sh-scroll">
-          <div className="sh-paper sh-box space-y-4" style={{ background: "var(--win)", padding: "clamp(1.25rem, 4vw, 2.5rem)" }}>
-            <p className="font-semibold" style={{ color: "var(--dim)" }}>{tx(["Finance desk · about 6 minutes", "مكتب المالية · نحو 6 دقائق"])}</p>
-            <h1 className="text-3xl font-bold">{tx(["Your morning at Harbor Foods", "صباحك في هاربر فودز"])}</h1>
-            <p>{tx(["You pay invoices and answer colleagues. Messages and calls come in while you work. Most are ordinary. A few are from criminals, and nobody will tell you which.", "مهمتك دفع الفواتير والرد على الزملاء. تصلك رسائل ومكالمات أثناء العمل. معظمها عادي، وبعضها من محتالين، ولن يخبرك أحد أيها."])}</p>
-            <ul className="list-disc space-y-1 ps-6">
-              <li>{tx(["Deal with everything that lands on your desk.", "تعامل مع كل ما يصل إلى مكتبك."])}</li>
-              <li>{tx(["Not sure? Look at the sender, check the link, or call someone from the directory.", "لست متأكدًا؟ انظر إلى المرسل، أو افحص الرابط، أو اتصل بشخص من الدليل."])}</li>
-              <li>{tx(["What you do now can come back later in the morning.", "ما تفعله الآن قد يعود إليك لاحقًا هذا الصباح."])}</li>
+          <div className="sh-paper sh-card sh-new space-y-5">
+            <p className="sh-kick">{tx(["Finance desk · about 6 minutes", "مكتب المالية · نحو 6 دقائق"])}</p>
+            <h1 className="sh-title">{tx(["Your morning at Harbor Foods", "صباحك في هاربر فودز"])}</h1>
+            <p className="max-w-prose text-lg">{tx(["You pay invoices and answer colleagues. Messages and calls come in while you work. Most are ordinary. A few are from criminals, and nobody will tell you which.", "مهمتك دفع الفواتير والرد على الزملاء. تصلك رسائل ومكالمات أثناء العمل. معظمها عادي، وبعضها من محتالين، ولن يخبرك أحد أيها."])}</p>
+            <ul className="sh-steps">
+              <li className="sh-box"><span aria-hidden="true">📥</span>{tx(["Deal with everything that lands on your desk.", "تعامل مع كل ما يصل إلى مكتبك."])}</li>
+              <li className="sh-box"><span aria-hidden="true">🔎</span>{tx(["Not sure? Look at the sender, check the link, or call someone from the directory.", "لست متأكدًا؟ انظر إلى المرسل، أو افحص الرابط، أو اتصل بشخص من الدليل."])}</li>
+              <li className="sh-box"><span aria-hidden="true">⏳</span>{tx(["What you do now can come back later in the morning.", "ما تفعله الآن قد يعود إليك لاحقًا هذا الصباح."])}</li>
             </ul>
             {memory.last && (
               <p className="sh-box">
@@ -160,7 +175,10 @@ export default function ShiftDesk() {
                 {memory.missed.length ? tx(["The tricks you missed will be back, in some form.", "الحيل التي فاتتك ستعود بشكل ما."]) : tx(["Clean work. Today they are harder to spot.", "عمل نظيف. اليوم سيكون كشفها أصعب."])}
               </p>
             )}
-            <button type="button" className="sh-btn main text-lg" onClick={start}>{tx(["Start the shift", "ابدأ النوبة"])}</button>
+            <div className="relative flex min-h-36 items-center">
+              <button type="button" className="sh-btn main px-8 text-xl" onClick={start}>{tx(["Start the shift", "ابدأ النوبة"])}</button>
+              <div aria-hidden="true"><CompanionSkeleton mood="safe" /></div>
+            </div>
           </div>
         </main>
       </div>
@@ -178,24 +196,27 @@ export default function ShiftDesk() {
     ];
     return (
       <div className="sh">
+        <NightOffice progress={1} />
         {bar}
         <main className="sh-scroll">
-          <div className="sh-paper space-y-5">
-            <h1 className="text-3xl font-bold">{s.missed.length ? tx(["Shift over. Here is how it happened.", "انتهت النوبة. هكذا جرت الأمور."]) : tx(["Shift over. Nobody got past you.", "انتهت النوبة. لم يتجاوزك أحد."])}</h1>
+          <div className="sh-paper sh-card space-y-5">
+            <p className="sh-kick">🛡️ {tx(["Your rank", "رتبتك"])}: {tx(RANKS[s.stopped] ?? RANKS[0])}</p>
+            <h1 className="sh-title">{s.missed.length ? tx(["Shift over. Here is how it happened.", "انتهت النوبة. هكذا جرت الأمور."]) : tx(["Shift over. Nobody got past you.", "انتهت النوبة. لم يتجاوزك أحد."])}</h1>
             <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {tiles.map(([label, value]) => (
-                <div key={label[0]} className="sh-box" style={{ background: "var(--win)" }}><dt style={{ color: "var(--dim)" }}>{tx(label)}</dt><dd className="text-2xl font-bold"><span dir="ltr">{value}</span></dd></div>
+                <div key={label[0]} className="sh-box sh-new"><dt style={{ color: "var(--dim)" }}>{tx(label)}</dt><dd className="text-3xl font-black"><span dir="ltr">{value}</span></dd></div>
               ))}
             </dl>
             {before.last && <p className="font-semibold">{tx([`Attacks stopped last time: ${before.last.stopped} of ${before.last.attacks}. This time: ${s.stopped} of ${s.attacks}.`, `الهجمات التي أوقفتها في المرة السابقة: ${before.last.stopped} من ${before.last.attacks}. هذه المرة: ${s.stopped} من ${s.attacks}.`])}</p>}
             <h2 className="text-xl font-bold">{tx(["Your morning, replayed", "إعادة عرض صباحك"])}</h2>
-            <ol className="space-y-3">
+            <ol className="sh-line space-y-4">
               {desk.log.map(({ at, event, option, checked }) => {
                 const best = event.options.find((o) => o.grade === "good")!;
-                const [icon, colour, word]: [string, string, Pair] = option.grade === "good" ? ["✔", "#15803d", ["Good call", "تصرف صحيح"]] : option.grade === "weak" ? ["▲", "#a14a00", ["Could be better", "يمكن أن يكون أفضل"]] : ["✖", "#b91c36", ["This one hurt", "هذه أضرّت"]];
+                const [icon, tone, word]: [string, string, Pair] = option.grade === "good" ? ["✔", "#4ade80", ["Good call", "تصرف صحيح"]] : option.grade === "weak" ? ["▲", "#f6c453", ["Could be better", "يمكن أن يكون أفضل"]] : ["✖", "#ff7b88", ["This one hurt", "هذه أضرّت"]];
                 return (
-                  <li key={event.id} className="sh-box" style={{ background: "var(--win)", borderInlineStart: `5px solid ${colour}` }}>
-                    <p className="flex flex-wrap items-baseline gap-x-3"><span className="tabular-nums" dir="ltr">{clock(at)}</span><strong>{tx(event.from)}: {tx(event.subject)}</strong><span className="font-bold" style={{ color: colour }}>{icon} {tx(word)}</span></p>
+                  <li key={event.id} className="sh-box" style={colour(tone)}>
+                    <span className="sh-dot" aria-hidden="true">{icon}</span>
+                    <p className="flex flex-wrap items-baseline gap-x-3"><span className="tabular-nums" dir="ltr">{clock(at)}</span><strong>{tx(event.from)}: {tx(event.subject)}</strong><span className="font-bold" style={{ color: tone }}>{tx(word)}</span></p>
                     <p>{tx(["You chose", "اخترت"])}: <strong>{tx(option.label)}</strong>{checked && <> · {tx(["you called to check", "اتصلت للتأكد"])}</>}</p>
                     <p><strong>{event.trick ? `${tx(["Attack", "هجوم"])}: ${tx(TRICKS[event.trick])}. ` : event.after ? "" : `${tx(["Ordinary work", "عمل عادي"])}. `}</strong>{tx(event.clue)}</p>
                     <p>{tx(option.why)}</p>
@@ -222,15 +243,17 @@ export default function ShiftDesk() {
 
   return (
     <div className={`sh ${alarm ? "alarm" : ""}`}>
+      <NightOffice progress={progress} />
       {bar}
       <h1 className="sr-only">{tx(["Your work computer", "حاسوب عملك"])}</h1>
       {alarm && <p role="alert" className="px-4 pt-3 text-center text-lg font-bold">⚠ {tx(["Something you did this morning has come back", "شيء فعلته هذا الصباح عاد إليك"])}</p>}
+      <div className="sh-stage">
       <main className="sh-main" inert={paused}>
         <nav className="sh-apps" aria-label={tx(["Programs", "البرامج"])}>
           {APPS.map((a) => {
             const count = desk.open.filter((o) => o.event.channel === a.id).length;
             return (
-              <button key={a.id} type="button" className={`sh-app ${a.id === "phone" && count ? "sh-ring" : ""}`} aria-pressed={app === a.id}
+              <button key={a.id} type="button" className={`sh-app ${a.id === "phone" && count ? "sh-ring" : ""}`} aria-pressed={app === a.id} style={colour(a.colour)}
                 onClick={() => { setApp(a.id); open(desk.open.find((o) => o.event.channel === a.id)?.event); setApp(a.id); }}>
                 <span aria-hidden="true">{a.icon}</span><span>{tx(a.name)}</span>
                 {count > 0 && <span className="sh-count">{count}<span className="sr-only"> {tx(["waiting", "في الانتظار"])}</span></span>}
@@ -259,16 +282,19 @@ export default function ShiftDesk() {
               {!items.length && <p className="p-4" style={{ color: "var(--dim)" }}>{tx(["Nothing here right now.", "لا شيء هنا الآن."])}</p>}
               {items.map(({ at, event }) => (
                 <button key={event.id} type="button" className="sh-item sh-new" aria-current={event.id === current?.id} onClick={() => open(event)}>
+                  <Face name={tx(event.from)} seed={event.from[0]} />
+                  <span className="min-w-0 flex-1">
                   <span className="flex justify-between gap-2"><strong>{tx(event.from)}</strong><span className="tabular-nums text-sm" dir="ltr">{clock(at)}</span></span>
                   <span className="block" style={{ color: "var(--dim)" }}>{tx(event.subject)}</span>
+                  </span>
                 </button>
               ))}
             </section>
             <section className="sh-read" aria-label={tx(["Message", "الرسالة"])}>
               {!current ? <p style={{ color: "var(--dim)" }}>{tx(["Choose something from the list.", "اختر شيئًا من القائمة."])}</p> : page && current.link ? (
                 <div className="sh-new space-y-4">
-                  <p className="sh-box flex items-center gap-2">🔒 <bdi className="break-all">https://{current.link.url}</bdi></p>
-                  <div className="sh-box space-y-3 text-center" style={{ background: "var(--win)", padding: "2rem 1rem" }}>
+                  <p className="sh-box flex items-center gap-2 font-mono">🔒 <bdi className="break-all">https://{current.link.url}</bdi></p>
+                  <div className="sh-box space-y-3 text-center" style={{ padding: "2.5rem 1rem" }}>
                     <h2 className="text-xl font-bold">{tx(current.link.page)}</h2>
                     {current.trick && <p style={{ color: "var(--dim)" }}><bdi>you@harborfoods.example</bdi> · ••••••••••••</p>}
                     <div className="flex flex-wrap justify-center gap-3">
@@ -300,7 +326,7 @@ export default function ShiftDesk() {
                       {linkShown && <bdi className="sh-box break-all">{current.link.url}</bdi>}
                     </div>
                   )}
-                  <div className="flex flex-wrap gap-3 border-t pt-4" style={{ borderColor: "var(--line)" }}>
+                  <div className="sh-acts">
                     {current.options.filter((o) => !o.onPage).map((o) => <button key={o.id} type="button" className="sh-btn" onClick={() => choose(current, o)}>{tx(o.label)}</button>)}
                   </div>
                 </article>
@@ -309,6 +335,11 @@ export default function ShiftDesk() {
           </>
         )}
       </main>
+      <aside className="sh-pal" aria-label={tx(["Tip", "نصيحة"])}>
+        <p className="sh-say">{tx(alarm ? ["Move fast. What limits the damage?", "تحرّك بسرعة. ما الذي يحد من الضرر؟"] : APPS.find((a) => a.id === app)!.tip)}</p>
+        <div aria-hidden="true"><CompanionSkeleton mood={alarm ? "breach" : "alert"} /></div>
+      </aside>
+      </div>
       <div role="status">{toast && <p className="sh-toast">{tx(toast)}</p>}</div>
     </div>
   );

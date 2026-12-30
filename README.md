@@ -47,7 +47,7 @@ uvicorn main:app --reload --port 8000
 ```
 
 The backend is ready when the terminal shows `Uvicorn running on http://127.0.0.1:8000`.
-Interactive API documentation is available at http://localhost:8000/docs.
+Interactive API documentation is available at http://localhost:8000/docs (local only: it is switched off on Vercel).
 
 ## 4. Run the Frontend (Terminal 2)
 

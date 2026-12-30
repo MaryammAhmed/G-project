@@ -169,6 +169,20 @@ def test_login_tries_are_limited(api):
     assert api.post("/api/login", json={"username": "layla", "password": GOOD}).status_code == 200
 
 
+def test_code_guesses_are_limited(api):
+    register(api)
+    api.post("/api/login", json={"username": "layla", "password": GOOD})
+    right = api.codes["layla@example.com"]
+    wrong = "000000"   # real codes never start with 0
+    for path, body in (("/api/verify-otp", {"username": "layla", "code": wrong}),
+                       ("/api/auth/reset-password", {"email": "layla@example.com", "otp_code": wrong, "new_password": GOOD})):
+        answers = [api.post(path, json=body).status_code for _ in range(21)]
+        assert answers == [400] * 20 + [429], path
+    db(lambda s: s.execute(text("truncate otp_source_rate_limits")))
+    # Five wrong guesses destroyed the code, so even the right one is refused now.
+    assert api.post("/api/verify-otp", json={"username": "layla", "code": right}).status_code == 400
+
+
 def test_ai_limits_are_per_user_and_shared_by_all_servers(api):
     async def tries(s, user_id, n):
         return [await main.under_limit(s, "chat", user_id, limit=3, minutes=1) for _ in range(n)]

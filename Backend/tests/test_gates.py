@@ -480,3 +480,85 @@ def test_reset_password_rejects_when_no_pending_reset(client, monkeypatch):
     )
     assert response.status_code == 400
     assert "No reset code pending" in response.json()["detail"]
+
+
+# ---------------------------------------------------------------- attack checks
+
+# Everything else must demand a sign-in. A new route that forgets it fails this test.
+PUBLIC = {"/api/health", "/api/register", "/api/login", "/api/verify-otp", "/api/resend-otp",
+          "/api/auth/forgot-password", "/api/auth/reset-password", "/api/tts", "/api/certificate/verify"}
+
+
+def test_every_other_route_needs_a_sign_in(client):
+    app.dependency_overrides.pop(get_current_user, None)
+    paths = app.openapi()["paths"]
+    assert PUBLIC <= set(paths)
+    checked = 0
+    for path, methods in paths.items():
+        if path in PUBLIC:
+            continue
+        for method in methods:
+            answer = client.request(method.upper(), path.replace("{user_id}", "1"), json={})
+            assert answer.status_code == 401, f"{method} {path} answered {answer.status_code} without a sign-in"
+            checked += 1
+    assert checked >= 20
+
+
+def test_forged_and_damaged_tokens_are_refused(client):
+    import base64
+    import json
+    import jwt
+    from datetime import datetime, timedelta, timezone
+    app.dependency_overrides.pop(get_current_user, None)
+    soon = datetime.now(timezone.utc) + timedelta(hours=1)
+    key = os.environ["JWT_SECRET_KEY"]
+
+    def part(data):
+        return base64.urlsafe_b64encode(json.dumps(data).encode()).decode().rstrip("=")
+
+    forged = {
+        "no signature": part({"alg": "none", "typ": "JWT"}) + "." + part({"sub": "1", "exp": 9999999999}) + ".",
+        "another key": jwt.encode({"sub": "1", "exp": soon}, "k" * 40, algorithm="HS256"),
+        "another algorithm": jwt.encode({"sub": "1", "exp": soon}, key, algorithm="HS512"),
+        "expired": jwt.encode({"sub": "1", "exp": soon - timedelta(days=1)}, key, algorithm="HS256"),
+        "never expires": jwt.encode({"sub": "1"}, key, algorithm="HS256"),
+        "no user": jwt.encode({"exp": soon}, key, algorithm="HS256"),
+        "odd user": jwt.encode({"sub": "1 or 1=1", "exp": soon}, key, algorithm="HS256"),
+        "garbage": "abc", "empty": "",
+    }
+    for name, token in forged.items():
+        assert client.get("/api/progress", headers={"Authorization": f"Bearer {token}"}).status_code == 401, name
+
+
+def test_answers_carry_safety_headers(client):
+    headers = client.get("/api/health").headers
+    assert headers["cache-control"] == "no-store"
+    assert headers["x-content-type-options"] == "nosniff"
+    assert "default-src 'none'" in headers["content-security-policy"]
+
+
+def _online(code, key="k" * 40):
+    env = {**os.environ, "VERCEL": "1", "JWT_SECRET_KEY": key, "GROQ_API_KEY": "x", "FRONTEND_ORIGINS": "https://game.example",
+           "DATABASE_URL": "postgresql://u@127.0.0.1:1/x"}
+    return subprocess.run([sys.executable, "-c", code], cwd=BACKEND, env=env, capture_output=True, text=True)
+
+
+def test_online_hides_the_docs_and_refuses_other_websites():
+    result = _online("""
+from fastapi.testclient import TestClient
+from main import app
+c = TestClient(app)
+for path in ("/docs", "/redoc", "/openapi.json"):
+    assert c.get(path).status_code == 404, path
+def allowed(origin):
+    return c.get("/api/health", headers={"Origin": origin}).headers.get("access-control-allow-origin")
+assert allowed("https://game.example") == "https://game.example"
+for bad in ("http://localhost:3000", "https://evil.example", "https://game.example.evil.example", "null"):
+    assert allowed(bad) is None, bad
+""")
+    assert result.returncode == 0, result.stderr[-800:]
+
+
+def test_online_refuses_a_short_signing_key():
+    result = _online("import security", key="short")
+    assert result.returncode != 0 and "too short" in result.stderr

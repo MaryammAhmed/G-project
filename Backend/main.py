@@ -93,7 +93,9 @@ from cipher_knowledge import (
 )
 
 load_dotenv()                  # read Backend/.env so the secrets are available
-app = FastAPI()                # the web application; every route attaches to this
+# Online, the interactive docs and the full list of routes are switched off: they are a map for attackers.
+ONLINE = bool(os.environ.get("VERCEL"))
+app = FastAPI(**({"docs_url": None, "redoc_url": None, "openapi_url": None} if ONLINE else {}))
 logger = logging.getLogger(__name__)  # logger named after this file
 
 
@@ -112,11 +114,22 @@ frontend_origins = [
 app.add_middleware(
     CORSMiddleware,
     allow_origins=frontend_origins,   # the deployed frontend(s) that are allowed
-    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",  # any localhost port, for development
-    allow_credentials=True,           # allow cookies and auth headers
-    allow_methods=["*"],              # allow GET, POST, DELETE, and so on
-    allow_headers=["*"],              # allow any header, such as Authorization
+    allow_origin_regex=None if ONLINE else r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",  # any localhost port, for development
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+
+
+@app.middleware("http")
+async def safe_headers(request: Request, call_next):
+    """Answers hold personal data: no browser or proxy may keep a copy, and none may be shown as a web page."""
+    response = await call_next(request)
+    response.headers.setdefault("Cache-Control", "no-store")
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if not request.url.path.startswith(("/docs", "/redoc")):   # the local docs page needs its scripts
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+    return response
 
 
 app.include_router(orgs_router)   # company accounts, reports and certificates
@@ -306,7 +319,9 @@ class OtpVerifyPayload(BaseModel):
 #        -> on a wrong code count it (5th wrong guess destroys the code)
 #        -> on success clear the code and issue a 12-hour token.
 @app.post("/api/verify-otp")
-async def verify_otp(payload: OtpVerifyPayload, db: AsyncSession = Depends(get_db)):
+async def verify_otp(payload: OtpVerifyPayload, request: Request, db: AsyncSession = Depends(get_db)):
+    await throttle(db, "otp-ip", client_ip(request), limit=100, minutes=15)
+    await throttle(db, "otp-try", payload.username, limit=20, minutes=15)
     # with_for_update locks this user's row, so two parallel requests cannot read the same
     # attempt counter and slip past the 5-attempt limit.
     user = await db.scalar(
@@ -317,7 +332,7 @@ async def verify_otp(payload: OtpVerifyPayload, db: AsyncSession = Depends(get_d
         raise HTTPException(status_code=400, detail="No OTP pending for this account")
     if utcnow() > user.otp_expires_at:
         raise HTTPException(status_code=400, detail="OTP expired, please request a new one")
-    if not pwd_context.verify(payload.code, user.otp_code_hash):
+    if not await asyncio.to_thread(pwd_context.verify, payload.code, user.otp_code_hash):
         attempts, locked = note_otp_failure(user.otp_attempts or 0)  # "or 0" handles an empty value
         user.otp_attempts = attempts
         if locked:
@@ -416,7 +431,9 @@ class ResetPasswordPayload(BaseModel):
 # STEPS: lock the row -> reject missing/expired code -> check the code (5 wrong guesses burn it)
 #        -> check the NEW password is strong -> save the new hash and use up the code.
 @app.post("/api/auth/reset-password")
-async def reset_password(payload: ResetPasswordPayload, db: AsyncSession = Depends(get_db)):
+async def reset_password(payload: ResetPasswordPayload, request: Request, db: AsyncSession = Depends(get_db)):
+    await throttle(db, "reset-ip-try", client_ip(request), limit=100, minutes=15)
+    await throttle(db, "reset-try", payload.email.strip().lower(), limit=20, minutes=15)
     # Row lock: parallel attempts share one attempt budget.
     user = await db.scalar(
         select(User).where(func.lower(User.email) == payload.email.strip().lower()).with_for_update()
@@ -431,7 +448,7 @@ async def reset_password(payload: ResetPasswordPayload, db: AsyncSession = Depen
         raise HTTPException(status_code=400, detail="Reset code expired, please request a new one")
     # Wrong code: count it with the same helper as the login code.
     # Only 1,000,000 codes exist, so the fifth wrong guess destroys the code.
-    if not pwd_context.verify(payload.otp_code, user.reset_otp_code_hash):
+    if not await asyncio.to_thread(pwd_context.verify, payload.otp_code, user.reset_otp_code_hash):
         attempts, locked = note_otp_failure(user.reset_otp_attempts or 0)  # "or 0" handles an empty value
         user.reset_otp_attempts = attempts
         if locked:
@@ -448,7 +465,7 @@ async def reset_password(payload: ResetPasswordPayload, db: AsyncSession = Depen
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    user.hashed_password = pwd_context.hash(payload.new_password)  # save the new password hash
+    user.hashed_password = await asyncio.to_thread(pwd_context.hash, payload.new_password)  # save the new password hash
     user.reset_otp_code_hash = None                                # use up the code
     user.reset_otp_expires_at = None
     user.reset_otp_attempts = 0                                    # success clears the failure counter
@@ -630,12 +647,13 @@ async def practice_otp_verify(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    await throttle(db, "practice-try", str(user.id), limit=20, minutes=5)
     if not user.practice_otp_hash:   # no code requested yet, or it was already used
         raise HTTPException(status_code=400, detail="No practice code pending — request one first")
     if utcnow() > user.practice_otp_expires_at:
         raise HTTPException(status_code=400, detail="Code expired")
 
-    correct = pwd_context.verify(payload.code, user.practice_otp_hash)   # True or False
+    correct = await asyncio.to_thread(pwd_context.verify, payload.code, user.practice_otp_hash)   # True or False
     if correct:
         user.practice_otp_hash = None          # delete the code after success (single use)
         user.practice_otp_expires_at = None
@@ -1394,7 +1412,7 @@ def progress_snapshot(rows: list) -> dict:
 # Body for "a mission started". Field(ge=1, le=6) means the value must be from 1 to 6.
 class ProgressStartPayload(BaseModel):
     module: int = Field(ge=1, le=6)
-    scenario: str
+    scenario: str = Field(max_length=40)
     level: int = Field(default=1, ge=1, le=5)
 
 

@@ -14,8 +14,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
+import jwt
 from fastapi import Depends, Header, HTTPException, Request
-from jose import JWTError, jwt
 from passlib.context import CryptContext
 from sqlalchemy import case
 from sqlalchemy.dialects.postgresql import insert
@@ -31,6 +31,10 @@ SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
 if not SECRET_KEY:
     # Refuse to start without it: anyone could forge tokens signed with a known default.
     raise RuntimeError("JWT_SECRET_KEY is required. Set it in Backend/.env.")
+
+# Online, a short key could be guessed offline from one captured token, and then every account is open.
+if os.environ.get("VERCEL") and len(SECRET_KEY) < 32:
+    raise RuntimeError("JWT_SECRET_KEY is too short. Make one with: python -c \"import secrets; print(secrets.token_urlsafe(48))\"")
 
 TOKEN_HOURS = 12
 
@@ -60,9 +64,10 @@ async def get_current_user(
         raise HTTPException(status_code=401, detail="Missing token")
     try:
         # Only HS256 is accepted (blocks algorithm tricks). Expiry is checked here too.
-        data = jwt.decode(authorization.split(" ", 1)[1].strip(), SECRET_KEY, algorithms=["HS256"])
+        data = jwt.decode(authorization.split(" ", 1)[1].strip(), SECRET_KEY, algorithms=["HS256"],
+                          options={"require": ["exp", "sub"]})
         user_id = int(data["sub"])
-    except (JWTError, KeyError, ValueError):
+    except (jwt.InvalidTokenError, ValueError):
         raise HTTPException(status_code=401, detail="Invalid or expired token")
     user = await db.get(User, user_id)
     if not user or not hmac.compare_digest(str(data.get("v", "")), token_version(user)):
