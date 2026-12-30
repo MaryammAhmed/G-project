@@ -115,7 +115,7 @@ export default function ProfilePage() {
   let completedCount = 0;
   if (progress) {
     completedCount = progress.modules.filter((m) => m.completed).length;
-    if (completedCount === 4) skeletonMood = "safe";
+    if (completedCount === progress.modules.length) skeletonMood = "safe";
     else if (completedCount > 0) skeletonMood = "alert";
   }
 
@@ -196,7 +196,7 @@ export default function ProfilePage() {
               <div className="space-y-4">
                 <h2 className="text-sm font-bold tracking-[0.3em] text-[#f5f3ff] border-b border-white/10 pb-2" style={MONO}>{t("profile.archives")}</h2>
                 <div className="grid gap-4 md:grid-cols-2">
-                  {progress.modules.map((m) => {
+                  {progress.modules.map((m, index) => {
                     const meta = MODULE_META[m.module];
                     const isDone = m.completed;
 
@@ -211,7 +211,7 @@ export default function ProfilePage() {
                       >
                         <div className="flex justify-between items-start mb-4">
                           <div>
-                            <p className="text-[10px] tracking-widest mb-1" style={{ ...MONO, color: meta.color }}>MODULE 0{m.module}</p>
+                            <p className="text-[10px] tracking-widest mb-1" style={{ ...MONO, color: meta.color }}>{t("map.realm")} 0{index + 1}</p>
                             <h3 className="text-lg font-bold text-white flex items-center gap-2">
                               <span>{meta.icon}</span> {locale === "ar" ? t(MODULE_TITLE_KEYS[m.module]) : meta.title}
                             </h3>
@@ -261,11 +261,15 @@ export default function ProfilePage() {
                     );
                   })}
                 </div>
-                {completedCount === 4 && <Badge icon="⭐" label={locale === "ar" ? "نخبة CyberGuard" : "CyberGuard Elite"} color="#f5f3ff" />}
+                {completedCount === progress.modules.length && <Badge icon="⭐" label={locale === "ar" ? "نخبة CyberGuard" : "CyberGuard Elite"} color="#f5f3ff" />}
               </div>
 
               {/* --- DANGER ZONE / ACTIONS --- */}
-              <div className="flex flex-col sm:flex-row gap-3 pt-8 mt-8 border-t border-white/10">
+              <div className="grid gap-3 border-t border-white/10 pt-8 sm:grid-cols-2">
+                <Link href="/company" className="rounded-xl border border-cyan-300/50 bg-cyan-300/10 py-3 text-center text-sm font-bold text-cyan-100 transition hover:bg-cyan-300/20">🏢 {t("nav.company")}</Link>
+                <Link href="/certificate" className="rounded-xl border border-emerald-300/50 bg-emerald-300/10 py-3 text-center text-sm font-bold text-emerald-100 transition hover:bg-emerald-300/20">🏅 {t("nav.certificate")}</Link>
+              </div>
+              <div className="flex flex-col gap-3 sm:flex-row">
                 <button 
                   onClick={handleLogout} 
                   className="flex-1 rounded-xl border border-white/20 bg-white/5 py-3 text-xs font-bold tracking-widest text-white transition hover:bg-white/10"

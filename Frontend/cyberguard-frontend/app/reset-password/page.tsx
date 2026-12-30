@@ -13,17 +13,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CyberShell from "@/components/layout/CyberShell";
 import { API_BASE_URL } from "@/lib/api";
-import { useI18n, type TranslationKey } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
+import { PASSWORD_RULES } from "@/lib/password";
+import { serverText } from "@/lib/serverText";
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
 
-const RULES: { test: (p: string) => boolean; text: TranslationKey }[] = [
-  { test: (p) => p.length >= 8, text: "auth.atLeastEight" },
-  { test: (p) => /[A-Z]/.test(p), text: "auth.uppercase" },
-  { test: (p) => /[a-z]/.test(p), text: "auth.lowercase" },
-  { test: (p) => /\d/.test(p), text: "auth.number" },
-  { test: (p) => /[@#$%!^&*]/.test(p), text: "auth.specialCharacter" },
-];
 
 export default function ResetPasswordPage() {
   const { t, locale } = useI18n();
@@ -35,7 +30,7 @@ export default function ResetPasswordPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const passed = RULES.filter((r) => r.test(newPassword)).length;
+  const passed = PASSWORD_RULES.filter((r) => r.test(newPassword, email.split("@")[0])).length;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -49,11 +44,11 @@ export default function ResetPasswordPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(locale === "ar" ? t("auth.resetFailed") : data.detail || t("auth.resetFailed"));
+        throw new Error(serverText(data.detail, locale, t("auth.resetFailed")));
       }
       router.push("/login");
     } catch (err) {
-      setError(locale === "ar" ? t("auth.genericError") : err instanceof Error ? err.message : t("auth.genericError"));
+      setError(err instanceof Error ? err.message : t("auth.genericError"));
     } finally {
       setBusy(false);
     }
@@ -124,8 +119,9 @@ export default function ResetPasswordPage() {
                   {showPw ? t("auth.hidePassword") : t("auth.showPassword")}
                 </button>
               </div>
+              <p className="mt-1.5 text-xs text-slate-400">{t("auth.passwordTip")}</p>
               <div className="mt-1.5 flex gap-1" aria-hidden="true">
-                {RULES.map((_, i) => (
+                {PASSWORD_RULES.map((_, i) => (
                   <span
                     key={i}
                     className="h-1 flex-1 rounded-full transition-all"

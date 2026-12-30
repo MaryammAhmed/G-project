@@ -26,18 +26,13 @@ import CyberShell from "@/components/layout/CyberShell";
 import PageCompanion from "@/components/layout/PageCompanion";
 import { AUTH_CSS, AuthRain, MODULES, MODULE_TRANSLATION_KEYS, ModIcon } from "@/components/ui/moduleMarks";
 import { API_BASE_URL } from "@/lib/api";
-import { useI18n, type TranslationKey } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
+import { PASSWORD_RULES } from "@/lib/password";
+import { serverText } from "@/lib/serverText";
 
-const FIXED_AGE_GROUP = "A";
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
 
-const RULES: { test: (p: string) => boolean; text: TranslationKey }[] = [
-  { test: (p) => p.length >= 8, text: "auth.atLeastEight" },
-  { test: (p) => /[A-Z]/.test(p), text: "auth.uppercase" },
-  { test: (p) => /[a-z]/.test(p), text: "auth.lowercase" },
-  { test: (p) => /\d/.test(p), text: "auth.number" },
-];
-const STRENGTH = ["#fb4b5b", "#fb4b5b", "#fb923c", "#FBBF24", "#22D3EE", "#34D399"];
+const STRENGTH = ["#fb4b5b", "#fb923c", "#FBBF24", "#34D399"];
 
 /*
   FIT_CSS: everything that makes the page fit the screen.
@@ -111,7 +106,7 @@ export default function Register() {
     };
   }, []);
 
-  const passed = RULES.filter((r) => r.test(password)).length;
+  const passed = PASSWORD_RULES.filter((r) => r.test(password, username.trim())).length;
   const accent = STRENGTH[passed];
   const agent = username.trim() || t("auth.unnamedAgent");
   const maskedEmail = email ? email.replace(/^(.{2}).*(@.*)$/, "$1•••$2") : "••••@••••";
@@ -125,7 +120,7 @@ export default function Register() {
       const res = await fetch(`${API_BASE_URL}/api/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, email, password, ageGroup: FIXED_AGE_GROUP }),
+        body: JSON.stringify({ username, email, password }),
       });
       const data = await res.json();
 
@@ -134,10 +129,10 @@ export default function Register() {
         // Show the success message briefly, then go to the login page
         redirectTimer.current = setTimeout(() => router.push("/login"), 1500);
       } else {
-        setStatus({ kind: "err", text: locale === "ar" ? t("auth.registrationFailed") : typeof data.detail === "string" ? data.detail : "Check your details and try again." });
+        setStatus({ kind: "err", text: serverText(data.detail, locale, t("auth.registrationFailed")) });
       }
     } catch {
-      setStatus({ kind: "err", text: locale === "ar" ? t("auth.registrationFailed") : "This username or email is already used." });
+      setStatus({ kind: "err", text: t("auth.registrationFailed") });
     } finally {
       setBusy(false);
     }
@@ -151,11 +146,11 @@ export default function Register() {
         <style>{FIT_CSS}</style>
         <AuthRain words={["letmein", "ACCESS", "HELLO?", "2FA", "PASSPHRASE", "VERIFY", "SECRET", "TIER 1"]} />
         <PageCompanion
-          mood={status?.kind === "err" ? "breach" : status?.kind === "ok" ? "safe" : passed === 5 ? "safe" : "calm"}
+          mood={status?.kind === "err" ? "breach" : status?.kind === "ok" ? "safe" : passed === PASSWORD_RULES.length ? "safe" : "calm"}
           message={
             status?.kind === "err" ? (locale === "ar" ? "تعذّر إنشاء الحساب. اقرأ الرسالة وحاول مجددًا." : "Registration failed. Read the message and try again.")
             : status?.kind === "ok" ? (locale === "ar" ? "مرحبًا بك أيها العميل. سجّل الدخول لبدء التدريب." : "Welcome aboard, agent. Now sign in to start training.")
-            : passed === 5 ? (locale === "ar" ? "كلمة المرور تستوفي جميع الشروط. رائع!" : "That password meets every rule. Nice.")
+            : passed === PASSWORD_RULES.length ? (locale === "ar" ? "كلمة المرور تستوفي جميع الشروط. رائع!" : "That password meets every rule. Nice.")
             : (locale === "ar" ? "مرحبًا أيها المتدرّب. أكمل بطاقة هويتك." : "Welcome, recruit. Fill in your ID card.")
           }
         />
@@ -197,8 +192,8 @@ export default function Register() {
 
                 {/* password rules: always 2 compact columns, so they stay short even on a phone */}
                 <ul className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5" aria-live="polite">
-                  {RULES.map((r) => {
-                    const ok = r.test(password);
+                  {PASSWORD_RULES.map((r) => {
+                    const ok = r.test(password, username.trim());
                     return (
                       <li key={r.text} className="text-[10px] leading-tight" style={{ ...MONO, color: ok ? "#34D399" : "#77748c" }}>
                         {ok ? "\u2713" : "\u25CB"} {t(r.text)}
@@ -243,7 +238,7 @@ export default function Register() {
               <p className="mt-2 text-[9px] tracking-[0.2em] text-text-secondary" style={MONO}>{t("auth.tierClearance")}</p>
 
               <div className="mt-1.5 flex gap-1" aria-hidden="true">
-                {RULES.map((_, i) => <span key={i} className="h-1.5 flex-1 rounded-full transition-all duration-500" style={{ background: i < passed ? accent : "rgba(255,255,255,.12)" }} />)}
+                {PASSWORD_RULES.map((_, i) => <span key={i} className="h-1.5 flex-1 rounded-full transition-all duration-500" style={{ background: i < passed ? accent : "rgba(255,255,255,.12)" }} />)}
               </div>
             </div>
 
