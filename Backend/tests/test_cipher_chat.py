@@ -700,3 +700,23 @@ def test_arabic_offline_feedback_teaches_this_choice(api, monkeypatch):
         "module": 6, "incident": "فاتورة", "choice_text": "ادفع", "correct": False,
         "teaching_point": "هل تغيّر الحساب؟ اتصل بالمورّد أولًا.", "language": "ar"}).json()
     assert data["bullets"] == ["هل تغيّر الحساب؟", "اتصل بالمورّد أولًا."]
+
+
+def test_bones_answers_short_and_as_himself(api, monkeypatch):
+    client, main = api
+    body = {"message": "Why is reusing passwords risky?", "persona": "bones"}
+
+    async def allowed(*args, **kwargs):
+        return True
+
+    monkeypatch.setattr(main, "under_limit", allowed)
+    calls = sequence(main, monkeypatch, [("One stolen password opens every door that shares it. Use a different one each time.", "stop")])
+    assert client.post("/api/chat", json=body).json()["reply"].startswith("One stolen password")
+    prompt = calls[0][0]["content"]
+    assert "You are Bones" in prompt and "You are Cipher" not in prompt
+    assert "RESPONSE MODE: SHORT" in prompt
+
+    for language, message, name in [("en", "Tell me about outer space", "Bones"), ("ar", "حدثني عن الفضاء والكواكب", "عظام")]:
+        reply = client.post("/api/chat", json={"message": message, "persona": "bones", "language": language}).json()["reply"]
+        assert name in reply and "Cipher" not in reply and "سايفر" not in reply
+    assert client.post("/api/chat", json={**body, "persona": "admin"}).status_code == 422

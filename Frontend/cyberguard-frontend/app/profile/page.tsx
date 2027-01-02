@@ -3,10 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { SkullMark } from "@/components/mission/CompanionSkeleton";
 import CyberShell from "@/components/layout/CyberShell";
 import { TerminalHeader } from "@/components/ui/CyberInteractive";
-import CompanionSkeleton, { SkullMark } from "@/components/mission/CompanionSkeleton";
-import type { Mood } from "@/lib/mission/types";
 import { API_BASE_URL } from "@/lib/api";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { localizeMissionBadge } from "@/lib/mission/localization";
@@ -110,14 +109,7 @@ export default function ProfilePage() {
     }
   };
 
-  // Determine skeleton mood based on progress
-  let skeletonMood: Mood = "calm";
-  let completedCount = 0;
-  if (progress) {
-    completedCount = progress.modules.filter((m) => m.completed).length;
-    if (completedCount === progress.modules.length) skeletonMood = "safe";
-    else if (completedCount > 0) skeletonMood = "alert";
-  }
+  const completedCount = progress?.modules.filter((m) => m.completed).length ?? 0;
 
   if (error) return (
     <CyberShell variant="app" accent="brick">
@@ -279,11 +271,6 @@ export default function ProfilePage() {
                 </button>
               </div>
               
-            </div>
-            
-            {/* The skeleton companion sits in the bottom right of the main frame */}
-            <div className="pointer-events-none fixed bottom-4 end-4 z-50 origin-bottom-right scale-75 sm:scale-100">
-              <CompanionSkeleton mood={skeletonMood} />
             </div>
 
           </main>

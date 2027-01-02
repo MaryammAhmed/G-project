@@ -67,59 +67,6 @@ export const MIRAGE_CSS = `
    ====================================================================== */
 const WORDS = ["URGENT", "VERIFY", "WINNER", "LOGIN", "FREE", "CLICK", "ACT NOW", "FEE"];
 
-export function MirageBackdrop({ scene }: { scene: MirageScene }) {
-  const { locale } = useI18n();
-  const t = TINT[scene];
-  const words = locale === "ar" ? ["عاجل", "تحقق", "الفائز", "دخول", "مجاني", "انقر", "تصرف الآن", "رسم"] : WORDS;
-  return (
-    <div
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-      aria-hidden="true"
-      style={{
-        background:
-          `radial-gradient(52rem 28rem at 12% -6%, rgba(${t},.20), transparent 60%),` +
-          "radial-gradient(46rem 26rem at 100% 100%, rgba(251,191,36,.10), transparent 60%)," +
-          "radial-gradient(34rem 20rem at 85% 4%, rgba(34,211,238,.08), transparent 60%), #03101a",
-      }}
-    >
-      {/* faint grid */}
-      <div
-        className="absolute inset-0"
-        style={{
-          backgroundImage: "linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px)",
-          backgroundSize: "46px 46px",
-          maskImage: "radial-gradient(ellipse at center, #000 28%, transparent 75%)",
-          WebkitMaskImage: "radial-gradient(ellipse at center, #000 28%, transparent 75%)",
-        }}
-      />
-      {/* the swinging lure: a hook with a glowing amber bulb, hanging from the top right */}
-      <svg style={{ direction: "ltr" }} className="mr-swing absolute -top-2 end-[8%] h-64 w-24 opacity-70" viewBox="0 0 60 160">
-        <line x1="30" y1="0" x2="30" y2="110" stroke="#22D3EE" strokeOpacity=".5" strokeWidth="1.2" />
-        <circle cx="30" cy="118" r="11" fill="#fbbf24" opacity=".9" />
-        <circle className="mr-ring" cx="30" cy="118" r="11" fill="none" stroke="#fbbf24" strokeWidth="1.5" />
-        <path d="M30 129 v10 a8 8 0 1 1 -8 -8" fill="none" stroke="#e5e7eb" strokeWidth="2.2" strokeLinecap="round" />
-      </svg>
-      {/* rising bubbles */}
-      {Array.from({ length: 12 }).map((_, i) => (
-        <span
-          key={i}
-          className="mr-bubble absolute rounded-full border"
-          style={{ left: `${(i * 8 + 3) % 96}%`, width: 8 + (i % 4) * 5, height: 8 + (i % 4) * 5, borderColor: `rgba(${t},.5)`, animationDuration: `${14 + (i % 5) * 3}s`, animationDelay: `${i * 1.3}s` }}
-        />
-      ))}
-      {/* drifting scam words */}
-      {words.map((w, i) => (
-        <span
-          key={w}
-          className="mr-word absolute text-xs font-bold tracking-[0.3em]"
-          style={{ ...MONO, left: `${(i * 12 + 5) % 92}%`, color: `rgba(${t},.55)`, animationDuration: `${17 + (i % 4) * 4}s`, animationDelay: `${i * 1.7}s` }}
-        >
-          {w}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 /* ======================================================================
    SCENES (viewBox 320 x 250)
@@ -359,7 +306,7 @@ export function MirageStage({ scene, mood }: { scene: MirageScene; mood: Mood })
         {scene === "target" && <TargetScene mood={mood} locale={locale} />}
         {scene === "net" && <NetScene mood={mood} locale={locale} />}
       </div>
-      <p className="border-t border-white/10 bg-[#070711]/80 py-2 text-center text-xs tracking-[0.4em] text-[#b8b5c9]" style={MONO}>{label}</p>
+      <p className="border-t border-white/10 bg-[#120726]/80 py-2 text-center text-xs tracking-[0.4em] text-[#cfc3ea]" style={MONO}>{label}</p>
     </div>
   );
 }

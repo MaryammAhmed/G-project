@@ -87,7 +87,7 @@ export const PW_CSS = `
 // Panel: the common bordered card with a coloured title bar. The colour comes from the realm accent (var(--c)).
 export function Panel({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   return (
-    <section className="pw-in overflow-hidden rounded-2xl border bg-[#111329]/85 backdrop-blur" style={{ borderColor: "color-mix(in srgb, var(--c) 40%, transparent)", boxShadow: "0 0 28px color-mix(in srgb, var(--c) 16%, transparent)" }}>
+    <section className="pw-in overflow-hidden rounded-2xl border bg-[#1b0f38]/85 backdrop-blur" style={{ borderColor: "color-mix(in srgb, var(--c) 40%, transparent)", boxShadow: "0 0 28px color-mix(in srgb, var(--c) 16%, transparent)" }}>
       <header className="flex items-center justify-between gap-3 border-b px-4 py-2" style={{ borderColor: "color-mix(in srgb, var(--c) 25%, transparent)", background: "color-mix(in srgb, var(--c) 10%, transparent)" }}>
         <p className="text-[10px] font-bold uppercase tracking-[0.25em]" style={{ ...MONO, color: "var(--c)" }}>{title}</p>
         {right}
@@ -100,7 +100,7 @@ export function Panel({ title, right, children }: { title: string; right?: React
 // Btn: the standard solid button in the realm colour.
 export function Btn({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className="rounded-xl px-6 py-3 text-sm font-semibold tracking-wide text-[#070711] transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30" style={{ background: "var(--c)" }}>
+    <button type="button" onClick={onClick} disabled={disabled} className="rounded-xl px-6 py-3 text-sm font-semibold tracking-wide text-[#120726] transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30" style={{ background: "var(--c)" }}>
       {children}
     </button>
   );
@@ -115,7 +115,7 @@ export function Summary({ title, score, max, lines, onDone }: { title: string; s
       <div className="space-y-4 p-5" aria-live="polite">
         <p className="text-2xl font-bold" style={{ color: "var(--c)" }}>{title}</p>
         <p className="text-sm" style={MONO}><span className="text-[#f6c453]">{score}</span> / {max} XP</p>
-        <ul className="space-y-2 text-sm text-[#b8b5c9]">
+        <ul className="space-y-2 text-sm text-[#cfc3ea]">
           {lines.map((l) => <li key={l} className="flex gap-2"><span style={{ color: "var(--c)" }}>&#9670;</span><span>{l}</span></li>)}
         </ul>
         <Btn onClick={onDone}>{localize(locale, "Continue", "متابعة")}</Btn>
@@ -246,7 +246,7 @@ export function Summary({ title, score, max, lines, onDone }: { title: string; s
           {/* 1. The story, in one line */}
           <div className="text-center">
             <h3 className="mb-1 text-xl font-bold text-white">{localize(locale, "GameHub just got hacked. 😬", "تعرّض GameHub للاختراق للتو. 😬")}</h3>
-            <p className="text-sm text-[#b8b5c9]">
+            <p className="text-sm text-[#cfc3ea]">
               {localize(locale, "The hacker stole your password. Hackers try it everywhere. See what it opens.", "سرق المخترق كلمة مرورك. يجرّب المخترقون كلمات المرور المسروقة في كل مكان. شاهد ما الذي تفتحه.")}
             </p>
           </div>
@@ -353,8 +353,8 @@ export function Summary({ title, score, max, lines, onDone }: { title: string; s
                         : isSafe
                           ? "border-[#34D399] bg-[#0c2118]"
                           : keyHeld
-                            ? "border-white/60 bg-[#111329] hover:scale-105 hover:border-white"
-                            : "border-white/20 bg-[#111329]"
+                            ? "border-white/60 bg-[#1b0f38] hover:scale-105 hover:border-white"
+                            : "border-white/20 bg-[#1b0f38]"
                   } ${isHacked ? "motion-safe:animate-pulse" : ""}`}
                 >
                   <span className="mb-1 text-3xl">{isHacked ? "🔓" : isSafe ? "🛡️" : app.icon}</span>
@@ -553,7 +553,7 @@ export function Summary({ title, score, max, lines, onDone }: { title: string; s
         <div className="space-y-4 p-4">
           <div className="mx-auto max-w-md text-center">
             <h3 className="text-lg font-bold text-white">{localize(locale, "Write the sign-up rules.", "اكتب قواعد إنشاء الحساب.")}</h3>
-            <p className="mt-1 text-sm text-[#b8b5c9]">
+            <p className="mt-1 text-sm text-[#cfc3ea]">
               {localize(locale, "Switch ON the rules that protect people. Leave OFF the ones that backfire. Watch the simulated user below react.", "فعّل القواعد التي تحمي المستخدمين، واترك القواعد التي تأتي بنتائج عكسية معطّلة. راقب تفاعل المستخدم الافتراضي أدناه.")}
             </p>
           </div>
@@ -584,7 +584,7 @@ export function Summary({ title, score, max, lines, onDone }: { title: string; s
           </div>
   
           <div className="mx-auto max-w-md rounded-xl border p-4" style={{ borderColor: sim.ok ? "#34D399" : "#fb4b5b", background: sim.ok ? "rgba(52,211,153,.06)" : "rgba(251,75,91,.06)" }} aria-live="polite">
-            <p className="text-[10px] tracking-[0.25em] text-[#77748c]" style={MONO}>{localize(locale, "SIMULATED USER", "مستخدم افتراضي")}</p>
+            <p className="text-[10px] tracking-[0.25em] text-[#a293c6]" style={MONO}>{localize(locale, "SIMULATED USER", "مستخدم افتراضي")}</p>
             <p className="mt-2 flex items-center gap-3">
               <span className="text-3xl" aria-hidden="true">{sim.ok ? "😎" : "😨"}</span>
               <span className="break-all text-sm text-[#f5f3ff]" style={MONO}>{localize(locale, "types:", "يكتب:")} {simTyped}</span>
@@ -877,7 +877,7 @@ function SiegeTask({ onComplete, onMood }: TaskCallbacks) {
         
         {/* Header & Meter */}
         <div className="space-y-2 shrink-0">
-          <div className="flex justify-between text-[10px] font-bold tracking-[0.2em] text-[#b8b5c9]" style={MONO}>
+          <div className="flex justify-between text-[10px] font-bold tracking-[0.2em] text-[#cfc3ea]" style={MONO}>
             <span>{isArabic ? `التهديدات المتبقية: ${pool.length}` : `REMAINING THREATS: ${pool.length}`}</span>
             <span style={{ color: meterColor }}>{isArabic ? `سلامة النظام: ${integrity}%` : `SYSTEM INTEGRITY: ${integrity}%`}</span>
           </div>
@@ -906,7 +906,7 @@ function SiegeTask({ onComplete, onMood }: TaskCallbacks) {
                   className={`w-full max-w-sm rounded-xl border-2 p-4 cursor-grab active:cursor-grabbing transition-all duration-200 shadow-lg ${
                     hasError 
                       ? "border-[#fb4b5b] bg-[#fb4b5b]/20 pw-shake" 
-                      : "border-[#4cc9ff]/40 bg-[#181a38] hover:border-[#4cc9ff] hover:scale-[1.02]"
+                      : "border-[#4cc9ff]/40 bg-[#241048] hover:border-[#4cc9ff] hover:scale-[1.02]"
                   }`}
                   style={!hasError ? { boxShadow: "0 0 15px rgba(76,201,255,0.1)" } : {}}
                 >

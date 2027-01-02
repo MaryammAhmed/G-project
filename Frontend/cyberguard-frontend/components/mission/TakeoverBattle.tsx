@@ -40,6 +40,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { BonesButton } from "@/components/layout/BonesBuddy";
+import RogueAI, { ROGUE } from "@/components/mission/RogueAI";
 import { drawFinaleRound, type FinaleQuestion } from "@/lib/mission/finaleBank";
 import { saveCompletion } from "@/lib/progress";
 import { sfx } from "@/lib/mission/audio";
@@ -251,7 +253,7 @@ export default function TakeoverBattle({
   const question = deck[index];
 
   return (
-    <div className="tb-root relative min-h-dvh overflow-hidden bg-[#070711] text-[#f5f3ff]">
+    <div className="tb-root relative min-h-dvh overflow-hidden bg-[#120726] text-[#f5f3ff]">
       <style>{`
         .tb-glitch { animation: tbShake .4s ease-in-out; }
         .tb-red { position: fixed; inset: 0; background: radial-gradient(circle, rgba(251,75,91,0.35) 0%, rgba(251,75,91,0.65) 100%); pointer-events: none; z-index: 80; mix-blend-mode: screen; animation: tbRedPulse .45s ease-out; }
@@ -271,7 +273,7 @@ export default function TakeoverBattle({
       {/* big message in the middle-top (sits below the page's top bar) */}
       {flash && (
         <div className="pointer-events-none fixed inset-x-0 top-28 z-50 flex justify-center px-4">
-          <div className="rounded-xl border-2 bg-[#070711]/90 px-6 py-3 text-sm font-bold tracking-[0.25em]" style={{ ...MONO, color: flash.color, borderColor: flash.color }}>
+          <div className="rounded-xl border-2 bg-[#120726]/90 px-6 py-3 text-sm font-bold tracking-[0.25em]" style={{ ...MONO, color: flash.color, borderColor: flash.color }}>
             {flash.text}
           </div>
         </div>
@@ -282,7 +284,7 @@ export default function TakeoverBattle({
 
       <header className="relative z-10 mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-4">
         <div>
-          <p className="text-[10px] tracking-[0.35em] text-[#fb4b5b]" style={MONO}>CYBERGUARD // {ar ? "ساحة المواجهة النهائية" : "FINALE ARENA"}</p>
+          <p className="text-[10px] tracking-[0.35em] text-[#ff9ce0]" style={MONO}>CYBERGUARD // {ar ? "ساحة المواجهة النهائية" : "FINALE ARENA"}</p>
           <h1 className="text-2xl font-black tracking-tight text-white">{ar ? "مواجهة الاستيلاء" : "The Takeover Battle"}</h1>
         </div>
         <div className="flex items-center gap-2">
@@ -300,7 +302,7 @@ export default function TakeoverBattle({
       </header>
 
       {/* Arena Stage */}
-      <div className="relative z-10 mx-auto grid w-full max-w-5xl gap-4 px-4 pb-6 lg:grid-cols-[1fr_1.4fr_1fr] items-center">
+      <div className="relative z-10 mx-auto grid w-full max-w-5xl grid-cols-2 gap-4 px-4 pb-6 lg:grid-cols-[1fr_1.4fr_1fr] items-center">
         <Fighter
           label={ar ? "درع المدافع" : "DEFENDER SHIELD"}
           color="#34D399"
@@ -310,7 +312,7 @@ export default function TakeoverBattle({
           side="left"
         />
 
-        <div className="relative flex flex-col items-center justify-center min-h-32 py-2">
+        <div className="relative flex flex-col items-center justify-center py-2 max-lg:order-last max-lg:col-span-2 lg:min-h-32">
           {strike === "player" && (
             <div className="absolute inset-x-0 flex items-center justify-center z-20 pointer-events-none">
               <span className="tb-attack h-2 w-full max-w-[280px] rounded-full bg-gradient-to-r from-[#34D399] via-emerald-300 to-[#34D399] shadow-[0_0_20px_#34D399]" style={{ ["--dx" as string]: "60px" }} />
@@ -339,8 +341,8 @@ export default function TakeoverBattle({
             </span>
           )}
 
-          <div className="rounded-2xl border border-white/10 bg-[#0c0e18]/80 px-6 py-3 backdrop-blur-md shadow-xl text-center w-full">
-            <p className="text-[10px] tracking-[0.3em] text-[#9a97ad]" style={MONO}>
+          <div className="rounded-2xl border border-white/10 bg-[#160a2e]/80 px-6 py-3 backdrop-blur-md shadow-xl text-center w-full">
+            <p className="text-[10px] tracking-[0.3em] text-[#b9a8dd]" style={MONO}>
               {phase === "fight"
                 ? (ar ? `الموجة ${Math.min(index + 1, 12)} / 12` : `WAVE ${Math.min(index + 1, 12)} / 12`)
                 : phase === "win" ? (ar ? "انتصار" : "VICTORY") : (ar ? "هزيمة" : "DEFEAT")}
@@ -353,7 +355,7 @@ export default function TakeoverBattle({
 
         <Fighter
           label={ar ? "نواة الذكاء الاصطناعي المارق" : "ROGUE AI CORE"}
-          color="#fb4b5b"
+          color={ROGUE}
           hp={aiHp}
           max={AI_MAX}
           hit={strike === "player"}
@@ -364,8 +366,8 @@ export default function TakeoverBattle({
       <main className="mx-auto w-full max-w-3xl px-4 pb-16">
         {/* QUESTION BOX (a div, not a section, so the page's game-panel styling reaches it) */}
         {phase === "fight" && question && (
-          <div className="space-y-4 rounded-2xl border border-white/15 bg-[#111329] p-5" style={{ animation: "tbPop .25s ease-out" }}>
-            <p className="text-[10px] tracking-[0.25em] text-[#9a97ad]" style={MONO}>{ar ? "المجال" : "REALM"} {question.realm}</p>
+          <div className="space-y-4 rounded-2xl border border-white/15 bg-[#1b0f38] p-5" style={{ animation: "tbPop .25s ease-out" }}>
+            <p className="text-[10px] tracking-[0.25em] text-[#b9a8dd]" style={MONO}>{ar ? "المجال" : "REALM"} {question.realm}</p>
             <h2 className="text-lg font-semibold leading-snug">{question.prompt}</h2>
             <div className="space-y-2">
               {question.choices.map((choice, i) => {
@@ -381,7 +383,7 @@ export default function TakeoverBattle({
                     className="flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-start text-sm transition disabled:cursor-default"
                     style={{
                       borderColor: show && right ? "#34D399" : show && mine ? "#fb4b5b" : "rgba(255,255,255,.15)",
-                      background: show && right ? "rgba(52,211,153,.08)" : "#16182c",
+                      background: show && right ? "rgba(52,211,153,.08)" : "#2b1657",
                       opacity: show && !right && !mine ? 0.45 : 1,
                     }}
                   >
@@ -409,7 +411,7 @@ export default function TakeoverBattle({
             {/* XP reward + save status */}
             <div className="mx-auto w-full max-w-xs rounded-xl border border-[#FBBF24]/50 bg-[#FBBF24]/10 px-4 py-3">
               <p className="text-3xl font-black text-[#FBBF24]" style={{ ...MONO, textShadow: "0 0 16px #FBBF24" }}>+{earnedXp} XP</p>
-              <p className="mt-1 text-[11px] tracking-[0.2em]" style={{ ...MONO, color: saveState === "error" ? "#fb4b5b" : saveState === "saved" ? "#34D399" : "#9a97ad" }} role="status">
+              <p className="mt-1 text-[11px] tracking-[0.2em]" style={{ ...MONO, color: saveState === "error" ? "#fb4b5b" : saveState === "saved" ? "#34D399" : "#b9a8dd" }} role="status">
                 {saveState === "saving" && (ar ? "جارٍ الحفظ في ملفك الشخصي..." : "SAVING TO YOUR PROFILE...")}
                 {saveState === "saved" && (ar ? "\u2713 تم حفظ نقاط الخبرة" : "\u2713 XP SAVED")}
                 {saveState === "error" && (ar ? "تعذّر حفظ نقاط الخبرة" : "COULD NOT SAVE XP")}
@@ -418,7 +420,7 @@ export default function TakeoverBattle({
                 <button
                   type="button"
                   onClick={() => persist(lastXpRef.current)}
-                  className="mt-2 rounded-lg bg-[#fb4b5b] px-4 py-1.5 text-xs font-bold tracking-widest text-[#070711]"
+                  className="mt-2 rounded-lg bg-[#fb4b5b] px-4 py-1.5 text-xs font-bold tracking-widest text-[#120726]"
                   style={MONO}
                 >
                   {ar ? "إعادة محاولة الحفظ" : "RETRY SAVE"}
@@ -426,9 +428,9 @@ export default function TakeoverBattle({
               )}
             </div>
 
-            {alreadyWon && <p className="text-xs text-[#9a97ad]">{ar ? "هذا الانتصار مسجّل لديك بالفعل." : "Win already on your record."}</p>}
+            {alreadyWon && <p className="text-xs text-[#b9a8dd]">{ar ? "هذا الانتصار مسجّل لديك بالفعل." : "Win already on your record."}</p>}
             <div className="flex flex-wrap justify-center gap-3">
-              <Link href="/map" className="rounded-xl bg-[#34D399] px-6 py-3 text-sm font-semibold text-[#070711]">{ar ? "العودة إلى الخريطة" : "Back to map"}</Link>
+              <Link href="/map" className="rounded-xl bg-[#34D399] px-6 py-3 text-sm font-semibold text-[#120726]">{ar ? "العودة إلى الخريطة" : "Back to map"}</Link>
               <button type="button" onClick={reset} className="rounded-xl border border-white/20 px-6 py-3 text-sm">{ar ? "قاتل مجددًا" : "Fight again"}</button>
             </div>
           </div>
@@ -445,7 +447,7 @@ export default function TakeoverBattle({
                 : "The helper keeps the accounts, the chat history, and the lab door. Screens across the meet go black. The realms you finished are still yours — retry with a new draw."}
             </p>
             <div className="flex flex-wrap justify-center gap-3">
-              <button type="button" onClick={reset} className="rounded-xl bg-[#fb4b5b] px-6 py-3 text-sm font-semibold text-[#070711]">{ar ? "أعد المواجهة النهائية" : "Retry finale"}</button>
+              <button type="button" onClick={reset} className="rounded-xl bg-[#fb4b5b] px-6 py-3 text-sm font-semibold text-[#120726]">{ar ? "أعد المواجهة النهائية" : "Retry finale"}</button>
               <Link href="/map" className="rounded-xl border border-white/20 px-6 py-3 text-sm">{ar ? "العودة إلى الخريطة" : "Back to map"}</Link>
             </div>
           </div>
@@ -473,7 +475,7 @@ function Fighter({
 }) {
   const pct = Math.max(0, Math.round((hp / max) * 100));
   return (
-    <div className={`rounded-2xl border border-white/10 bg-[#0c0e18] p-4 ${hit ? "tb-hit" : ""}`}>
+    <div className={`rounded-2xl border border-white/10 bg-[#160a2e] p-4 ${hit ? "tb-hit" : ""}`}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-[10px] tracking-[0.25em]" style={{ ...MONO, color }}>{label}</p>
         <p className="text-xs" style={MONO}>{hp}/{max}</p>
@@ -481,14 +483,10 @@ function Fighter({
       <div className="mt-2 h-3 overflow-hidden rounded-full bg-white/10">
         <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, background: color }} />
       </div>
-      <div className={`mt-4 flex ${side === "right" ? "justify-end" : "justify-start"}`}>
-        <div
-          className="grid h-20 w-20 place-items-center rounded-2xl border-2 text-2xl"
-          style={{ borderColor: color, boxShadow: `0 0 24px ${color}55`, background: "#111329" }}
-          aria-hidden
-        >
-          {side === "left" ? "🛡️" : "🤖"}
-        </div>
+      <div className="mt-4 flex justify-center">
+        {side === "left"
+          ? <BonesButton mood={hit ? "breach" : hp === max ? "calm" : "alert"} className="h-28 w-28 sm:h-40 sm:w-40" />
+          : <svg viewBox="-95 -135 190 180" className="h-28 w-28 sm:h-40 sm:w-40" aria-hidden="true"><RogueAI angry={hit} /></svg>}
       </div>
     </div>
   );

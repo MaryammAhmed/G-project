@@ -3,7 +3,7 @@
 import Link from "next/link"; // Next.js Link: navigates between pages without a full reload
 import BonesWorld from "@/components/layout/BonesWorld";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
-import { Bones } from "@/components/mission/CompanionSkeleton";
+import { BonesButton } from "@/components/layout/BonesBuddy";
 import { useI18n } from "@/lib/i18n";
 
 // Home = the landing page component. Next.js shows it at the "/" route.
@@ -103,7 +103,7 @@ export default function Home() {
         <h1 className="cg-title whitespace-nowrap" style={{ fontSize: "clamp(2.2rem, min(13vw, 13dvh), 7.5rem)", lineHeight: 1 }}>CYBERGUARD</h1>
 
         <div className="flex max-w-full items-center justify-center gap-4 max-sm:flex-col-reverse max-sm:gap-1">
-          <Bones mood="calm" className="shrink-0" style={{ width: "clamp(6rem, 52dvh - 11rem, 21rem)", height: "clamp(6rem, 52dvh - 11rem, 21rem)" }} />
+          <BonesButton mood="calm" className="shrink-0" style={{ width: "clamp(6rem, 52dvh - 11rem, 21rem)", height: "clamp(6rem, 52dvh - 11rem, 21rem)" }} />
           <p className="cg-say max-w-[17rem] text-lg sm:text-xl">{t("home.quote")}</p>
         </div>
 

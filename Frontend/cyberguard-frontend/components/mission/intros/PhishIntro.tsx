@@ -219,8 +219,8 @@ export default function PhishIntro({ onDone }: { onDone: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden text-[#f5f3ff]"
-      style={{ background: "radial-gradient(40rem 28rem at 50% 40%, rgba(34,211,238,.20), #020a10 70%)" }}
+      className="cg-intro fixed inset-0 z-[100] flex items-center justify-center overflow-hidden text-[#f5f3ff]"
+      style={{ background: "radial-gradient(40rem 28rem at 50% 40%, rgba(34,211,238,.20), #0d0618 70%), #1d0b3b" }}
       role="dialog"
       aria-label={locale === "ar" ? "مقدمة المهمة الثانية" : "Mission 2 intro"}
     >
@@ -233,7 +233,7 @@ export default function PhishIntro({ onDone }: { onDone: () => void }) {
       <button
         type="button"
         onClick={onDone}
-        className="absolute end-5 top-[calc(12vh+12px)] z-10 rounded-lg border border-white/20 px-3 py-1.5 text-xs text-[#b8b5c9] transition hover:border-white/50 hover:text-white"
+        className="absolute end-5 top-[calc(12vh+12px)] z-10 rounded-lg border border-white/20 px-3 py-1.5 text-xs text-[#cfc3ea] transition hover:border-white/50 hover:text-white"
         style={MONO}
       >
         {locale === "ar" ? "تخطي المقدمة" : "Skip intro"} &#9656;
@@ -255,12 +255,12 @@ export default function PhishIntro({ onDone }: { onDone: () => void }) {
             <h1 className="mi-glitch relative text-5xl font-black tracking-[0.12em] sm:text-7xl" style={{ textShadow: "3px 0 #fb4b5b, -3px 0 #fbbf24, 0 0 40px rgba(34,211,238,.6)" }}>
               {locale === "ar" ? "تمّ التصيّد" : "Phished"}
             </h1>
-            <p className="max-w-md text-sm text-[#b8b5c9]">{locale === "ar" ? "التصيّد: فخّ يشبه مكانك الآمن." : "Phishing: the trap that looks like home."}</p>
+            <p className="max-w-md text-sm text-[#cfc3ea]">{locale === "ar" ? "التصيّد: فخّ يشبه مكانك الآمن." : "Phishing: the trap that looks like home."}</p>
             <button
               type="button"
               autoFocus
               onClick={onDone}
-              className="rounded-xl px-8 py-3 text-sm font-bold tracking-[0.25em] text-[#070711] transition hover:brightness-110 active:scale-95"
+              className="rounded-xl px-8 py-3 text-sm font-bold tracking-[0.25em] text-[#120726] transition hover:brightness-110 active:scale-95"
               style={{ ...MONO, background: C, boxShadow: "0 0 30px rgba(34,211,238,.5)" }}
             >
               &#9656; {locale === "ar" ? "ابدأ" : "BEGIN"}

@@ -79,7 +79,7 @@ const SE_CSS = `
 function Panel({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   return (
     <section
-      className="se-in overflow-hidden rounded-2xl border bg-[#111329]/85 backdrop-blur"
+      className="se-in overflow-hidden rounded-2xl border bg-[#1b0f38]/85 backdrop-blur"
       style={{
         borderColor: "color-mix(in srgb, var(--c) 40%, transparent)",
         boxShadow: "0 0 28px color-mix(in srgb, var(--c) 16%, transparent)",
@@ -104,7 +104,7 @@ function Btn({ children, onClick, disabled }: { children: ReactNode; onClick: ()
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="rounded-xl px-6 py-3 text-sm font-semibold tracking-wide text-[#070711] transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+      className="rounded-xl px-6 py-3 text-sm font-semibold tracking-wide text-[#120726] transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
       style={{ background: "var(--c)" }}
     >
       {children}
@@ -116,7 +116,7 @@ function Btn({ children, onClick, disabled }: { children: ReactNode; onClick: ()
 function Bar({ label, value, color }: { label: string; value: number; color: string }) {
   return (
     <div>
-      <p className="mb-1 flex justify-between text-[10px] tracking-[0.2em] text-[#b8b5c9]" style={MONO}>
+      <p className="mb-1 flex justify-between text-[10px] tracking-[0.2em] text-[#cfc3ea]" style={MONO}>
         <span>{label}</span><span style={{ color }}>{Math.round(value)}%</span>
       </p>
       <div className="h-2 overflow-hidden rounded-full bg-white/10">
@@ -136,7 +136,7 @@ function Summary({ title, score, max, lines, onDone }: { title: string; score: n
       <div className="space-y-4 p-5" aria-live="polite">
         <p className="text-2xl font-bold" style={{ color: "var(--c)" }}>{title}</p>
         <p className="text-sm" style={MONO}><span className="text-[#f6c453]">{score}</span> / {max} XP</p>
-        <ul className="space-y-2 text-sm text-[#b8b5c9]">
+        <ul className="space-y-2 text-sm text-[#cfc3ea]">
           {lines.map((l) => (
             <li key={l} className="flex gap-2"><span style={{ color: "var(--c)" }}>&#9670;</span><span>{l}</span></li>
           ))}
@@ -155,7 +155,7 @@ function CallerHeader({ grip }: { grip: number }) {
   const ar = locale === "ar";
   const tx = (text: string, vars?: Record<string, string | number>) => tr(locale, text, vars);
   return (
-    <div className="space-y-3 border-b border-white/10 bg-[#070711]/70 p-4">
+    <div className="space-y-3 border-b border-white/10 bg-[#120726]/70 p-4">
       <div className="flex items-center gap-4">
         <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 text-xl" style={{ borderColor: "var(--c)" }} aria-hidden="true">&#128222;</div>
         <div className="min-w-0 flex-1">
@@ -275,14 +275,14 @@ function TacticSpotter({ onComplete }: TaskCallbacks) {
   }
 
   return (
-    <Panel title={tx("CALL REPLAY: NAME THE TACTIC")} right={<span className="text-[10px] text-[#b8b5c9]" style={MONO}>{i + 1} / {TRANSCRIPT.length}</span>}>
+    <Panel title={tx("CALL REPLAY: NAME THE TACTIC")} right={<span className="text-[10px] text-[#cfc3ea]" style={MONO}>{i + 1} / {TRANSCRIPT.length}</span>}>
       <CallerHeader grip={(heard / totalTactics) * 100} />
       <div className="space-y-3 p-4">
         {/* lines already tagged */}
         {TRANSCRIPT.slice(0, i).map((l, k) => (
           <div key={k} className="flex items-start gap-2 text-xs opacity-70">
             <span style={{ color: tags[k] === l.answer ? "#4ade80" : "#fb4b5b" }}>{tags[k] === l.answer ? "\u2713" : "\u2717"}</span>
-            <span className="flex-1 text-[#b8b5c9]">{tx(l.line)}</span>
+            <span className="flex-1 text-[#cfc3ea]">{tx(l.line)}</span>
             <span className="shrink-0 text-[#f6c453]" style={MONO}>{tx(LABEL[l.answer])}</span>
           </div>
         ))}
@@ -295,7 +295,7 @@ function TacticSpotter({ onComplete }: TaskCallbacks) {
           &ldquo;{tx(line.line)}&rdquo;
         </blockquote>
 
-        <p className="text-[11px] tracking-[0.2em] text-[#b8b5c9]" style={MONO}>{tx("WHAT IS HE DOING IN THIS SENTENCE?")}</p>
+        <p className="text-[11px] tracking-[0.2em] text-[#cfc3ea]" style={MONO}>{tx("WHAT IS HE DOING IN THIS SENTENCE?")}</p>
         <div className="flex flex-wrap gap-2" role="group" aria-label={tx("Choose the tactic")}>
           {/* 👇 CHANGED: Uses shuffledTactics instead of TACTICS */}
           {shuffledTactics.map((t) => {
@@ -323,7 +323,7 @@ function TacticSpotter({ onComplete }: TaskCallbacks) {
         </div>
 
         {picked && (
-          <div className="se-in space-y-2 rounded-xl border border-white/10 bg-[#070711]/60 p-4" aria-live="polite">
+          <div className="se-in space-y-2 rounded-xl border border-white/10 bg-[#120726]/60 p-4" aria-live="polite">
             <p className="text-xs font-bold tracking-[0.2em]" style={{ ...MONO, color: picked === line.answer ? "#4ade80" : "#fb4b5b" }}>
               {picked === line.answer ? tx("CORRECT +5 XP") : `${tx("NOT QUITE")}: "${tx(LABEL[line.answer]).toUpperCase()}"`}
             </p>
@@ -468,7 +468,7 @@ function DmChat({ onComplete, onMood }: TaskCallbacks) {
     <Panel title={tx("DM // Noor")} right={<span className="text-[10px] text-[#f6c453]" style={MONO}>{mistakes > 0 ? tx("ACCOUNT AT RISK") : tx("ONLINE")}</span>}>
       <div className="mx-auto max-w-md space-y-3 p-4">
         {/* the conversation */}
-        <div className="max-h-[320px] space-y-2 overflow-y-auto rounded-xl border border-white/10 bg-[#070711]/70 p-3" aria-live="polite">
+        <div className="max-h-[320px] space-y-2 overflow-y-auto rounded-xl border border-white/10 bg-[#120726]/70 p-3" aria-live="polite">
           {log.map((m, k) =>
             m.from === "sms" ? (
               <div key={k} className="se-in rounded-lg border border-[#f6c453]/60 bg-[#f6c453]/10 p-2 text-[11px] text-[#f6c453]" style={MONO}>
@@ -482,7 +482,7 @@ function DmChat({ onComplete, onMood }: TaskCallbacks) {
                   className="max-w-[80%] rounded-2xl px-3 py-2 text-sm"
                   style={
                     m.from === "me"
-                      ? { background: "var(--c)", color: "#070711" }
+                      ? { background: "var(--c)", color: "#120726" }
                       : { background: "#1d2042", color: "#f5f3ff" }
                   }
                 >
@@ -492,7 +492,7 @@ function DmChat({ onComplete, onMood }: TaskCallbacks) {
             )
           )}
           {phase === "typing" && (
-            <p className="flex gap-1 px-2 text-[#b8b5c9]" aria-label={tx("Noor is typing")}>
+            <p className="flex gap-1 px-2 text-[#cfc3ea]" aria-label={tx("Noor is typing")}>
               {[0, 1, 2].map((d) => <span key={d} className="se-dot" style={{ animationDelay: `${d * 0.2}s` }}>&#9679;</span>)}
             </p>
           )}
@@ -507,7 +507,7 @@ function DmChat({ onComplete, onMood }: TaskCallbacks) {
                 key={o.text}
                 type="button"
                 onClick={() => choose(o)}
-                className="w-full rounded-xl border border-white/15 bg-[#111329]/80 px-4 py-3 text-start text-sm text-[#f5f3ff] transition hover:border-[var(--c)] active:scale-[0.99]"
+                className="w-full rounded-xl border border-white/15 bg-[#1b0f38]/80 px-4 py-3 text-start text-sm text-[#f5f3ff] transition hover:border-[var(--c)] active:scale-[0.99]"
               >
                 {tx(o.text)}
               </button>
@@ -517,7 +517,7 @@ function DmChat({ onComplete, onMood }: TaskCallbacks) {
 
         {/* immediate feedback on the reply you just sent */}
         {phase === "feedback" && picked && (
-          <div className="se-in space-y-2 rounded-xl border border-white/10 bg-[#070711]/60 p-4">
+          <div className="se-in space-y-2 rounded-xl border border-white/10 bg-[#120726]/60 p-4">
             <p className="text-xs font-bold tracking-[0.2em]" style={{ ...MONO, color: picked.grade === "bad" ? "#fb4b5b" : picked.grade === "best" ? "#4ade80" : "#f6c453" }}>
               {picked.grade === "bad" ? tx("UNSAFE REPLY") : picked.grade === "best" ? `${tx("SAFE REPLY")} +${picked.pts} XP` : picked.pts > 0 ? `${tx("OKAY")} +${picked.pts} XP` : tx("WARM-UP")}
             </p>
@@ -700,7 +700,7 @@ function DmChat({ onComplete, onMood }: TaskCallbacks) {
      const title = phase === "defend" ? tx("BLUE TEAM: DEFEND JORDAN") : phase === "breach" ? tx("ACCESS GRANTED") : tx("RED TEAM: TAKE OVER THE ACCOUNT");
    
      return (
-       <Panel title={title} right={<span className="text-[10px] text-[#b8b5c9]" style={MONO}>{tx("@jordan.plays (training profile)")}</span>}>
+       <Panel title={title} right={<span className="text-[10px] text-[#cfc3ea]" style={MONO}>{tx("@jordan.plays (training profile)")}</span>}>
          <style>{`@keyframes pr-in { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } } .pr-in { animation: pr-in .35s ease-out both } @media (prefers-reduced-motion: reduce) { .pr-in { animation: none } }`}</style>
          <div className="space-y-4 p-4">
    
@@ -720,8 +720,8 @@ function DmChat({ onComplete, onMood }: TaskCallbacks) {
                    const active = i === step;
                    return (
                      <li key={x.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm" style={{ borderColor: active ? "var(--c)" : done ? "#4ade8066" : "rgba(255,255,255,.1)", background: active ? "color-mix(in srgb, var(--c) 10%, transparent)" : "rgba(7,7,17,.5)" }}>
-                       <span className="text-[#f5f3ff]"><span className="me-2 text-[10px] text-[#77748c]" style={MONO}>س{i + 1}</span>{tx(x.ask)}</span>
-                       <span className="text-xs" style={{ ...MONO, color: done ? "#4ade80" : active ? "var(--c)" : "#77748c" }}>{done ? `\u2713 ${tx(x.answer)}` : active ? `${tx("find it")} \u2193` : "\u{1F512}"}</span>
+                       <span className="text-[#f5f3ff]"><span className="me-2 text-[10px] text-[#a293c6]" style={MONO}>س{i + 1}</span>{tx(x.ask)}</span>
+                       <span className="text-xs" style={{ ...MONO, color: done ? "#4ade80" : active ? "var(--c)" : "#a293c6" }}>{done ? `\u2713 ${tx(x.answer)}` : active ? `${tx("find it")} \u2193` : "\u{1F512}"}</span>
                      </li>
                    );
                  })}
@@ -737,8 +737,8 @@ function DmChat({ onComplete, onMood }: TaskCallbacks) {
                    const usedFor = QUESTIONS.slice(0, step).find((x) => x.from === p.id);
                    return (
                      <li key={p.id}>
-                       <button type="button" onClick={() => tapPost(p)} className="w-full rounded-xl border bg-[#070711]/60 p-3 text-start transition active:scale-[0.99]" style={{ borderColor: usedFor ? "#4ade8066" : "rgba(255,255,255,.12)" }}>
-                         <p className="flex justify-between text-[10px] text-[#77748c]" style={MONO}>
+                       <button type="button" onClick={() => tapPost(p)} className="w-full rounded-xl border bg-[#120726]/60 p-3 text-start transition active:scale-[0.99]" style={{ borderColor: usedFor ? "#4ade8066" : "rgba(255,255,255,.12)" }}>
+                         <p className="flex justify-between text-[10px] text-[#a293c6]" style={MONO}>
                            <span>{tx(p.time)}</span>
                            {usedFor && <span className="text-[#4ade80]">{"\u2713"} {tx("used for:")} {tx(usedFor.ask)}</span>}
                          </p>
@@ -758,7 +758,7 @@ function DmChat({ onComplete, onMood }: TaskCallbacks) {
                <ul className="space-y-1 text-sm text-[#f5f3ff]">
                  {QUESTIONS.map((x) => <li key={x.id}><span className="text-[#4ade80]">{"\u2713"}</span> {tx(x.ask)} <b>{tx(x.answer)}</b></li>)}
                </ul>
-               <p className="text-sm text-[#b8b5c9]">{tx("No password cracked. No hacking tools. Everything came from public posts, in under two minutes. Real attackers use the same facts to write fake messages that sound true.")}</p>
+               <p className="text-sm text-[#cfc3ea]">{tx("No password cracked. No hacking tools. Everything came from public posts, in under two minutes. Real attackers use the same facts to write fake messages that sound true.")}</p>
                <Btn onClick={() => { setPhase("defend"); snd("unlock"); }}>{tx("Switch sides: defend Jordan")}</Btn>
              </div>
            )}
@@ -771,7 +771,7 @@ function DmChat({ onComplete, onMood }: TaskCallbacks) {
                  <p className="text-sm text-[#f5f3ff]">
                    {tx("Each row shows what a setting is ")}<b>{tx("now")}</b>{tx(". Tap its button to change it. The attacker needs ")}<b>{NEEDED}{tx(" correct answers")}</b>{tx(" to pass the form, so stop that.")}
                  </p>
-                 <p className="text-xs text-[#b8b5c9]">
+                 <p className="text-xs text-[#cfc3ea]">
                    {tx("Rule of thumb: ")}<b className="text-[#f5f3ff]">{tx("change what helps an attacker, leave harmless things open.")}</b> {tx("Locking everything costs XP, because an unusable account isn't a secure one.")}
                  </p>
                </div>
@@ -784,10 +784,10 @@ function DmChat({ onComplete, onMood }: TaskCallbacks) {
                  {FIXES.map((f) => {
                    const done = on(f.id);
                    return (
-                     <li key={f.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#070711]/60 p-3">
+                     <li key={f.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#120726]/60 p-3">
                        <div className="min-w-0">
                          <p className="text-sm font-semibold text-[#f5f3ff]">{tx(f.label)}</p>
-                         <p className="text-[11px] text-[#77748c]">{tx(f.what)}</p>
+                         <p className="text-[11px] text-[#a293c6]">{tx(f.what)}</p>
                          <p className="mt-1 text-xs text-[#f5f3ff]" style={MONO}>
                            {tx("NOW:")} <span className="rounded border border-white/25 px-1.5 py-0.5">{done ? tx(f.to) : tx(f.from)}</span>
                          </p>
@@ -812,23 +812,23 @@ function DmChat({ onComplete, onMood }: TaskCallbacks) {
                        <>
                          <p className="text-[11px] font-bold tracking-widest" style={{ ...MONO, color: lastFix.kind === "close" ? "#4ade80" : "#FBBF24" }}>
                            {lastFix.kind === "close" ? tx("\u2713 GOOD CHANGE +{pts} XP", { pts: lastFix.pts }) : tx("NOT NEEDED \u22122 XP")}
-                           <span className="ms-2 font-normal text-[#77748c]">{tx(lastFix.std)}</span>
+                           <span className="ms-2 font-normal text-[#a293c6]">{tx(lastFix.std)}</span>
                          </p>
-                         <p className="text-xs text-[#b8b5c9]">{tx(lastFix.why)}</p>
+                         <p className="text-xs text-[#cfc3ea]">{tx(lastFix.why)}</p>
                        </>
                      ) : (
-                       <p className="text-xs text-[#b8b5c9]">{tx("Undone. This setting is back to ")}<b className="text-[#f5f3ff]">{tx(lastFix.from)}</b>.</p>
+                       <p className="text-xs text-[#cfc3ea]">{tx("Undone. This setting is back to ")}<b className="text-[#f5f3ff]">{tx(lastFix.from)}</b>.</p>
                      )}
                    </div>
                  ) : (
-                   <p className="text-xs text-[#77748c]">{tx("Change a setting to see why it matters (or doesn't).")}</p>
+                   <p className="text-xs text-[#a293c6]">{tx("Change a setting to see why it matters (or doesn't).")}</p>
                  )}
                </div>
    
                {replay === null ? (
                  <Btn onClick={() => { setReplay(0); snd("tick"); }}>{"\u25B6"} {tx("Replay the attack")}</Btn>
                ) : (
-                 <div className="space-y-2 rounded-xl border border-white/10 bg-[#070711]/70 p-3" aria-live="polite">
+                 <div className="space-y-2 rounded-xl border border-white/10 bg-[#120726]/70 p-3" aria-live="polite">
                    <p className="text-[10px] tracking-widest text-[#fb4b5b]" style={MONO}>{tx("REPLAYING THE ATTACK")}</p>
                    {QUESTIONS.slice(0, Math.min(replay, QUESTIONS.length)).map((x) => {
                      const hit = !blocked.has(x.id);
@@ -847,7 +847,7 @@ function DmChat({ onComplete, onMood }: TaskCallbacks) {
                              ? tx("\u{1F6E1}\uFE0F STOPPED BY 2-STEP. The answers worked, but the login needs a code from Jordan's phone. Next time, protect the answers too.")
                              : tx("\u{1F6E1}\uFE0F ATTACK FAILED. Not enough answers to pass the form.")}
                        </p>
-                       {takeover && <p className="text-xs text-[#b8b5c9]">{tx("Tip: change more settings above and replay again.")}</p>}
+                       {takeover && <p className="text-xs text-[#cfc3ea]">{tx("Tip: change more settings above and replay again.")}</p>}
                        <Btn onClick={() => { setPhase("done"); snd(takeover ? "bad" : "good"); }}>{takeover ? tx("Finish anyway") : tx("Finish")}</Btn>
                      </div>
                    )}
@@ -941,10 +941,10 @@ function Gauntlet({ onComplete }: TaskCallbacks) {
   }
 
   return (
-    <Panel title={tx("DEFENCE DAY DRILL")} right={<span className="text-[10px] text-[#b8b5c9]" style={MONO}>{i + 1} / {SCENARIOS.length}</span>}>
+    <Panel title={tx("DEFENCE DAY DRILL")} right={<span className="text-[10px] text-[#cfc3ea]" style={MONO}>{i + 1} / {SCENARIOS.length}</span>}>
       <div className="space-y-4 p-4">
         <p className="text-[11px] tracking-[0.2em] text-[#f6c453]" style={MONO}>{tx(s.channel)}</p>
-        <div key={i} className="se-in rounded-xl border border-white/10 bg-[#070711]/70 p-4 text-[15px] leading-relaxed text-[#f5f3ff]">{tx(s.text)}</div>
+        <div key={i} className="se-in rounded-xl border border-white/10 bg-[#120726]/70 p-4 text-[15px] leading-relaxed text-[#f5f3ff]">{tx(s.text)}</div>
 
         {!result ? (
           <>
@@ -972,7 +972,7 @@ function Gauntlet({ onComplete }: TaskCallbacks) {
 
             {verdict === "se" && (
               <div className="se-in space-y-2">
-                <p className="text-[11px] tracking-[0.2em] text-[#b8b5c9]" style={MONO}>{tx("MAIN TACTIC")}</p>
+                <p className="text-[11px] tracking-[0.2em] text-[#cfc3ea]" style={MONO}>{tx("MAIN TACTIC")}</p>
                 <div className="flex flex-wrap gap-2">
                   {picks.map((t) => (
                     <button
@@ -997,7 +997,7 @@ function Gauntlet({ onComplete }: TaskCallbacks) {
             <Btn onClick={submit} disabled={!verdict || (verdict === "se" && !tactic)}>{tx("Lock in answer")}</Btn>
           </>
         ) : (
-          <div className="se-in space-y-2 rounded-xl border border-white/10 bg-[#070711]/60 p-4" aria-live="polite">
+          <div className="se-in space-y-2 rounded-xl border border-white/10 bg-[#120726]/60 p-4" aria-live="polite">
             <p className="text-xs font-bold tracking-[0.2em]" style={{ ...MONO, color: result.ok ? "#4ade80" : "#fb4b5b" }}>
               {result.ok ? tx("CORRECT +{pts} XP", { pts: result.pts }) : tx("NOT QUITE")}
             </p>
@@ -1118,7 +1118,7 @@ function BossCall({ onComplete, onMood }: TaskCallbacks) {
   }
 
   return (
-    <Panel title={tx("LIVE CALL: HOLD THE LINE")} right={<span className="text-[10px] text-[#b8b5c9]" style={MONO}>{tx("ROUND")} {r + 1} / {ROUNDS.length}</span>}>
+    <Panel title={tx("LIVE CALL: HOLD THE LINE")} right={<span className="text-[10px] text-[#cfc3ea]" style={MONO}>{tx("ROUND")} {r + 1} / {ROUNDS.length}</span>}>
       <CallerHeader grip={grip} />
       <div className="space-y-4 p-4">
         {/* the caller's line + the tactics he's using (revealed after you answer) */}
@@ -1132,7 +1132,7 @@ function BossCall({ onComplete, onMood }: TaskCallbacks) {
         )}
         {picked && (
           <p className="se-in flex flex-wrap items-center gap-2 text-[11px]" style={MONO}>
-            <span className="text-[#b8b5c9]">{tx("TACTICS IN PLAY")}:</span>
+            <span className="text-[#cfc3ea]">{tx("TACTICS IN PLAY")}:</span>
             {round.tactics.map((t) => (
               <span key={t} className="rounded-full border border-[#f6c453]/50 px-2 py-0.5 text-[#f6c453]">{tx(LABEL[t])}</span>
             ))}
@@ -1147,14 +1147,14 @@ function BossCall({ onComplete, onMood }: TaskCallbacks) {
                 key={o.text}
                 type="button"
                 onClick={() => answer(o)}
-                className="w-full rounded-xl border border-white/15 bg-[#111329]/80 px-4 py-3 text-start text-sm text-[#f5f3ff] transition hover:border-[var(--c)] active:scale-[0.99]"
+                className="w-full rounded-xl border border-white/15 bg-[#1b0f38]/80 px-4 py-3 text-start text-sm text-[#f5f3ff] transition hover:border-[var(--c)] active:scale-[0.99]"
               >
                 &ldquo;{tx(o.text)}&rdquo;
               </button>
             ))}
           </div>
         ) : (
-          <div className="se-in space-y-2 rounded-xl border border-white/10 bg-[#070711]/60 p-4" aria-live="polite">
+          <div className="se-in space-y-2 rounded-xl border border-white/10 bg-[#120726]/60 p-4" aria-live="polite">
             <p className="text-xs font-bold tracking-[0.2em]" style={{ ...MONO, color: picked.grade === "bad" ? "#fb4b5b" : picked.grade === "best" ? "#4ade80" : "#f6c453" }}>
               {picked.grade === "bad" ? tx("UNSAFE REPLY") : picked.grade === "best" ? `${tx("STRONG REPLY")} +${picked.pts} XP` : `${tx("PARTIAL")} +${picked.pts} XP`}
             </p>

@@ -9,7 +9,7 @@ import { useMusic, useVoice } from "./Guide";
 
 const SCENES: { title: Pair; says: Pair }[] = [
   { title: ["Hey, you're new!", "أهلًا، أنت الموظف الجديد!"],
-    says: ["I'm Bones. I clicked one bad link, and look at me now! You pay the bills here at Harbor Foods. Stay close to me and you'll keep your skin.", "أنا عظمة. ضغطت على رابط خبيث واحد، وانظر ماذا حدث لي! مهمتك هنا في هاربر فودز دفع الفواتير. ابقَ قريبًا مني لتنجو بجلدك."] },
+    says: ["I'm Bones. I clicked one bad link, and look at me now! You pay the bills here at Harbor Foods. Stay close to me and you'll keep your skin.", "أنا عظام. ضغطت على رابط خبيث واحد، وانظر ماذا حدث لي! مهمتك هنا في هاربر فودز دفع الفواتير. ابقَ قريبًا مني لتنجو بجلدك."] },
   { title: ["Someone is listening...", "هناك من يتنصّت..."],
     says: ["Hack a computer? Too much work. I'll write to the new one and pretend to be someone they trust. They'll send me the money themselves!", "أخترق حاسوبًا؟ هذا متعب. سأراسل الموظف الجديد وأنتحل صفة شخص يثق به، وسيرسل إليّ المال بنفسه!"] },
   { title: ["Did you hear that?!", "هل سمعت ذلك؟!"],

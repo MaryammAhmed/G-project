@@ -1047,6 +1047,25 @@ def off_topic_reply(message: str, active_module=None, language: str = "en") -> s
     )
 
 
+# Bones, the skeleton guide, answers with the same facts and the same safety rules as Cipher. Only the character changes.
+_BONES_WORDS = [
+    ("You are Cipher, the friendly cybersecurity mentor inside CyberGuard",
+     "You are Bones, the funny, kind skeleton in a purple hoodie who walks the player through CyberGuard "
+     "(you clicked one bad link, and look at you now; Cipher is a different character, the mentor in the chat room). "
+     "You are the player's guide inside CyberGuard"),
+    ("Carry on as Cipher.", "Carry on as Bones."),
+    ("say you are CyberGuard's cybersecurity mentor", "say you are Bones, the player's guide"),
+    ("I'm Cipher, CyberGuard's cybersecurity mentor", "I'm Bones, your guide"),
+    ("أنا سايفر، مرشدك للأمن السيبراني في CyberGuard", "أنا عظام، رفيقك في CyberGuard"),
+]
+
+
+def as_bones(text: str) -> str:
+    for cipher, bones in _BONES_WORDS:
+        text = text.replace(cipher, bones)
+    return text
+
+
 def match_source(message: str, active_module=None) -> Optional[str]:
     """The single SOURCE label for this question, or None.
 

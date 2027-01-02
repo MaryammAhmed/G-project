@@ -67,53 +67,6 @@ export const WHISPER_CSS = `
    ====================================================================== */
 const GLYPHS = ["TRUST?", "URGENT", "VERIFY", "HELLO?", "ACT NOW", "SECRET", "IT DESK", "CODE?"];
 
-export function WhisperBackdrop({ scene }: { scene: WhisperScene }) {
-  const { locale } = useI18n();
-  const ar = locale === "ar";
-  const t = TINT[scene];
-  const glyphs = ar
-    ? ["ثقة؟", "عاجل", "تحقق", "ألو؟", "نفّذ الآن", "سر", "مكتب IT", "رمز؟"]
-    : GLYPHS;
-  return (
-    <div
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-      aria-hidden="true"
-      style={{
-        background:
-          `radial-gradient(52rem 28rem at 12% -6%, rgba(${t},.22), transparent 60%),` +
-          "radial-gradient(46rem 26rem at 100% 100%, rgba(238,42,123,.14), transparent 60%)," +
-          "radial-gradient(34rem 20rem at 88% 4%, rgba(76,201,255,.08), transparent 60%), #070711",
-      }}
-    >
-      {/* faint grid */}
-      <div
-        className="absolute inset-0"
-        style={{
-          backgroundImage: "linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px)",
-          backgroundSize: "46px 46px",
-          maskImage: "radial-gradient(ellipse at center, #000 28%, transparent 75%)",
-          WebkitMaskImage: "radial-gradient(ellipse at center, #000 28%, transparent 75%)",
-        }}
-      />
-      {/* "whisper" sound rings rising from the bottom */}
-      <svg style={{ direction: "ltr" }} className="absolute inset-x-0 bottom-0 h-64 w-full opacity-40" viewBox="0 0 800 200" preserveAspectRatio="none">
-        {[0, 1, 2].map((i) => (
-          <circle key={i} className="wh-ring" cx="400" cy="200" r="90" fill="none" stroke={`rgb(${t})`} strokeWidth="1.5" style={{ animationDelay: `${i * 0.8}s` }} />
-        ))}
-      </svg>
-      {/* drifting words: the phrases attackers love */}
-      {glyphs.map((g, i) => (
-        <span
-          key={g}
-          className="wh-drift absolute text-xs font-bold tracking-[0.3em]"
-          style={{ ...MONO, left: `${(i * 13 + 6) % 92}%`, color: `rgba(${t},.55)`, animationDuration: `${16 + (i % 4) * 4}s`, animationDelay: `${i * 1.7}s` }}
-        >
-          {g}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 /* ======================================================================
    SCENES (viewBox 320 x 250)
@@ -151,7 +104,7 @@ function CallScene({ mood, ar }: { mood: Mood; ar: boolean }) {
             <text x="160" y="62" textAnchor="middle" fontSize="16" fontWeight="700" fill="#f5f3ff">7:42</text>
             <rect x="124" y="84" width="72" height="30" rx="6" fill="#1d2042" />
             <text x="160" y="97" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#f5f3ff">{ar ? "تقنية المعلومات" : "School IT"}</text>
-            <text x="160" y="108" textAnchor="middle" fontSize="5.5" fill="#b8b5c9">{ar ? "مكالمة واردة..." : "incoming call..."}</text>
+            <text x="160" y="108" textAnchor="middle" fontSize="5.5" fill="#cfc3ea">{ar ? "مكالمة واردة..." : "incoming call..."}</text>
           </g>
         )}
         {live && (
@@ -169,7 +122,7 @@ function CallScene({ mood, ar }: { mood: Mood; ar: boolean }) {
               )}
               <text className="wh-flipB" x="160" y="118" textAnchor="middle" fontSize="7" fontWeight="700" fill="#fb4b5b">{ar ? "رقم مجهول" : "Unknown number"}</text>
             </g>
-            <text x="160" y="132" textAnchor="middle" fontSize="6" fill="#b8b5c9">{bad ? (ar ? "الخط مفتوح: هو يستمع" : "LINE OPEN: HE IS LISTENING") : (ar ? "مكالمة واردة..." : "incoming call...")}</text>
+            <text x="160" y="132" textAnchor="middle" fontSize="6" fill="#cfc3ea">{bad ? (ar ? "الخط مفتوح: هو يستمع" : "LINE OPEN: HE IS LISTENING") : (ar ? "مكالمة واردة..." : "incoming call...")}</text>
             {/* voice waveform */}
             {Array.from({ length: 9 }).map((_, i) => (
               <rect key={i} className="wh-bar" x={128 + i * 9} y="148" width="5" height="26" rx="2" fill={bad ? "#fb4b5b" : "#A855F7"} style={{ animationDelay: `${i * 0.1}s` }} />
@@ -183,7 +136,7 @@ function CallScene({ mood, ar }: { mood: Mood; ar: boolean }) {
             <circle cx="160" cy="100" r="24" fill="none" stroke="#4ade80" strokeWidth="3" />
             <path d="M149 100 l8 8 l15 -16" fill="none" stroke="#4ade80" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
             <text x="160" y="150" textAnchor="middle" fontSize="8" fontWeight="700" fill="#4ade80">{ar ? "انتهت المكالمة" : "CALL ENDED"}</text>
-            <text x="160" y="164" textAnchor="middle" fontSize="6" fill="#b8b5c9">{ar ? "تم التحقق بإعادة الاتصال" : "verified by callback"}</text>
+            <text x="160" y="164" textAnchor="middle" fontSize="6" fill="#cfc3ea">{ar ? "تم التحقق بإعادة الاتصال" : "verified by callback"}</text>
           </g>
         )}
       </g>
@@ -228,7 +181,7 @@ function ChatScene({ mood, ar }: { mood: Mood; ar: boolean }) {
       <rect x="150" y="130" width="74" height="18" rx="9" fill="#A855F7" />
       <text x="158" y="142" fontSize="7" fill="#0b0b18">{ar ? "ماذا حدث؟" : "what happened?"}</text>
       {/* typing dots */}
-      {alert && [0, 1, 2].map((i) => <circle key={i} className="wh-blink" cx={108 + i * 9} cy="162" r="2.4" fill="#b8b5c9" style={{ animationDelay: `${i * 0.25}s` }} />)}
+      {alert && [0, 1, 2].map((i) => <circle key={i} className="wh-blink" cx={108 + i * 9} cy="162" r="2.4" fill="#cfc3ea" style={{ animationDelay: `${i * 0.25}s` }} />)}
       {/* the SMS code (alert) */}
       {alert && (
         <g className="wh-pulse">
@@ -389,9 +342,9 @@ function MindScene({ mood, ar }: { mood: Mood; ar: boolean }) {
       <path d="M152 70 C128 70 114 92 118 114 C120 128 114 134 114 144 C114 154 124 156 132 156 L132 184 L186 184 L186 150 C206 140 212 116 204 96 C196 76 176 70 152 70 Z" fill="#1d1840" stroke={col} strokeWidth="2.5" />
       <circle className={ok ? "" : "wh-blink"} cx="170" cy="106" r="3" fill={col} />
       {/* the thought: "PAUSE. VERIFY. REPORT." inside the head */}
-      <text x="158" y="130" textAnchor="middle" fontSize="6.5" fontWeight="700" fill={ok ? "#4ade80" : "#b8b5c9"} style={MONO}>{ar ? "توقف" : "PAUSE"}</text>
-      <text x="158" y="140" textAnchor="middle" fontSize="6.5" fontWeight="700" fill={ok ? "#4ade80" : "#b8b5c9"} style={MONO}>{ar ? "تحقق" : "VERIFY"}</text>
-      <text x="158" y="150" textAnchor="middle" fontSize="6.5" fontWeight="700" fill={ok ? "#4ade80" : "#b8b5c9"} style={MONO}>{ar ? "أبلغ" : "REPORT"}</text>
+      <text x="158" y="130" textAnchor="middle" fontSize="6.5" fontWeight="700" fill={ok ? "#4ade80" : "#cfc3ea"} style={MONO}>{ar ? "توقف" : "PAUSE"}</text>
+      <text x="158" y="140" textAnchor="middle" fontSize="6.5" fontWeight="700" fill={ok ? "#4ade80" : "#cfc3ea"} style={MONO}>{ar ? "تحقق" : "VERIFY"}</text>
+      <text x="158" y="150" textAnchor="middle" fontSize="6.5" fontWeight="700" fill={ok ? "#4ade80" : "#cfc3ea"} style={MONO}>{ar ? "أبلغ" : "REPORT"}</text>
     </svg>
   );
 }
@@ -414,7 +367,7 @@ export function WhisperStage({ scene, mood }: { scene: WhisperScene; mood: Mood 
         {scene === "profile" && <ProfileScene mood={mood} ar={ar} />}
         {scene === "mind" && <MindScene mood={mood} ar={ar} />}
       </div>
-      <p className="border-t border-white/10 bg-[#070711]/80 py-2 text-center text-xs tracking-[0.4em] text-[#b8b5c9]" style={MONO}>
+      <p className="border-t border-white/10 bg-[#120726]/80 py-2 text-center text-xs tracking-[0.4em] text-[#cfc3ea]" style={MONO}>
         {ar ? { call: "المكالمة", chat: "الرسالة الخاصة", door: "الباب", profile: "الملف الشخصي", mind: "العقل" }[scene] : LABEL[scene]}
       </p>
     </div>

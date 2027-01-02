@@ -76,8 +76,8 @@ function Hl({ text, hot, on }: { text: string; hot?: string[]; on: boolean }) {
 function Stage({ scene, reveal, label }: { scene: Scene; reveal: boolean; label: string }) {
   const { t } = useI18n();
   return (
-    <div className="overflow-hidden rounded-xl border border-white/15 bg-[#0b0d1e]">
-      <div className="flex items-center gap-1.5 border-b border-white/10 bg-[#111329] px-3 py-2">
+    <div className="overflow-hidden rounded-xl border border-white/15 bg-[#160a2e]">
+      <div className="flex items-center gap-1.5 border-b border-white/10 bg-[#1b0f38] px-3 py-2">
         <span className="h-2 w-2 rounded-full bg-[#fb4b5b]" />
         <span className="h-2 w-2 rounded-full bg-[#f6c453]" />
         <span className="h-2 w-2 rounded-full bg-[#34D399]" />
@@ -99,7 +99,7 @@ function Stage({ scene, reveal, label }: { scene: Scene; reveal: boolean; label:
                 {scene.subject}
               </p>
             </div>
-            <p className="whitespace-pre-line break-words rounded-lg bg-[#1b1e3d] px-3 py-2">
+            <p className="whitespace-pre-line break-words rounded-lg bg-[#2b1657] px-3 py-2">
               <Hl text={scene.body} hot={scene.hot} on={reveal} />
             </p>
           </div>
@@ -110,7 +110,7 @@ function Stage({ scene, reveal, label }: { scene: Scene; reveal: boolean; label:
             <p className="mb-1 text-[10px] tracking-widest text-[#f6c453]" style={MONO}>
               {scene.from.toUpperCase()}
             </p>
-            <p className="inline-block max-w-full rounded-2xl rounded-tl-sm bg-[#1b1e3d] px-4 py-2">
+            <p className="inline-block max-w-full rounded-2xl rounded-tl-sm bg-[#2b1657] px-4 py-2">
               <Hl text={scene.text} hot={scene.hot} on={reveal} />
             </p>
           </div>
@@ -132,7 +132,7 @@ function Stage({ scene, reveal, label }: { scene: Scene; reveal: boolean; label:
             </p>
             <ul className="space-y-1.5">
               {scene.lines.map((l, i) => (
-                <li key={i} className="rounded-lg bg-[#1b1e3d] px-3 py-2">
+                <li key={i} className="rounded-lg bg-[#2b1657] px-3 py-2">
                   <Hl text={l} hot={scene.hot} on={reveal} />
                 </li>
               ))}
@@ -157,7 +157,7 @@ function Stage({ scene, reveal, label }: { scene: Scene; reveal: boolean; label:
             {scene.rows.map((r) => {
               const on = reveal && r.solvedOn !== undefined ? r.solvedOn : r.on;
               return (
-                <li key={r.label} className="flex items-center justify-between rounded-lg bg-[#1b1e3d] px-3 py-2">
+                <li key={r.label} className="flex items-center justify-between rounded-lg bg-[#2b1657] px-3 py-2">
                   <span>{r.label}</span>
                   <span
                     className={`flex h-5 w-9 items-center rounded-full px-0.5 transition-all ${
@@ -210,10 +210,10 @@ export default function TaskBrief({ brief, onStart }: TaskBriefProps) {
   /* Fallback for briefs with no demo yet: plain mission card */
   if (!hasDemo) {
     return (
-      <section aria-label={`Practice round: ${brief.title}`} className="mx-auto max-w-xl space-y-4 rounded-2xl border border-[#f6c453]/40 bg-[#111329] p-5">
+      <section aria-label={`Practice round: ${brief.title}`} className="mx-auto max-w-xl space-y-4 rounded-2xl border border-[#f6c453]/40 bg-[#1b0f38] p-5">
         <p className="text-[10px] font-bold tracking-widest text-[#f6c453]" style={MONO}>▶ {t("training.simulation")}</p>
         <h3 className="text-xl font-bold text-white">{brief.title}</h3>
-        <p className="text-sm text-[#b8b5c9]">{brief.doing}</p>
+        <p className="text-sm text-[#cfc3ea]">{brief.doing}</p>
         <p className="text-sm text-gray-200"><span className="font-bold text-white">{t("training.remember")}: </span>{brief.why}</p>
         <div className="flex justify-end">
           <button type="button" onClick={onStart} className="rounded-lg bg-[#34D399] px-5 py-3 text-sm font-bold text-[#06140d] hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
@@ -232,12 +232,12 @@ export default function TaskBrief({ brief, onStart }: TaskBriefProps) {
   return (
     <section
       aria-label={`${t("training.practice")}: ${brief.title}`}
-      className="mx-auto max-w-xl space-y-4 rounded-2xl border border-[#f6c453]/40 bg-[#111329] p-5"
+      className="mx-auto max-w-xl space-y-4 rounded-2xl border border-[#f6c453]/40 bg-[#1b0f38] p-5"
     >
       <header>
         <p className="text-[10px] font-bold tracking-widest text-[#f6c453]" style={MONO}>▶ {t("training.simulation")}</p>
         <h3 className="text-xl font-bold text-white">{brief.title}</h3>
-        <p className="mt-1 text-sm text-[#b8b5c9]">
+        <p className="mt-1 text-sm text-[#cfc3ea]">
           <span className="font-bold text-white">{t("training.mission")} </span>
           {brief.doing}
         </p>
@@ -306,8 +306,8 @@ export default function TaskBrief({ brief, onStart }: TaskBriefProps) {
                   : isCorrectDone
                     ? "border-[#34D399] bg-[#0c2118] text-[#34D399]"
                     : phase === "try"
-                      ? "border-white/25 bg-[#0b0d1e] text-white hover:border-white hover:bg-white/10"
-                      : "border-white/10 bg-[#0b0d1e] text-gray-500"
+                      ? "border-white/25 bg-[#160a2e] text-white hover:border-white hover:bg-white/10"
+                      : "border-white/10 bg-[#160a2e] text-gray-500"
               }`}
             >
               {isDemoPick && <span aria-hidden>👆 </span>}

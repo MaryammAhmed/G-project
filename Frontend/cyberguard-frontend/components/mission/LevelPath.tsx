@@ -17,7 +17,7 @@ import type { ProgressSnapshot } from "@/lib/progress";
 import { localizeMission, localizeMissionBlurb } from "@/lib/mission/localization";
 import { useI18n } from "@/lib/i18n";
 import BonesWorld from "@/components/layout/BonesWorld";
-import { Bones } from "@/components/mission/CompanionSkeleton";
+import { BonesButton } from "@/components/layout/BonesBuddy";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
@@ -105,7 +105,7 @@ export default function LevelPath({
                     />
                   ))}
                 </div>
-                <span className="text-sm text-[#b8b5c9]" style={MONO}>
+                <span className="text-sm text-[#cfc3ea]" style={MONO}>
                   {ready ? `${doneCount}/${states.length}` : "..."}
                 </span>
               </div>
@@ -150,7 +150,7 @@ export default function LevelPath({
 
                       {isNext && (
                         <span
-                          className="hidden shrink-0 rounded-full px-4 py-1.5 text-sm font-bold text-[#070711] sm:block"
+                          className="hidden shrink-0 rounded-full px-4 py-1.5 text-sm font-bold text-[#120726] sm:block"
                           style={{ background: accent }}
                         >
                           {t("mission.play")}
@@ -165,7 +165,7 @@ export default function LevelPath({
 
           {/* ======== RIGHT: mascot ======== */}
           <aside className="order-first flex justify-center md:sticky md:top-8 md:order-last">
-            <Bones mood={ready && doneCount === states.length ? "safe" : "calm"} className="h-44 w-44 md:h-80 md:w-80" />
+            <BonesButton mood={ready && doneCount === states.length ? "safe" : "calm"} className="h-44 w-44 md:h-80 md:w-80" />
           </aside>
         </div>
       </div>

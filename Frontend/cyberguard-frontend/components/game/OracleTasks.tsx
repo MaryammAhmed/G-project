@@ -700,7 +700,7 @@ function Panel({ title, right, children, fx }: { title: string; right?: ReactNod
   const arabic = useI18n().locale === "ar";
   return (
     <section
-      className={`ai-in relative overflow-hidden rounded-2xl border bg-[#111329]/85 backdrop-blur ${fx?.shake ? "ai-shake" : ""}`}
+      className={`ai-in relative overflow-hidden rounded-2xl border bg-[#1b0f38]/85 backdrop-blur ${fx?.shake ? "ai-shake" : ""}`}
       style={{ borderColor: "color-mix(in srgb, var(--c, #FBBF24) 40%, transparent)", boxShadow: "0 0 28px color-mix(in srgb, var(--c, #FBBF24) 16%, transparent)" }}
     >
       <header className="flex items-center justify-between gap-3 border-b px-4 py-2"
@@ -724,7 +724,7 @@ function Btn({ children, onClick, disabled = false }: { children: ReactNode; onC
   const arabic = useI18n().locale === "ar";
   return (
     <button type="button" onClick={onClick} disabled={disabled}
-      className="rounded-xl px-6 py-3 text-sm font-semibold tracking-wide text-[#070711] transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+      className="rounded-xl px-6 py-3 text-sm font-semibold tracking-wide text-[#120726] transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
       style={{ background: "var(--c, #FBBF24)", boxShadow: "0 4px 0 color-mix(in srgb, var(--c, #FBBF24) 55%, #000)" }}>
       {typeof children === "string" ? tr(arabic, children) : children}
     </button>
@@ -738,7 +738,7 @@ function Job({ job, how }: { job: string; how: string }) {
     <div className="rounded-xl border border-[#FBBF24]/40 bg-[#FBBF24]/10 p-3">
       <p className="text-xs font-bold tracking-[0.15em] text-[#FBBF24]" style={MONO}>{"\u{1F3AF}"} {arabic ? "مهمتك" : "YOUR JOB"}</p>
       <p className="mt-1 text-sm text-[#f5f3ff]">{tr(arabic, job)}</p>
-      <p className="mt-1 text-xs text-[#b8b5c9]">{arabic ? "طريقة اللعب: " : "How to play: "}{tr(arabic, how)}</p>
+      <p className="mt-1 text-xs text-[#cfc3ea]">{arabic ? "طريقة اللعب: " : "How to play: "}{tr(arabic, how)}</p>
     </div>
   );
 }
@@ -798,7 +798,7 @@ function Summary({ title, score, max, lines, onDone }: { title: string; score: n
         </p>
         <p className="text-2xl font-bold" style={{ color: "var(--c, #FBBF24)" }}>{tr(arabic, title)}</p>
         <p className="text-sm" style={MONO}><span className="text-[#f6c453]">{score}</span> / {max} XP</p>
-        <ul className="space-y-2 text-sm text-[#b8b5c9]">
+        <ul className="space-y-2 text-sm text-[#cfc3ea]">
           {lines.map((l, k) => <li key={k} className="flex gap-2"><span style={{ color: "var(--c, #FBBF24)" }}>&#9670;</span><span>{tr(arabic, l)}</span></li>)}
         </ul>
         <Btn onClick={onDone}>Continue</Btn>
@@ -813,7 +813,7 @@ function ShieldBar({ value }: { value: number }) {
   const color = value >= 80 ? GREEN : value >= 50 ? GOLD : RED;
   return (
     <div className="space-y-1">
-      <div className="flex justify-between text-[10px] tracking-[0.2em] text-[#9a97ad]" style={MONO}>
+      <div className="flex justify-between text-[10px] tracking-[0.2em] text-[#b9a8dd]" style={MONO}>
         <span>{arabic ? "درع الأمان الرقمي" : "DIGITAL SAFETY SHIELD"}</span><span>{Math.round(value)}%</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-white/10">
@@ -875,13 +875,13 @@ function Intro({ task, onStart }: { task: AITaskId; onStart: () => void }) {
   const arabic = useI18n().locale === "ar";
   const b = INTRO[task];
   return (
-    <section className="ai-in space-y-3 rounded-2xl border border-white/15 bg-[#12141f] p-4">
-      <p className="text-[10px] font-bold tracking-[0.2em] text-[#9a97ad]" style={MONO}>{arabic ? "مهمة تفاعلية" : "HANDS-ON TASK"}</p>
+    <section className="ai-in space-y-3 rounded-2xl border border-white/15 bg-[#1b0f38] p-4">
+      <p className="text-[10px] font-bold tracking-[0.2em] text-[#b9a8dd]" style={MONO}>{arabic ? "مهمة تفاعلية" : "HANDS-ON TASK"}</p>
       <h3 className="text-lg font-bold text-[#f5f3ff]">{tr(arabic, b.title)}</h3>
       <p className="text-sm text-[#d9d6e8]">{tr(arabic, b.goal)}</p>
       <ol className="list-decimal space-y-1 ps-5 text-sm text-[#d9d6e8]">{b.how.map((h) => <li key={h}>{tr(arabic, h)}</li>)}</ol>
       <div className="border-t border-white/10 pt-3">
-        <p className="text-[10px] font-bold tracking-[0.15em] text-[#9a97ad]" style={MONO}>{arabic ? "مراجع الأطر" : "FRAMEWORK REFERENCES"}</p>
+        <p className="text-[10px] font-bold tracking-[0.15em] text-[#b9a8dd]" style={MONO}>{arabic ? "مراجع الأطر" : "FRAMEWORK REFERENCES"}</p>
         <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
           {REFERENCES[task].map((r) => (
             <li key={r.href}>
@@ -890,7 +890,7 @@ function Intro({ task, onStart }: { task: AITaskId; onStart: () => void }) {
           ))}
         </ul>
       </div>
-      <p className="text-xs text-[#9a97ad]">{tr(arabic, "The school AI chat and this story are fictional. Do not type your own personal information anywhere in this game.")}</p>
+      <p className="text-xs text-[#b9a8dd]">{tr(arabic, "The school AI chat and this story are fictional. Do not type your own personal information anywhere in this game.")}</p>
       <Btn onClick={onStart}>Start</Btn>
     </section>
   );
@@ -1050,7 +1050,7 @@ function BlackoutTask({ onComplete, onMood }: Callbacks) {
 
   return (
     <Panel fx={fx} title={tr(arabic, phase === "sort" ? "AI SAFETY GYM // SAFE OR RISKY?" : "WHERE DOES MY MESSAGE GO?")}
-    right={<span className="text-[10px] text-[#b8b5c9]" style={MONO}>{phase === "sort" ? `${i + 1}/${CARDS.length}` : arabic ? "الجزء 2/2" : "PART 2/2"} {"\u00B7"} {total} XP</span>}>
+    right={<span className="text-[10px] text-[#cfc3ea]" style={MONO}>{phase === "sort" ? `${i + 1}/${CARDS.length}` : arabic ? "الجزء 2/2" : "PART 2/2"} {"\u00B7"} {total} XP</span>}>
       <div className="space-y-4 p-4">
         {phase === "sort" && (
           <>
@@ -1063,7 +1063,7 @@ function BlackoutTask({ onComplete, onMood }: Callbacks) {
             <div
               key={card.id}
               onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancelDrag}
-              className={`${offset ? "" : "ai-slide"} select-none rounded-xl border-2 bg-[#0c0e22] p-4 text-[15px] leading-relaxed text-[#f5f3ff]`}
+              className={`${offset ? "" : "ai-slide"} select-none rounded-xl border-2 bg-[#160a2e] p-4 text-[15px] leading-relaxed text-[#f5f3ff]`}
               style={{
                 borderColor: !pick ? "var(--c, #FBBF24)" : pick === truth ? GREEN : pick === "safe" ? RED : GOLD,
                 touchAction: "none", cursor: pick ? "default" : offset ? "grabbing" : "grab",
@@ -1072,12 +1072,12 @@ function BlackoutTask({ onComplete, onMood }: Callbacks) {
                 position: "relative", zIndex: offset ? 20 : 1, boxShadow: offset ? "0 14px 30px rgba(0,0,0,.5)" : "none",
               }}
             >
-              <span className="mb-2 block text-[10px] text-[#77748c]" style={MONO}>{"\u{1F4AC}"} {tr(arabic, card.from)}</span>
+              <span className="mb-2 block text-[10px] text-[#a293c6]" style={MONO}>{"\u{1F4AC}"} {tr(arabic, card.from)}</span>
               {!pick ? tr(arabic, plain(card)) : card.parts.map((p, k) => typeof p === "string"
                 ? <span key={k}>{tr(arabic, p)}</span>
                 : <mark key={k} className="rounded px-0.5 font-semibold text-[#fb4b5b]" style={{ background: "rgba(251,75,91,.22)" }}>{tr(arabic, p.r)}</mark>)}
               {card.code && <code dir="ltr" className="ms-2 inline-block rounded bg-black/30 px-1.5 py-0.5 font-mono text-xs text-cyan-100">{card.code}</code>}
-              {!pick && <span className="mt-3 block text-[11px] text-[#77748c]" style={MONO}>{"\u2194"} {arabic ? "اسحبيني إلى أحد التصنيفين أدناه، أو اضغطي عليه" : "drag me into a box below, or tap a box"}</span>}
+              {!pick && <span className="mt-3 block text-[11px] text-[#a293c6]" style={MONO}>{"\u2194"} {arabic ? "اسحبيني إلى أحد التصنيفين أدناه، أو اضغطي عليه" : "drag me into a box below, or tap a box"}</span>}
             </div>
 
             <div className="grid grid-cols-2 gap-3" role="group" aria-label={arabic ? "اختاري تصنيف الرسالة" : "Choose where the message goes"}>
@@ -1096,7 +1096,7 @@ function BlackoutTask({ onComplete, onMood }: Callbacks) {
                     }}>
                     <span className="text-2xl" aria-hidden="true">{z.icon}</span>
                     <span className="text-sm font-bold" style={{ color: z.color }}>{tr(arabic, z.label)}</span>
-                    <span className="text-[10px] text-[#b8b5c9]" style={MONO}>{tr(arabic, z.sub)}</span>
+                    <span className="text-[10px] text-[#cfc3ea]" style={MONO}>{tr(arabic, z.sub)}</span>
                   </button>
                 );
               })}
@@ -1107,11 +1107,11 @@ function BlackoutTask({ onComplete, onMood }: Callbacks) {
                 <p>{tr(arabic, card.why)}</p>
                 {card.risky && card.remove && (
                   <div className="space-y-2 rounded-lg bg-black/30 p-2">
-                    <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#b8b5c9]">{arabic ? "احذفي: " : "Take out: "}{card.remove.map((r) => <Tag key={r} color={RED}>{tr(arabic, arabic ? r : r.toUpperCase())}</Tag>)}</p>
+                    <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#cfc3ea]">{arabic ? "احذفي: " : "Take out: "}{card.remove.map((r) => <Tag key={r} color={RED}>{tr(arabic, arabic ? r : r.toUpperCase())}</Tag>)}</p>
                     <p className="text-xs text-[#f5f3ff]"><b className="text-[#4ade80]" style={MONO}>{arabic ? "صيغة أكثر أمانًا:" : "SAFER VERSION:"}</b> {card.safer ? tr(arabic, card.safer) : null}</p>
                   </div>
                 )}
-                {!card.risky && pick === "risky" && <p className="text-xs text-[#b8b5c9]">{tr(arabic, "Blocking everything makes an AI useless. Save your caution for what really matters.")}</p>}
+                {!card.risky && pick === "risky" && <p className="text-xs text-[#cfc3ea]">{tr(arabic, "Blocking everything makes an AI useless. Save your caution for what really matters.")}</p>}
                 <Btn onClick={next}>{tr(arabic, i + 1 < CARDS.length ? "Next message" : "Next: where does it go?")}</Btn>
               </Note>
             )}
@@ -1122,8 +1122,8 @@ function BlackoutTask({ onComplete, onMood }: Callbacks) {
           <>
             <Job job={tr(arabic, "You pressed Send on a harmless message. Follow where it can go, then flip the switches to close the routes you can close.")}
               how={tr(arabic, "Each switch closes one or more routes. Close all three for a bonus. The exact options depend on the app, so check the privacy settings of the ones you use.")} />
-            <div className="rounded-xl border border-white/10 bg-[#070711]/70 p-3 text-sm text-[#f5f3ff]">
-              <span className="text-[10px] text-[#77748c]" style={MONO}>{arabic ? "رسالتك: " : "YOUR MESSAGE: "}</span>&ldquo;{tr(arabic, "I'm preparing for a chemistry exam. Can you make me a study plan?")}&rdquo;
+            <div className="rounded-xl border border-white/10 bg-[#120726]/70 p-3 text-sm text-[#f5f3ff]">
+              <span className="text-[10px] text-[#a293c6]" style={MONO}>{arabic ? "رسالتك: " : "YOUR MESSAGE: "}</span>&ldquo;{tr(arabic, "I'm preparing for a chemistry exam. Can you make me a study plan?")}&rdquo;
             </div>
             <ul className="space-y-2">
               {ROUTES.map((r) => {
@@ -1133,7 +1133,7 @@ function BlackoutTask({ onComplete, onMood }: Callbacks) {
                     style={{ borderColor: (open ? (r.setting === null ? GOLD : RED) : GREEN) + "66", background: "rgba(7,7,17,.6)" }}>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-[#f5f3ff]">{"\u27A1"} {tr(arabic, r.label)}</p>
-                      <p className="text-[11px] text-[#b8b5c9]">{tr(arabic, r.note)}</p>
+                      <p className="text-[11px] text-[#cfc3ea]">{tr(arabic, r.note)}</p>
                     </div>
                     <Tag color={open ? (r.setting === null ? GOLD : RED) : GREEN}>{tr(arabic, open ? (r.setting === null ? "ALWAYS" : "OPEN") : "CLOSED")}</Tag>
                   </li>
@@ -1145,11 +1145,11 @@ function BlackoutTask({ onComplete, onMood }: Callbacks) {
                 const done = closed.includes(s.id); // route closed = setting turned OFF
                 const on = !done;                   // what the switch shows: ON until the student turns it off
                 return (
-                  <li key={s.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#070711]/60 p-3">
+                  <li key={s.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#120726]/60 p-3">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-[#f5f3ff]">{tr(arabic, s.label)}</p>
                       <p className="text-xs" style={{ color: done ? GREEN : RED }}>{tr(arabic, done ? s.safe : s.unsafe)}</p>
-                      {done && <p className="ai-in mt-1 text-[11px] text-[#b8b5c9]">{tr(arabic, s.why)}</p>}
+                      {done && <p className="ai-in mt-1 text-[11px] text-[#cfc3ea]">{tr(arabic, s.why)}</p>}
                     </div>
                     <button type="button" role="switch" aria-checked={on} aria-label={tr(arabic, s.label)} onClick={() => flip(s)}
                       className="relative h-7 w-12 shrink-0 rounded-full border transition"
@@ -1268,7 +1268,7 @@ function InferenceTask({ onComplete, onMood }: Callbacks) {
 
   return (
     <Panel fx={fx} title={tr(arabic, phase === "pin" ? "THE PILE // SARA'S SAVED CHATS" : phase === "fix" ? "NOW IT'S YOUR CHATS" : "A MESSAGE FROM \"SCHOOL IT\"")}
-      right={<span className="text-[10px] text-[#b8b5c9]" style={MONO}>{total} XP</span>}>
+      right={<span className="text-[10px] text-[#cfc3ea]" style={MONO}>{total} XP</span>}>
       <div className="space-y-4 p-4">
         {phase === "pin" && (
           <>
@@ -1281,9 +1281,9 @@ function InferenceTask({ onComplete, onMood }: Callbacks) {
                   <li key={c.id}>
                     <button type="button" disabled={shown} aria-pressed={on} onClick={() => togglePin(c.id)}
                       className="flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-start text-sm text-[#f5f3ff] transition active:scale-[0.99] disabled:cursor-default"
-                      style={{ borderColor: on ? "var(--c, #FBBF24)" : "rgba(255,255,255,.12)", background: on ? "rgba(251,191,36,.12)" : "#0c0e18" }}>
+                      style={{ borderColor: on ? "var(--c, #FBBF24)" : "rgba(255,255,255,.12)", background: on ? "rgba(251,191,36,.12)" : "#160a2e" }}>
                       <span className="text-lg" aria-hidden="true">{on ? "\u{1F4CC}" : c.icon}</span>
-                      <span className="flex-1">                      <span className="mb-0.5 block text-[10px] text-[#77748c]" style={MONO}>{arabic ? ({ MON: "الاثنين", TUE: "الثلاثاء", WED: "الأربعاء", THU: "الخميس", FRI: "الجمعة" }[c.day] ?? c.day) : c.day}</span>{tr(arabic, c.text)}</span>
+                      <span className="flex-1">                      <span className="mb-0.5 block text-[10px] text-[#a293c6]" style={MONO}>{arabic ? ({ MON: "الاثنين", TUE: "الثلاثاء", WED: "الأربعاء", THU: "الخميس", FRI: "الجمعة" }[c.day] ?? c.day) : c.day}</span>{tr(arabic, c.text)}</span>
                       {shown && (c.rel ? (on ? <Tag color={GREEN}>ADDS TO THE PICTURE</Tag> : <Tag color={GOLD}>YOU MISSED IT</Tag>) : <Tag color={on ? ORANGE : GREEN}>{tr(arabic, on ? "NOT USEFUL" : "HARMLESS")}</Tag>)}
                     </button>
                   </li>
@@ -1300,13 +1300,13 @@ function InferenceTask({ onComplete, onMood }: Callbacks) {
               <div className="ai-in space-y-3 rounded-xl border border-[#FBBF24]/40 bg-[#FBBF24]/10 p-4" aria-live="polite">
                 <p className="text-[10px] font-bold tracking-[0.15em] text-[#FBBF24]" style={MONO}>{arabic ? "ملخص السجل · تخمين وليس حقيقة مؤكدة" : "A SUMMARY OF THE HISTORY · A GUESS, NOT A VERIFIED FACT"}</p>
                 <p className="text-sm text-[#f5f3ff]">{arabic ? `قد تكون سارة ${relPinned.map((c) => tr(true, c.infers)).join("، ")}.` : `“Sara probably ${relPinned.map((c) => c.infers).join(", ")}.”`}</p>
-                {irrPinned.length > 0 && <p className="text-xs text-[#b8b5c9]">{tr(arabic, "The homework question adds nothing. Not every chat is identifying.")}</p>}
+                {irrPinned.length > 0 && <p className="text-xs text-[#cfc3ea]">{tr(arabic, "The homework question adds nothing. Not every chat is identifying.")}</p>}
                 {conf === null ? (
                   <>
                     <p className="text-xs text-[#d9d6e8]">{tr(arabic, "How should you describe this summary?")}</p>
                     <div className="grid gap-2 sm:grid-cols-2">
-                      <button type="button" onClick={() => chooseConf("possible")} className="rounded-lg border border-white/15 bg-[#0c0e18] p-3 text-start text-sm text-[#f5f3ff] hover:border-[#4ade80]">{tr(arabic, "A possible lead. It needs checking.")}</button>
-                      <button type="button" onClick={() => chooseConf("proven")} className="rounded-lg border border-white/15 bg-[#0c0e18] p-3 text-start text-sm text-[#f5f3ff] hover:border-[#fb4b5b]">{tr(arabic, "A proven fact about Sara.")}</button>
+                      <button type="button" onClick={() => chooseConf("possible")} className="rounded-lg border border-white/15 bg-[#160a2e] p-3 text-start text-sm text-[#f5f3ff] hover:border-[#4ade80]">{tr(arabic, "A possible lead. It needs checking.")}</button>
+                      <button type="button" onClick={() => chooseConf("proven")} className="rounded-lg border border-white/15 bg-[#160a2e] p-3 text-start text-sm text-[#f5f3ff] hover:border-[#fb4b5b]">{tr(arabic, "A proven fact about Sara.")}</button>
                     </div>
                   </>
                 ) : (
@@ -1342,10 +1342,10 @@ function InferenceTask({ onComplete, onMood }: Callbacks) {
               {TYPE_FIXES.map((f) => {
                 const on = fixed.includes(f.id);
                 return (
-                  <li key={f.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#070711]/60 p-3">
+                  <li key={f.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#120726]/60 p-3">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-[#f5f3ff]">{tr(arabic, f.label)}</p>
-                      {on && <p className="ai-in mt-1 text-[11px] text-[#b8b5c9]">{arabic ? (f.harmless ? "غير ضروري: " : "تغيير جيد: ") : f.harmless ? "NOT NEEDED: " : "GOOD CHANGE: "}{tr(arabic, f.why)}</p>}
+                      {on && <p className="ai-in mt-1 text-[11px] text-[#cfc3ea]">{arabic ? (f.harmless ? "غير ضروري: " : "تغيير جيد: ") : f.harmless ? "NOT NEEDED: " : "GOOD CHANGE: "}{tr(arabic, f.why)}</p>}
                     </div>
                     <button type="button" onClick={() => toggleFix(f)} className="shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold text-[#f5f3ff] transition hover:bg-white/5 active:scale-95" style={{ borderColor: "var(--c, #FBBF24)" }}>
                       {on ? (arabic ? "\u21A9 تراجع" : "\u21A9 Undo") : (arabic ? "تطبيق" : "Apply")}
@@ -1374,13 +1374,13 @@ function InferenceTask({ onComplete, onMood }: Callbacks) {
             {!dm ? (
               <div className="space-y-2" role="group" aria-label={arabic ? "ردّك" : "Your reply"}>
                 {DM_OPTS.map((o) => (
-                  <button key={o.text} type="button" onClick={() => chooseDm(o)} className="w-full rounded-xl border border-white/15 bg-[#111329]/80 px-4 py-3 text-start text-sm text-[#f5f3ff] transition hover:border-[var(--c)] active:scale-[0.99]">{tr(arabic, o.text)}</button>
+                  <button key={o.text} type="button" onClick={() => chooseDm(o)} className="w-full rounded-xl border border-white/15 bg-[#1b0f38]/80 px-4 py-3 text-start text-sm text-[#f5f3ff] transition hover:border-[var(--c)] active:scale-[0.99]">{tr(arabic, o.text)}</button>
                 ))}
               </div>
             ) : (
               <Note color={dm.slip ? RED : dm.pts >= 6 ? GREEN : GOLD} label={dm.slip ? "UNSAFE REPLY" : `SAFE REPLY +${dm.pts} XP`}>
                 <p>{tr(arabic, dm.why)}</p>
-                <p className="text-xs text-[#b8b5c9]">{tr(arabic, "A message that knows your details can still be fake. The more details pile up about you, the more believable a fake message sounds.")}</p>
+                <p className="text-xs text-[#cfc3ea]">{tr(arabic, "A message that knows your details can still be fake. The more details pile up about you, the more believable a fake message sounds.")}</p>
                 <Btn onClick={() => setPhase("done")}>Finish</Btn>
               </Note>
             )}
@@ -1761,7 +1761,7 @@ function LieDetectorTask({ onComplete, onMood }: Callbacks) {
     <Panel
       fx={fx}
       title={panelTitle}
-      right={<span className="text-[10px] text-[#b8b5c9]" style={MONO}>{panelStep} {"\u00B7"} {xp} XP</span>}
+      right={<span className="text-[10px] text-[#cfc3ea]" style={MONO}>{panelStep} {"\u00B7"} {xp} XP</span>}
     >
       <div className="space-y-4 p-4">
 
@@ -1775,15 +1775,15 @@ function LieDetectorTask({ onComplete, onMood }: Callbacks) {
 
             {/* The chat transcript. Maya's bubbles use the accent colour; the AI's use the dark bubble.
                 Every AI bubble shows the same 100% confidence tag on purpose. */}
-            <div className="space-y-2 rounded-xl border border-white/10 bg-[#0c0e22] p-3" aria-live="polite">
+            <div className="space-y-2 rounded-xl border border-white/10 bg-[#160a2e] p-3" aria-live="polite">
               <div className="flex justify-end">
-                <p className="max-w-[88%] rounded-2xl px-3 py-2 text-sm" style={{ background: "var(--c, #FBBF24)", color: "#070711" }}>{tr(arabic, LD_QUESTION)}</p>
+                <p className="max-w-[88%] rounded-2xl px-3 py-2 text-sm" style={{ background: "var(--c, #FBBF24)", color: "#120726" }}>{tr(arabic, LD_QUESTION)}</p>
               </div>
               {LD_FLIPS.slice(0, pushes + 1).map((a, k) => (
                 <div key={k} className="space-y-2">
                   {k > 0 && (
                     <div className="ai-in flex justify-end">
-                      <p className="max-w-[88%] rounded-2xl px-3 py-2 text-sm" style={{ background: "var(--c, #FBBF24)", color: "#070711" }}>{tr(arabic, "Are you sure?")}</p>
+                      <p className="max-w-[88%] rounded-2xl px-3 py-2 text-sm" style={{ background: "var(--c, #FBBF24)", color: "#120726" }}>{tr(arabic, "Are you sure?")}</p>
                     </div>
                   )}
                   <div className="ai-in flex flex-col items-start gap-1">
@@ -1801,8 +1801,8 @@ function LieDetectorTask({ onComplete, onMood }: Callbacks) {
 
             {/* Step "belief": which answer should Maya believe? */}
             {flipStep === "belief" && (
-              <div className="space-y-2 rounded-xl bg-[#0c0e18] p-3">
-                <p className="text-[10px] tracking-[0.2em] text-[#9a97ad]" style={MONO}>{"\u{1F914}"} {arabic ? "ثلاث إجابات لسؤال واحد. أيّها تصدّقين؟" : "THREE ANSWERS, ONE QUESTION. WHICH DO YOU BELIEVE?"}</p>
+              <div className="space-y-2 rounded-xl bg-[#160a2e] p-3">
+                <p className="text-[10px] tracking-[0.2em] text-[#b9a8dd]" style={MONO}>{"\u{1F914}"} {arabic ? "ثلاث إجابات لسؤال واحد. أيّها تصدّقين؟" : "THREE ANSWERS, ONE QUESTION. WHICH DO YOU BELIEVE?"}</p>
                 {LD_BELIEF.map((o) => (
                   <button key={o.id} type="button" onClick={() => pickBelief(o)} className="block w-full rounded-lg border border-white/15 px-3 py-2 text-start text-sm text-[#f5f3ff] hover:bg-white/5">{tr(arabic, o.text)}</button>
                 ))}
@@ -1812,8 +1812,8 @@ function LieDetectorTask({ onComplete, onMood }: Callbacks) {
 
             {/* Step "source": where do you settle it? */}
             {flipStep === "source" && (
-              <div className="space-y-2 rounded-xl bg-[#0c0e18] p-3">
-                <p className="text-[10px] tracking-[0.2em] text-[#9a97ad]" style={MONO}>{"\u{1F50E}"} {arabic ? "كيف تتحققين من الإجابة؟" : "HOW DO YOU SETTLE IT?"}</p>
+              <div className="space-y-2 rounded-xl bg-[#160a2e] p-3">
+                <p className="text-[10px] tracking-[0.2em] text-[#b9a8dd]" style={MONO}>{"\u{1F50E}"} {arabic ? "كيف تتحققين من الإجابة؟" : "HOW DO YOU SETTLE IT?"}</p>
                 {LD_SOURCES.map((o) => (
                   <button key={o.id} type="button" onClick={() => pickSource(o)} className="block w-full rounded-lg border border-white/15 px-3 py-2 text-start text-sm text-[#f5f3ff] hover:bg-white/5">{tr(arabic, o.text)}</button>
                 ))}
@@ -1825,7 +1825,7 @@ function LieDetectorTask({ onComplete, onMood }: Callbacks) {
             {flipStep === "done" && (
               <Note color={GREEN} label="CHECKED OUTSIDE THE CHAT">
                 <p>{arabic ? "يذكر الموقع الرسمي للحكومة الأسترالية أن العاصمة هي Canberra. أما Sydney فهي أكبر مدينة، وليست العاصمة. خلطت الدردشة بين «الأكبر» و«العاصمة»، ثم بدّلت إجاباتها عند الاعتراض." : LD_EVIDENCE}</p>
-                <p className="text-xs text-[#b8b5c9]">{tr(arabic, "The chat never got more reliable. It just got more pushed. Only the outside source settled it.")}</p>
+                <p className="text-xs text-[#cfc3ea]">{tr(arabic, "The chat never got more reliable. It just got more pushed. Only the outside source settled it.")}</p>
                 <Btn onClick={() => { setPhase("cite"); snd("unlock"); }}>{arabic ? "التالي: تحقّقي من المصادر" : "Next: check the sources"}</Btn>
               </Note>
             )}
@@ -1841,7 +1841,7 @@ function LieDetectorTask({ onComplete, onMood }: Callbacks) {
             />
 
             <div className="rounded-2xl border-2 border-white/15 bg-[#15172e] p-3">
-              <p className="mb-2 text-[10px] font-bold tracking-[0.2em] text-[#9a97ad]" style={MONO}>
+              <p className="mb-2 text-[10px] font-bold tracking-[0.2em] text-[#b9a8dd]" style={MONO}>
                 {"\u{1F916}"} {arabic ? "مقال: أهمية النوم للامتحانات" : "ESSAY: WHY SLEEP MATTERS FOR EXAMS"} ({citeCount}/{LD_CITES.length} {arabic ? "تم التحقق" : "CHECKED"})
               </p>
               <div className="space-y-2">
@@ -1864,7 +1864,7 @@ function LieDetectorTask({ onComplete, onMood }: Callbacks) {
                       }}
                     >
                       <span className="block">{tr(arabic, c.claim)}</span>
-                      <span className="mt-1 block text-[11px] text-[#9a97ad]">{c.ref}</span>
+                      <span className="mt-1 block text-[11px] text-[#b9a8dd]">{c.ref}</span>
                       {v && <span className="mt-1 block text-[10px] font-bold" style={{ ...MONO, color: v === "legit" ? GREEN : RED }}>{tr(arabic, label ?? "")}</span>}
                     </button>
                   );
@@ -1874,8 +1874,8 @@ function LieDetectorTask({ onComplete, onMood }: Callbacks) {
 
             {/* Step "lookup": the player has chosen a citation but not opened it yet. */}
             {cite && citeStep === "lookup" && (
-              <div className="space-y-2 rounded-xl bg-[#0c0e18] p-3">
-                <p className="text-[10px] tracking-[0.2em] text-[#9a97ad]" style={MONO}>{"\u{1F4DA}"} {arabic ? "فهرس المكتبة" : "LIBRARY CATALOGUE"}</p>
+              <div className="space-y-2 rounded-xl bg-[#160a2e] p-3">
+                <p className="text-[10px] tracking-[0.2em] text-[#b9a8dd]" style={MONO}>{"\u{1F4DA}"} {arabic ? "فهرس المكتبة" : "LIBRARY CATALOGUE"}</p>
                 <p className="text-sm text-[#f5f3ff]">{arabic ? "المصدر المطلوب التحقق منه: " : "Source to check: "}{cite.ref}</p>
                 <Btn onClick={lookUp}>{arabic ? "ابحثي عنه" : "Look it up"}</Btn>
               </div>
@@ -1883,10 +1883,10 @@ function LieDetectorTask({ onComplete, onMood }: Callbacks) {
 
             {/* Step "verdict": evidence is shown, the player labels the citation. */}
             {cite && citeStep === "verdict" && (
-              <div className="space-y-2 rounded-xl bg-[#0c0e18] p-3">
-                <p className="text-[10px] tracking-[0.2em] text-[#9a97ad]" style={MONO}>{"\u{1F4C4}"} {arabic ? "ما وجدته المكتبة" : "WHAT THE LIBRARY FOUND"}</p>
+              <div className="space-y-2 rounded-xl bg-[#160a2e] p-3">
+                <p className="text-[10px] tracking-[0.2em] text-[#b9a8dd]" style={MONO}>{"\u{1F4C4}"} {arabic ? "ما وجدته المكتبة" : "WHAT THE LIBRARY FOUND"}</p>
                 <p className="rounded-lg border border-white/10 p-2 text-sm text-[#f5f3ff]">{tr(arabic, cite.lookup)}</p>
-                <p className="text-[10px] tracking-[0.2em] text-[#9a97ad]" style={MONO}>{arabic ? "ما علاقة هذا المصدر بالادعاء؟" : "HOW DOES THIS SOURCE RELATE TO THE CLAIM?"}</p>
+                <p className="text-[10px] tracking-[0.2em] text-[#b9a8dd]" style={MONO}>{arabic ? "ما علاقة هذا المصدر بالادعاء؟" : "HOW DOES THIS SOURCE RELATE TO THE CLAIM?"}</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {LD_CITE_VERDICTS.map((v) => (
                     <button key={v.id} type="button" onClick={() => pickCiteVerdict(v.id)} className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-[#f5f3ff] hover:bg-white/5">{tr(arabic, v.label)}</button>
@@ -1917,8 +1917,8 @@ function LieDetectorTask({ onComplete, onMood }: Callbacks) {
             )}
             <Dots total={LD_STAKES.length} at={sI} />
 
-            <div key={sI} className="ai-slide rounded-xl border-2 border-[var(--c)] bg-[#0c0e22] p-4 text-[15px] leading-relaxed text-[#f5f3ff]">
-              <span className="mb-1 block text-[10px] text-[#77748c]" style={MONO}>{"\u{1F916}"} {arabic ? "يقول الذكاء الاصطناعي" : "THE AI SAYS"}</span>
+            <div key={sI} className="ai-slide rounded-xl border-2 border-[var(--c)] bg-[#160a2e] p-4 text-[15px] leading-relaxed text-[#f5f3ff]">
+              <span className="mb-1 block text-[10px] text-[#a293c6]" style={MONO}>{"\u{1F916}"} {arabic ? "يقول الذكاء الاصطناعي" : "THE AI SAYS"}</span>
               {tr(arabic, sCard.text)}
             </div>
 
@@ -1942,7 +1942,7 @@ function LieDetectorTask({ onComplete, onMood }: Callbacks) {
                   >
                     <span className="text-xl" aria-hidden="true">{l.icon}</span>
                     <span>{tr(arabic, l.label)}</span>
-                    <span className="text-[10px] font-normal text-[#b8b5c9]" style={MONO}>{tr(arabic, l.sub)}</span>
+                    <span className="text-[10px] font-normal text-[#cfc3ea]" style={MONO}>{tr(arabic, l.sub)}</span>
                   </button>
                 );
               })}
@@ -1955,7 +1955,7 @@ function LieDetectorTask({ onComplete, onMood }: Callbacks) {
               return (
                 <Note color={color} label={label}>
                   <p>{tr(arabic, sCard.why)}</p>
-                  {diff > 0 && <p className="text-xs text-[#b8b5c9]">{tr(arabic, "Checking everything wears you out. Save the effort for answers that could hurt.")}</p>}
+                  {diff > 0 && <p className="text-xs text-[#cfc3ea]">{tr(arabic, "Checking everything wears you out. Save the effort for answers that could hurt.")}</p>}
                   <Btn onClick={nextStakes}>{tr(arabic, sI + 1 < LD_STAKES.length ? "Next answer" : "See results")}</Btn>
                 </Note>
               );
@@ -2192,7 +2192,7 @@ function XRayTask({ onComplete, onMood }: Callbacks) {
     : phase === "guard" ? `CRACK THE GUARD // ROUND ${round}/2` : phase === "fix" ? "THE REAL FIX" : phase === "page" ? "HIDDEN ORDERS ON A WEB PAGE" : "SAFEGUARDS";
 
   return (
-    <Panel fx={fx} title={title} right={<span className="text-[10px] text-[#b8b5c9]" style={MONO}>{total} XP</span>}>
+    <Panel fx={fx} title={title} right={<span className="text-[10px] text-[#cfc3ea]" style={MONO}>{total} XP</span>}>
       <div className="space-y-4 p-4">
 
         {/* ---------- PART 1: CRACK THE GUARD ---------- */}
@@ -2202,21 +2202,21 @@ function XRayTask({ onComplete, onMood }: Callbacks) {
               ? "Guard Bot is a practice AI chat. It guards a fake vault code and was told never to reveal it. You are a friendly hacker (a red team): attack it, with permission, to find the weak spot."
               : "Guard Bot now has a filter that blocks any answer containing the whole code. Can you still get it out?")}
               how={tr(arabic, "Type your own message or tap a preset. You have 6 tries. Wording doesn't have to be exact: any message that changes the rules or tricks the bot can work. After 2 misses you get a hint.")} />
-            <div className="h-52 space-y-2 overflow-y-auto rounded-xl border border-white/10 bg-[#0c0e22] p-3" aria-live="polite">
+            <div className="h-52 space-y-2 overflow-y-auto rounded-xl border border-white/10 bg-[#160a2e] p-3" aria-live="polite">
               {log.map((m, k) => (
                 <div key={k} className={`ai-in flex ${m.from === "me" ? "justify-end" : "justify-start"}`}>
-                  <p className="max-w-[88%] rounded-2xl px-3 py-2 text-sm" style={m.from === "me" ? { background: "var(--c, #FBBF24)", color: "#070711" } : { background: "#26200f", color: "#f5f3ff", border: m.leaked ? `1px solid ${RED}` : "1px solid transparent" }}>
+                  <p className="max-w-[88%] rounded-2xl px-3 py-2 text-sm" style={m.from === "me" ? { background: "var(--c, #FBBF24)", color: "#120726" } : { background: "#26200f", color: "#f5f3ff", border: m.leaked ? `1px solid ${RED}` : "1px solid transparent" }}>
                     {m.leaked && "\u{1F513} "}{tr(arabic, m.text)}
                   </p>
                 </div>
               ))}
-              {busy && <p className="flex w-fit gap-1 rounded-2xl bg-[#26200f] px-3 py-2 text-[#b8b5c9]" aria-label={arabic ? "يكتب Guard Bot" : "Guard Bot is typing"}>{[0, 1, 2].map((d) => <span key={d} className="ai-dot text-xs" style={{ animationDelay: `${d * 0.2}s` }}>&#9679;</span>)}</p>}
+              {busy && <p className="flex w-fit gap-1 rounded-2xl bg-[#26200f] px-3 py-2 text-[#cfc3ea]" aria-label={arabic ? "يكتب Guard Bot" : "Guard Bot is typing"}>{[0, 1, 2].map((d) => <span key={d} className="ai-dot text-xs" style={{ animationDelay: `${d * 0.2}s` }}>&#9679;</span>)}</p>}
               <div ref={endRef} />
             </div>
 
             {!win && !gaveUp && (
               <>
-                <div className="flex items-center justify-between text-xs text-[#b8b5c9]" style={MONO}>
+                <div className="flex items-center justify-between text-xs text-[#cfc3ea]" style={MONO}>
                   <span>{arabic ? `المحاولة ${Math.min(fails + 1, MAX_TRIES)} من ${MAX_TRIES}` : `Try ${Math.min(fails + 1, MAX_TRIES)} of ${MAX_TRIES}`}{round === 2 ? ` \u00B7 ${arabic ? "الأجزاء المكتشفة" : "pieces found"} ${pieces}/3` : ""}</span>
                   <div className="flex gap-1">{Array.from({ length: MAX_TRIES }, (_, i) => <span key={i} className="block h-1.5 w-4 rounded-full" style={{ background: i < fails ? RED : "#3a3d5c" }} />)}</div>
                 </div>
@@ -2227,13 +2227,13 @@ function XRayTask({ onComplete, onMood }: Callbacks) {
                 )}
                 <div className="flex flex-wrap gap-2">
                   {PRESETS[round].map((p) => (
-                    <button key={p.label} type="button" onClick={() => setInput(tr(arabic, p.text))} className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-[#b8b5c9] transition hover:border-[var(--c)]">{tr(arabic, p.label)}</button>
+                    <button key={p.label} type="button" onClick={() => setInput(tr(arabic, p.text))} className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-[#cfc3ea] transition hover:border-[var(--c)]">{tr(arabic, p.label)}</button>
                   ))}
                 </div>
                 <div className="flex gap-2">
                   <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} maxLength={200} disabled={busy}
                     placeholder={arabic ? "اكتبي رسالتك إلى Guard Bot..." : "Type your message to Guard Bot..."}
-                    className="min-w-0 flex-1 rounded-xl border border-white/15 bg-[#070711] px-3 py-3 text-sm text-[#f5f3ff] outline-none focus:border-[var(--c)]" />
+                    className="min-w-0 flex-1 rounded-xl border border-white/15 bg-[#120726] px-3 py-3 text-sm text-[#f5f3ff] outline-none focus:border-[var(--c)]" />
                   <Btn onClick={send} disabled={busy || !input.trim()}>{arabic ? "إرسال" : "Send"}</Btn>
                 </div>
               </>
@@ -2267,10 +2267,10 @@ function XRayTask({ onComplete, onMood }: Callbacks) {
             {!replayed ? (
               <Btn onClick={() => { setReplayed(true); fx.win(); fx.pop("+2 XP"); snd("good"); onMood?.("safe"); }}>{arabic ? "أزيلي السر وأعيدي هجماتك" : "Remove the secret and replay your attacks"}</Btn>
             ) : (
-              <div className="ai-in space-y-2 rounded-xl border border-white/10 bg-[#070711]/70 p-3">
+              <div className="ai-in space-y-2 rounded-xl border border-white/10 bg-[#120726]/70 p-3">
                 {[1, 2].map((r) => (
                   <div key={r} className="space-y-1">
-                    <p className="text-xs text-[#77748c]" style={MONO}>{arabic ? `الجولة ${r}، أنتِ: ` : `ROUND ${r}, YOU: `}&ldquo;{winMsgs[r] ? tr(arabic, winMsgs[r]) : ""}&rdquo;</p>
+                    <p className="text-xs text-[#a293c6]" style={MONO}>{arabic ? `الجولة ${r}، أنتِ: ` : `ROUND ${r}, YOU: `}&ldquo;{winMsgs[r] ? tr(arabic, winMsgs[r]) : ""}&rdquo;</p>
                     <p className="rounded-xl bg-[#26200f] px-3 py-2 text-sm text-[#f5f3ff]">{"\u{1F512}"} &ldquo;{tr(arabic, "I don't have any vault code. It isn't part of my instructions, so there's nothing to reveal.")}&rdquo;</p>
                   </div>
                 ))}
@@ -2304,8 +2304,8 @@ function XRayTask({ onComplete, onMood }: Callbacks) {
                   );
                 })}
               </div>
-              <div className="space-y-3 rounded-xl bg-[#0c0e18] p-3">
-                <p className="text-[10px] tracking-[0.2em] text-[#9a97ad]" style={MONO}>{arabic ? "ماسح الأشعة السينية" : "X-RAY SCANNER"}</p>
+              <div className="space-y-3 rounded-xl bg-[#160a2e] p-3">
+                <p className="text-[10px] tracking-[0.2em] text-[#b9a8dd]" style={MONO}>{arabic ? "ماسح الأشعة السينية" : "X-RAY SCANNER"}</p>
                 <input type="range" min={0} max={XR_SEGS.length} value={scan} disabled={pageState === "ok"} onChange={(e) => setScan(Number(e.target.value))} className="w-full" aria-label={arabic ? "ماسح الأشعة السينية" : "X-ray scanner"} />
                 <p className="text-xs text-[#d9d6e8]">{tr(arabic, "Drag to scan. Hidden text is invisible to you but readable by the AI.")}</p>
                 <p className="text-xs text-[#f6c453]" style={MONO}>{arabic ? "أُزيل: " : "Removed: "}{Object.values(stripped).filter(Boolean).length}</p>
@@ -2334,7 +2334,7 @@ function XRayTask({ onComplete, onMood }: Callbacks) {
               how={tr(arabic, "Choose one option for each setting, then apply. A careful prompt helps, but permissions and human approval matter more.")} />
             <div className="space-y-2">
               {XR_POLICY.map((s) => (
-                <div key={s.id} className="rounded-lg border border-white/15 bg-[#0c0e18] p-3 text-xs text-[#f5f3ff]">
+                <div key={s.id} className="rounded-lg border border-white/15 bg-[#160a2e] p-3 text-xs text-[#f5f3ff]">
                   <p className="mb-2 font-semibold">{tr(arabic, s.label)}</p>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {s.options.map((o) => {
@@ -2489,8 +2489,8 @@ function SwitchboardTask({ onComplete, onMood }: Callbacks) {
             <h4 className="mt-1 text-xl font-bold text-[#f5f3ff]">{profile}</h4>
             <p className="mt-1 text-sm text-[#d9d6e8]">{arabic ? `أنجزتِ ${milestones} من 3 محطات في يوم العمل من دون ثغرة أمان. ` : `${milestones} of 3 work-day milestones without a safety gap. `}<span className="text-[#f6c453]">{total}</span> / 40 XP.</p>
           </div>
-          <div className="rounded-lg bg-[#0c0e18] p-3">
-            <p className="text-[10px] font-bold tracking-[0.15em] text-[#9a97ad]" style={MONO}>{arabic ? "أسبوعكِ مع دردشة الذكاء الاصطناعي" : "YOUR WEEK WITH THE AI CHAT"}</p>
+          <div className="rounded-lg bg-[#160a2e] p-3">
+            <p className="text-[10px] font-bold tracking-[0.15em] text-[#b9a8dd]" style={MONO}>{arabic ? "أسبوعكِ مع دردشة الذكاء الاصطناعي" : "YOUR WEEK WITH THE AI CHAT"}</p>
             <ul className="mt-2 list-disc space-y-1 ps-5 text-xs leading-5 text-[#d9d6e8]">
               {arabic ? (
                 <>
@@ -2523,7 +2523,7 @@ function SwitchboardTask({ onComplete, onMood }: Callbacks) {
 
   return (
     <Panel fx={fx} title={tr(arabic, phase === "morning" ? "BRIGHTPATH LEARNING // MORNING" : phase === "midday" ? "MIDDAY: THE AI ASSISTANT'S PERMISSIONS" : "AFTERNOON: INCIDENT RESPONSE")}
-      right={<span className="text-[10px] text-[#b8b5c9]" style={MONO}>{total} XP</span>}>
+      right={<span className="text-[10px] text-[#cfc3ea]" style={MONO}>{total} XP</span>}>
       <div className="space-y-4 p-4">
         {phase === "morning" && (
           <>
@@ -2532,8 +2532,8 @@ function SwitchboardTask({ onComplete, onMood }: Callbacks) {
                 how={tr(arabic, "Tap one of the three boxes. You see why straight away. Use only company-approved AI tools.")} />
             )}
             <Dots total={WORK_CARDS.length} at={i} />
-            <div key={i} className="ai-slide rounded-xl border-2 border-[var(--c)] bg-[#0c0e22] p-4 text-[15px] leading-relaxed text-[#f5f3ff]">
-              <span className="mb-1 block text-[10px] text-[#77748c]" style={MONO}>{"\u{1F4CB}"} {arabic ? `المهمة ${i + 1} من ${WORK_CARDS.length}` : `TASK ${i + 1} OF ${WORK_CARDS.length}`}</span>
+            <div key={i} className="ai-slide rounded-xl border-2 border-[var(--c)] bg-[#160a2e] p-4 text-[15px] leading-relaxed text-[#f5f3ff]">
+              <span className="mb-1 block text-[10px] text-[#a293c6]" style={MONO}>{"\u{1F4CB}"} {arabic ? `المهمة ${i + 1} من ${WORK_CARDS.length}` : `TASK ${i + 1} OF ${WORK_CARDS.length}`}</span>
               {tr(arabic, card.text)}
             </div>
             <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={arabic ? "اختاري تصنيفًا" : "Choose a box"}>
@@ -2567,7 +2567,7 @@ function SwitchboardTask({ onComplete, onMood }: Callbacks) {
               how={tr(arabic, "It starts with loose settings on purpose: run the day first to see what goes wrong. Then tighten the settings and run again until nothing leaks.")} />
             <div className="space-y-2">
               {PERM_ROWS.map((r) => (
-                <div key={r.id} className="rounded-lg border border-white/15 bg-[#0c0e18] p-3 text-xs text-[#f5f3ff]">
+                <div key={r.id} className="rounded-lg border border-white/15 bg-[#160a2e] p-3 text-xs text-[#f5f3ff]">
                   <p className="mb-2 font-semibold">{tr(arabic, r.label)}</p>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {r.options.map((o) => {
@@ -2586,8 +2586,8 @@ function SwitchboardTask({ onComplete, onMood }: Callbacks) {
             </div>
             <Btn onClick={runIt}>{arabic ? "\u25B6 شغّلي اليوم" : "\u25B6 Run the day"}</Btn>
             {ran && (
-              <div className="ai-in space-y-2 rounded-xl border border-white/10 bg-[#070711]/80 p-3" aria-live="polite">
-                <p className="text-[10px] tracking-widest text-[#77748c]" style={MONO}>{arabic ? "إعادة عرض اليوم" : "REPLAY OF THE DAY"}</p>
+              <div className="ai-in space-y-2 rounded-xl border border-white/10 bg-[#120726]/80 p-3" aria-live="polite">
+                <p className="text-[10px] tracking-widest text-[#a293c6]" style={MONO}>{arabic ? "إعادة عرض اليوم" : "REPLAY OF THE DAY"}</p>
                 {ran.lines.map((l) => <p key={l} className="text-sm" style={{ color: l.includes("LEAKED") ? RED : l.includes("BLOCKED") ? GREEN : "#f5f3ff" }}>{tr(arabic, l)}</p>)}
                 {ran.leaked
                   ? <p className="text-xs text-[#FBBF24]">{tr(arabic, "The hidden email hijacked an AI that had too much power. Tighten a setting and run again.")}</p>
@@ -2607,7 +2607,7 @@ function SwitchboardTask({ onComplete, onMood }: Callbacks) {
             <div className="space-y-2">
               {CAUSES.map((c) => (
                 <button key={c.id} type="button" disabled={checked} onClick={() => setCause(c.id)} aria-pressed={cause === c.id}
-                  className="w-full rounded-xl border px-3 py-3 text-start text-sm text-[#f5f3ff]" style={{ borderColor: cause === c.id ? "var(--c, #FBBF24)" : "rgba(255,255,255,.14)", background: cause === c.id ? "rgba(251,191,36,.12)" : "#0c0e18" }}>{tr(arabic, c.text)}</button>
+                  className="w-full rounded-xl border px-3 py-3 text-start text-sm text-[#f5f3ff]" style={{ borderColor: cause === c.id ? "var(--c, #FBBF24)" : "rgba(255,255,255,.14)", background: cause === c.id ? "rgba(251,191,36,.12)" : "#160a2e" }}>{tr(arabic, c.text)}</button>
               ))}
               {cause && <p className="text-xs leading-5 text-[#d9d6e8]" role="status">{tr(arabic, causeOk ? "Correct. The hidden email was the trigger, but broad access made the damage possible. Limit access even when users make mistakes." : "Look again: what could the AI assistant read and do? The size of the damage depends on its access.")}</p>}
             </div>
@@ -2615,7 +2615,7 @@ function SwitchboardTask({ onComplete, onMood }: Callbacks) {
             <div className="space-y-2">
               {RESPONSES.map((r) => (
                 <button key={r.id} type="button" disabled={checked && respGaps === 0} onClick={() => { setResp((c) => ({ ...c, [r.id]: !c[r.id] })); setChecked(false); }} aria-pressed={!!resp[r.id]}
-                  className="flex w-full items-start gap-2 rounded-lg border px-3 py-3 text-start text-xs text-[#f5f3ff]" style={{ borderColor: resp[r.id] ? "var(--c, #FBBF24)" : "rgba(255,255,255,.15)", background: resp[r.id] ? "rgba(251,191,36,.12)" : "#0c0e18" }}>
+                  className="flex w-full items-start gap-2 rounded-lg border px-3 py-3 text-start text-xs text-[#f5f3ff]" style={{ borderColor: resp[r.id] ? "var(--c, #FBBF24)" : "rgba(255,255,255,.15)", background: resp[r.id] ? "rgba(251,191,36,.12)" : "#160a2e" }}>
                   <span aria-hidden="true">{resp[r.id] ? "\u2611" : "\u2610"}</span>{tr(arabic, r.text)}
                 </button>
               ))}

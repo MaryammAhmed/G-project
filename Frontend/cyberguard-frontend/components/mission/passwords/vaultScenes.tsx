@@ -67,50 +67,6 @@ export const VAULT_CSS = `
    ====================================================================== */
 const GLYPHS = ["123456", "qwerty", "letmein", "password1", "maya2008", "********", "2FA", "KEY", "HASH", "ADMIN"];
 
-export function VaultBackdrop({ scene }: { scene: VaultScene }) {
-  const { locale } = useI18n();
-  const t = TINT[scene];
-  const arabicGlyphs: Record<string, string> = { KEY: "مفتاح", HASH: "تجزئة", ADMIN: "مسؤول" };
-  return (
-    <div
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-      aria-hidden="true"
-      style={{
-        background:
-          `radial-gradient(52rem 28rem at 12% -6%, rgba(${t},.20), transparent 60%),` +
-          "radial-gradient(46rem 26rem at 100% 100%, rgba(76,201,255,.12), transparent 60%)," +
-          "radial-gradient(34rem 20rem at 88% 4%, rgba(251,75,91,.08), transparent 60%), #050a08",
-      }}
-    >
-      {/* faint steel grid */}
-      <div
-        className="absolute inset-0"
-        style={{
-          backgroundImage: "linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px)",
-          backgroundSize: "46px 46px",
-          maskImage: "radial-gradient(ellipse at center, #000 28%, transparent 75%)",
-          WebkitMaskImage: "radial-gradient(ellipse at center, #000 28%, transparent 75%)",
-        }}
-      />
-      {/* a huge slow vault dial in the corner */}
-      <svg style={{ direction: "ltr" }} className="vc-spin absolute -end-44 -top-44 h-[560px] w-[560px] opacity-20" viewBox="0 0 200 200">
-        <circle cx="100" cy="100" r="92" fill="none" stroke={`rgb(${t})`} strokeWidth="1" strokeDasharray="2 6" />
-        <circle cx="100" cy="100" r="64" fill="none" stroke={`rgb(${t})`} strokeWidth="1" />
-        {Array.from({ length: 8 }).map((_, i) => <line key={i} x1="100" y1="36" x2="100" y2="52" stroke={`rgb(${t})`} strokeWidth="2" transform={`rotate(${i * 45} 100 100)`} />)}
-      </svg>
-      {/* drifting glyphs: the passwords attackers try first */}
-      {GLYPHS.map((g, i) => (
-        <span
-          key={g}
-          className="vc-drift absolute text-xs font-bold tracking-[0.3em]"
-          style={{ ...MONO, left: `${(i * 10 + 4) % 94}%`, color: `rgba(${t},.55)`, animationDuration: `${16 + (i % 4) * 4}s`, animationDelay: `${i * 1.6}s` }}
-        >
-          {locale === "ar" ? arabicGlyphs[g] ?? g : g}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 /* ======================================================================
    SCENES (viewBox 320 x 250)
@@ -164,7 +120,7 @@ function AlertScene({ mood, isArabic }: { mood: Mood; isArabic: boolean }) {
           <rect x="14" y="12" width="132" height="34" rx="7" fill="#111a17" stroke={c} strokeWidth="1.5" />
           <circle cx="28" cy="29" r="6" fill={c} /><text x="28" y="32" textAnchor="middle" fontSize="9" fontWeight="700" fill="#0a0f0d">!</text>
           <text x="40" y="26" fontSize="7.5" fontWeight="700" fill="#f5f3ff">{isArabic ? bad ? "تغيّر بريد الاسترداد" : "تنبيه تسجيل دخول جديد" : bad ? "Recovery email changed" : "New sign-in alert"}</text>
-          <text x="40" y="38" fontSize="6.5" fill="#b8b5c9">{isArabic ? bad ? "لم تفعل ذلك" : "جهاز مجهول، في بلد آخر" : bad ? "You didn't do this" : "Unknown device, another country"}</text>
+          <text x="40" y="38" fontSize="6.5" fill="#cfc3ea">{isArabic ? bad ? "لم تفعل ذلك" : "جهاز مجهول، في بلد آخر" : bad ? "You didn't do this" : "Unknown device, another country"}</text>
         </g>
       )}
     </svg>
@@ -268,7 +224,7 @@ function ForgeScene({ mood, isArabic }: { mood: Mood; isArabic: boolean }) {
         <circle cx="20" cy="27" r="4" fill={c} className={bad ? "vc-blink" : ""} /><rect x="18.5" y="30" width="3" height="9" fill={c} />
       </g>
       {/* length meter */}
-      <text x="14" y="196" fontSize="7" fontWeight="700" fill="#b8b5c9" style={MONO}>{isArabic ? "الطول" : "LENGTH"}</text>
+      <text x="14" y="196" fontSize="7" fontWeight="700" fill="#cfc3ea" style={MONO}>{isArabic ? "الطول" : "LENGTH"}</text>
       <rect x="14" y="202" width="292" height="8" rx="4" fill="#243029" />
       <rect x="14" y="202" width={(292 * links) / 5} height="8" rx="4" fill={c} />
       <text x="306" y="196" textAnchor="end" fontSize="7" fontWeight="700" fill={c} style={MONO}>{links * 5}+ {isArabic ? "حرفًا" : "chars"}</text>
@@ -280,7 +236,7 @@ function ForgeScene({ mood, isArabic }: { mood: Mood; isArabic: boolean }) {
 function GateScene({ mood, isArabic }: { mood: Mood; isArabic: boolean }) {
   const alert = mood === "alert", bad = mood === "breach", ok = mood === "safe";
   const c = bad ? "#fb4b5b" : ok ? "#34D399" : alert ? "#f6c453" : "#4cc9ff";
-  const locked = (on: boolean) => (on ? "#34D399" : bad ? "#fb4b5b" : "#77748c");
+  const locked = (on: boolean) => (on ? "#34D399" : bad ? "#fb4b5b" : "#a293c6");
   return (
     <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={isArabic ? "بوابة بقفلين، كلمة مرور وخطوة ثانية، وهاتف يعرض طلبات تسجيل الدخول" : "A gate with two locks, a password and a second step, and a phone showing sign-in prompts"}>
       <defs>
@@ -298,8 +254,8 @@ function GateScene({ mood, isArabic }: { mood: Mood; isArabic: boolean }) {
       </g>
       {/* lock 2: second step */}
       <g transform="translate(168 92)">
-        <rect width="64" height="56" rx="8" fill="#0e1714" stroke={ok ? "#34D399" : bad ? "#fb4b5b" : alert ? "#f6c453" : "#77748c"} strokeWidth="2.5" />
-        <path d="M18 18 v-6 a14 14 0 0 1 28 0 v6" fill="none" stroke={ok ? "#34D399" : bad ? "#fb4b5b" : "#77748c"} strokeWidth="3" />
+        <rect width="64" height="56" rx="8" fill="#0e1714" stroke={ok ? "#34D399" : bad ? "#fb4b5b" : alert ? "#f6c453" : "#a293c6"} strokeWidth="2.5" />
+        <path d="M18 18 v-6 a14 14 0 0 1 28 0 v6" fill="none" stroke={ok ? "#34D399" : bad ? "#fb4b5b" : "#a293c6"} strokeWidth="3" />
         <text x="32" y="44" textAnchor="middle" fontSize="7" fontWeight="700" fill="#f5f3ff" style={MONO}>{isArabic ? "الخطوة 2" : "2ND STEP"}</text>
       </g>
       {/* the prompt storm */}
@@ -313,7 +269,7 @@ function GateScene({ mood, isArabic }: { mood: Mood; isArabic: boolean }) {
       <g transform="translate(124 160)">
         <rect width="72" height="86" rx="10" fill="#0a0f0d" stroke={c} strokeWidth="3" />
         <rect x="6" y="10" width="60" height="66" rx="5" fill="#111a17" />
-        <text x="36" y="30" textAnchor="middle" fontSize="6" fill="#b8b5c9" style={MONO}>{isArabic ? bad ? "تمت الموافقة؟!" : "رمزك" : bad ? "APPROVED?!" : "YOUR CODE"}</text>
+        <text x="36" y="30" textAnchor="middle" fontSize="6" fill="#cfc3ea" style={MONO}>{isArabic ? bad ? "تمت الموافقة؟!" : "رمزك" : bad ? "APPROVED?!" : "YOUR CODE"}</text>
         <text x="36" y="52" textAnchor="middle" fontSize="13" fontWeight="700" fill={bad ? "#fb4b5b" : "#34D399"} style={MONO}>{bad ? "X X X" : "482 913"}</text>
         <rect x="14" y="62" width="44" height="4" rx="2" fill="#243029" /><rect className="vc-pulse" x="14" y="62" width={ok ? 44 : 22} height="4" rx="2" fill={c} />
       </g>
@@ -354,9 +310,9 @@ function VaultScene({ mood, isArabic }: { mood: Mood; isArabic: boolean }) {
           : <><text className="vc-flipA" x="160" y="226" fill="#f6c453">ATTEMPT 3,412...</text><text className="vc-flipB" x="160" y="226" fill="#fb4b5b">ATTEMPT 3,413...</text></>)}
         {bad && <text x="160" y="226" fill="#fb4b5b">{isArabic ? "فُتح الباب بالقوة" : "DOOR FORCED"}</text>}
         {ok && <text x="160" y="226" fill="#34D399">{isArabic ? "مُحكم الإغلاق: كل وسائل الدفاع صامدة" : "SEALED: ALL DEFENCES HOLD"}</text>}
-        {mood === "calm" && <text x="160" y="226" fill="#b8b5c9">{isArabic ? "خامل" : "IDLE"}</text>}
+        {mood === "calm" && <text x="160" y="226" fill="#cfc3ea">{isArabic ? "خامل" : "IDLE"}</text>}
       </g>
-      {[0, 1, 2].map((i) => <circle key={i} cx={140 + i * 20} cy="240" r="3" fill={bad ? "#fb4b5b" : ok ? "#34D399" : "#77748c"} className={alert ? "vc-blink" : ""} style={{ animationDelay: `${i * 0.25}s` }} />)}
+      {[0, 1, 2].map((i) => <circle key={i} cx={140 + i * 20} cy="240" r="3" fill={bad ? "#fb4b5b" : ok ? "#34D399" : "#a293c6"} className={alert ? "vc-blink" : ""} style={{ animationDelay: `${i * 0.25}s` }} />)}
     </svg>
   );
 }
@@ -376,13 +332,13 @@ export function VaultStage({ scene, mood, app }: { scene: VaultScene; mood: Mood
         {scene === "gate" && <GateScene mood={mood} isArabic={isArabic} />}
         {scene === "vault" && <VaultScene mood={mood} isArabic={isArabic} />}
       </div>
-      <p className="border-t border-white/10 bg-[#070711]/80 py-2 text-center text-xs tracking-[0.4em] text-[#b8b5c9]" style={MONO}>{isArabic ? LABEL[scene] : ({ alert: "THE ALERT", leak: "THE LEAK", forge: "THE FORGE", gate: "THE GATE", vault: "THE VAULT" }[scene])}</p>
+      <p className="border-t border-white/10 bg-[#120726]/80 py-2 text-center text-xs tracking-[0.4em] text-[#cfc3ea]" style={MONO}>{isArabic ? LABEL[scene] : ({ alert: "THE ALERT", leak: "THE LEAK", forge: "THE FORGE", gate: "THE GATE", vault: "THE VAULT" }[scene])}</p>
       {/* status chips: fill in when the passphrase and 2FA tasks are completed */}
-      <div className="flex justify-center gap-2 border-t border-white/10 bg-[#070711]/60 px-3 py-2 text-[9px] font-bold tracking-[0.15em]" style={MONO}>
-        <span className="rounded-full border px-2 py-0.5" style={{ borderColor: app.pass ? "#34D399" : "#77748c", color: app.pass ? "#34D399" : "#77748c" }}>
+      <div className="flex justify-center gap-2 border-t border-white/10 bg-[#120726]/60 px-3 py-2 text-[9px] font-bold tracking-[0.15em]" style={MONO}>
+        <span className="rounded-full border px-2 py-0.5" style={{ borderColor: app.pass ? "#34D399" : "#a293c6", color: app.pass ? "#34D399" : "#a293c6" }}>
           {isArabic ? "عبارة المرور: " : "PASSPHRASE: "}{app.pass ? isArabic ? "قوية" : "STRONG" : isArabic ? "ضعيفة" : "WEAK"}
         </span>
-        <span className="rounded-full border px-2 py-0.5" style={{ borderColor: app.otp ? "#34D399" : "#77748c", color: app.otp ? "#34D399" : "#77748c" }}>
+        <span className="rounded-full border px-2 py-0.5" style={{ borderColor: app.otp ? "#34D399" : "#a293c6", color: app.otp ? "#34D399" : "#a293c6" }}>
           2FA: {app.otp ? isArabic ? "مفعّل" : "ON" : isArabic ? "متوقف" : "OFF"}
         </span>
       </div>

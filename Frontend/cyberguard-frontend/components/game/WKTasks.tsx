@@ -113,15 +113,15 @@ function InboxTask({ onComplete, onMood }: TaskCallbacks) {
   return (
     <Panel title={tx(["WORK INBOX", "بريد العمل"])} right={<span className="text-xs">{i + 1} / {INBOX.length}</span>}>
       <div className="space-y-4 p-5">
-        <div key={i} className="pw-in rounded-xl border border-white/15 bg-[#0b0d1e] p-4">
-          <p className="break-words text-xs text-[#b8b5c9]" dir="auto">{mail.from}</p>
+        <div key={i} className="pw-in rounded-xl border border-white/15 bg-[#160a2e] p-4">
+          <p className="break-words text-xs text-[#cfc3ea]" dir="auto">{mail.from}</p>
           <p className="mt-2 text-base text-white">{tx(mail.text)}</p>
         </div>
         <div className="grid gap-2 sm:grid-cols-3">
           {BINS.map((b) => (
             <button key={b.id} type="button" disabled={!!note} onClick={() => pick(b.id)} className={OPTION}>
               <span className="block font-bold">{b.icon} {tx(b.name)}</span>
-              <span className="mt-1 block text-xs text-[#b8b5c9]">{tx(b.rule)}</span>
+              <span className="mt-1 block text-xs text-[#cfc3ea]">{tx(b.rule)}</span>
             </button>
           ))}
         </div>
@@ -191,7 +191,7 @@ function InvoiceTask({ onComplete, onMood }: TaskCallbacks) {
               <button key={r.label[0]} type="button" disabled={opened.includes(n)} className={OPTION}
                 style={opened.includes(n) ? { borderColor: r.flag ? "#fb4b5b" : "#4ade80", opacity: 1 } : undefined}
                 onClick={() => { setOpened([...opened, n]); mark(r.flag, r.why); }}>
-                <span className="block text-xs text-[#b8b5c9]">{tx(r.label)}{opened.includes(n) && (r.flag ? " 🚩" : " ✔")}</span>
+                <span className="block text-xs text-[#cfc3ea]">{tx(r.label)}{opened.includes(n) && (r.flag ? " 🚩" : " ✔")}</span>
                 <span className="mt-1 grid gap-1 sm:grid-cols-2">
                   <span className="break-words">{tx(["Last month:", "الشهر الماضي:"])} <bdi>{tx(r.before)}</bdi></span>
                   <span className="break-words font-bold">{tx(["Now:", "الآن:"])} <bdi>{tx(r.now)}</bdi></span>
@@ -294,9 +294,9 @@ function CallTask({ onComplete, onMood }: TaskCallbacks) {
   return (
     <Panel title={tx(["LIVE VIDEO CALL", "مكالمة فيديو مباشرة"])} right={<span className="text-xs" aria-label={tx(["Seconds left", "الثواني المتبقية"])}>⏱ {left}</span>}>
       <div className="space-y-4 p-5">
-        <div className={`rounded-xl border border-white/15 bg-[#0b0d1e] p-4 text-center ${left < 8 && ticking ? "pw-pulse" : ""}`}>
+        <div className={`rounded-xl border border-white/15 bg-[#160a2e] p-4 text-center ${left < 8 && ticking ? "pw-pulse" : ""}`}>
           <p className="text-5xl" aria-hidden="true">👔</p>
-          <p className="mt-1 text-xs text-[#b8b5c9]">{tx(["\"Your boss\"", "«مديرك»"])} · {turn + 1} / {CALL.length}</p>
+          <p className="mt-1 text-xs text-[#cfc3ea]">{tx(["\"Your boss\"", "«مديرك»"])} · {turn + 1} / {CALL.length}</p>
           <p className="mt-3 text-base text-white">{tx(step.boss)}</p>
         </div>
         <div className="space-y-2">
@@ -453,7 +453,7 @@ function RedactTask({ onComplete, onMood }: TaskCallbacks) {
     <Panel title={tx(["BLACK IT OUT", "احجب البيانات"])} right={<span className="text-xs">⬛ {hidden.length}</span>}>
       <div className="space-y-4 p-5">
         <p className="text-sm text-white">{tx(["This message is about to go to an AI tool. Tap everything that points to the customer. Keep what the AI needs.", "هذه الرسالة على وشك أن تُرسل إلى أداة ذكاء اصطناعي. اضغط كل ما يدل على العميلة، واترك ما يحتاج إليه الذكاء الاصطناعي."])}</p>
-        <p className="rounded-xl border border-white/15 bg-[#0b0d1e] p-4 text-base leading-[2.6] text-white">
+        <p className="rounded-xl border border-white/15 bg-[#160a2e] p-4 text-base leading-[2.6] text-white">
           {DRAFT.map((d, n) => {
             // no space before a comma or full stop
             const gap = /^[.,،]/.test(tx(DRAFT[n + 1]?.text ?? ["", ""])) ? "" : " ";

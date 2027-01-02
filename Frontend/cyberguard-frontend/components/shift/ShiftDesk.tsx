@@ -45,7 +45,7 @@ const COACH: { hint: string; text: Pair }[] = [
   { hint: "report", text: ["Now press “Report”. That protects you and warns everyone else.", "اضغط الآن «أبلغ». هكذا تحمي نفسك وتحذّر الجميع."] },
 ];
 /** Bones at the other moments. Lists take turns. */
-const HELLO: Pair = ["Psst! Over here! I'm Bones, I sit next to you. Press Start and I'll show you everything.", "بسست! أنا هنا! اسمي عظمة وأجلس بجانبك. اضغط «ابدأ النوبة» وسأريك كل شيء."];
+const HELLO: Pair = ["Psst! Over here! I'm Bones, I sit next to you. Press Start and I'll show you everything.", "بسست! أنا هنا! اسمي عظام وأجلس بجانبك. اضغط «ابدأ النوبة» وسأريك كل شيء."];
 const AGAIN: Pair = ["You're back! The criminals have been practising. Let's go get them.", "لقد عدت! المحتالون كانوا يتدربون. هيا بنا نكشفهم."];
 const PANIC: Pair = ["Oh no, oh no! A mistake came back. Quick, what limits the damage?", "يا للهول! عاد إلينا خطأ سابق. بسرعة، ما الذي يحدّ من الضرر؟"];
 const CHEER: Record<"caught" | Option["grade"], Pair[]> = {
@@ -409,7 +409,7 @@ export default function ShiftDesk() {
           </>
         )}
       </main>
-      <aside className={`sh-pal ${practising ? "coach" : ""} ${result ? "invisible" : ""}`} inert={!!result} aria-label={tx(["Bones, your guide", "عظمة، مرشدك"])} aria-live={practising ? "polite" : "off"}>
+      <aside className={`sh-pal ${practising ? "coach" : ""} ${result ? "invisible" : ""}`} inert={!!result} aria-label={tx(["Bones, your guide", "عظام، مرشدك"])} aria-live={practising ? "polite" : "off"}>
         <Guide mood={mood} line={line} {...poke}>{practising && <b className="block" style={{ color: "#67e8f9" }}>{tx(["Practice", "تدريب"])} <span dir="ltr">{coach + 1}/{COACH.length}</span></b>}{rich(line)}</Guide>
       </aside>
       </div>

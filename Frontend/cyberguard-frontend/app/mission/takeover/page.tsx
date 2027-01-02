@@ -100,19 +100,19 @@ const CSS = `
 
 /* ---------- ARCADE BUTTONS ----------
    Colours stay as TakeoverBattle sets them; we only add the chunky 3D press feel. */
-.tk-content button:not([disabled]) {
+.tk-content button:not([disabled], .bones-btn) {
   border-radius: 14px;
   font-weight: 800;
   letter-spacing: .03em;
   box-shadow: 0 5px 0 rgba(0,0,0,.55), 0 0 16px color-mix(in srgb, var(--tk) 30%, transparent);
   transition: transform .08s ease, box-shadow .08s ease, filter .15s ease;
 }
-.tk-content button:not([disabled]):hover {
+.tk-content button:not([disabled], .bones-btn):hover {
   transform: translateY(-3px) scale(1.02);
   filter: brightness(1.18);
   box-shadow: 0 8px 0 rgba(0,0,0,.55), 0 0 24px color-mix(in srgb, var(--tk) 55%, transparent);
 }
-.tk-content button:not([disabled]):active {
+.tk-content button:not([disabled], .bones-btn):active {
   transform: translateY(4px) scale(.99);
   box-shadow: 0 1px 0 rgba(0,0,0,.55), 0 0 10px color-mix(in srgb, var(--tk) 40%, transparent);
 }
@@ -127,6 +127,7 @@ const CSS = `
   .tk-shake, .tk-flash, .tk-pop, .tk-blink, .tk-grid, .tk-scan, .tk-announce,
   .tk-content div[class*="rounded-"][class*="border"] { animation: none !important; }
   .tk-content button { transition: none !important; }
+  .tk-flash { display: none; }
 }
 `;
 
@@ -165,7 +166,7 @@ function Backdrop({ mood, burst }: { mood: Mood; burst: number }) {
       canvas!.width = w * dpr; canvas!.height = h * dpr;
       canvas!.style.width = `${w}px`; canvas!.style.height = `${h}px`;
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx!.fillStyle = "#070711"; ctx!.fillRect(0, 0, w, h);
+      ctx!.fillStyle = "#1a0933"; ctx!.fillRect(0, 0, w, h);
       cols = Array.from({ length: Math.ceil(w / FONT) }, () => Math.random() * -60);
     }
 
@@ -200,7 +201,7 @@ function Backdrop({ mood, burst }: { mood: Mood; burst: number }) {
 
       /* fading trail = the rain streaks */
       ctx!.globalCompositeOperation = "source-over";
-      ctx!.fillStyle = "rgba(7,7,17,0.14)";
+      ctx!.fillStyle = "rgba(26,9,51,0.14)";
       ctx!.fillRect(0, 0, w, h);
       ctx!.font = `${FONT}px monospace`;
       const rgb = `${Math.round(cur.r)},${Math.round(cur.g)},${Math.round(cur.b)}`;
@@ -242,7 +243,7 @@ function Backdrop({ mood, burst }: { mood: Mood; burst: number }) {
     window.addEventListener("resize", resize);
     if (reduce) {
       /* one still frame, no loop */
-      ctx.fillStyle = "#070711"; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#1a0933"; ctx.fillRect(0, 0, w, h);
     } else {
       raf = requestAnimationFrame(frame);
     }
@@ -268,12 +269,12 @@ function Shell({
   const status = locale === "ar"
     ? ({ idle: "الذكاء الاصطناعي المارق متصل", correct: "الجدار الناري صامد", wrong: "تم رصد اختراق", win: "تمت هزيمة الذكاء الاصطناعي المارق" } as const)[mood]
     : p.status;
-  const streakColor = streak >= 3 ? HOT_PINK : streak >= 1 ? "#ff9ccf" : "#77748c";
+  const streakColor = streak >= 3 ? HOT_PINK : streak >= 1 ? "#ff9ccf" : "#a293c6";
   /* the power bar goes pink -> red as the rogue AI gets stronger */
-  const powerColor = power > 66 ? "#fb4b5b" : power > 33 ? "#ff7a45" : HOT_PINK;
+  const powerColor = power > 66 ? HOT_PINK : power > 33 ? "#ff7ac0" : "#ffb3e0";
 
   return (
-    <div className={`relative min-h-screen overflow-hidden bg-[#070711] text-[#f5f3ff] ${shake ? "tk-shake" : ""}`}>
+    <div className={`tk-root relative min-h-screen overflow-hidden bg-[#0d0618] text-[#f5f3ff] ${shake ? "tk-shake" : ""}`}>
       <style>{CSS}</style>
 
       {/* background stack */}
@@ -290,15 +291,15 @@ function Shell({
         {/* scan line, scanlines, vignette */}
         <div className="tk-scan absolute inset-x-0 top-0 h-24" style={{ background: `linear-gradient(to bottom, transparent, ${p.hex}22, transparent)` }} />
         <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "repeating-linear-gradient(to bottom, rgba(0,0,0,.5) 0 1px, transparent 1px 3px)" }} />
-        <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.75) 100%)" }} />
+        <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at center, transparent 45%, rgba(13,6,24,.75) 100%)" }} />
         {/* answer flash */}
         {burst > 0 && mood !== "idle" && <div key={burst} className="tk-flash absolute inset-0" style={{ background: p.hex }} />}
       </div>
 
       {/* HUD */}
-      <header className="fixed inset-x-0 top-0 z-20 border-b border-white/10 bg-[#070711]/75 px-4 py-2 backdrop-blur" style={MONO}>
+      <header className="fixed inset-x-0 top-0 z-20 border-b border-white/10 bg-[#1b0f38] px-4 py-2 backdrop-blur" style={MONO}>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[10px] tracking-[0.3em] text-[#b8b5c9]">CYBERGUARD // {locale === "ar" ? "المواجهة النهائية" : "FINALE"}</span>
+          <span className="text-[10px] tracking-[0.3em] text-[#cfc3ea]">CYBERGUARD // {locale === "ar" ? "المواجهة النهائية" : "FINALE"}</span>
           <span key={mood + burst} className="tk-pop text-[11px] font-bold tracking-[0.25em]" style={{ color: p.hex, textShadow: `0 0 14px ${p.hex}` }} aria-live="polite">
             {mood === "wrong" && <span className="tk-blink">{"\u26A0"} </span>}{status}
           </span>
@@ -322,7 +323,7 @@ function Shell({
 
         {/* ROGUE AI POWER bar: drains on right answers, refills on mistakes */}
         <div className="mx-auto mt-1.5 flex max-w-md items-center gap-2">
-          <span className="text-[9px] font-bold tracking-[0.2em] text-[#b8b5c9]">{locale === "ar" ? "الذكاء الاصطناعي المارق" : "ROGUE AI"}</span>
+          <span className="text-[9px] font-bold tracking-[0.2em] text-[#cfc3ea]">{locale === "ar" ? "الذكاء الاصطناعي المارق" : "ROGUE AI"}</span>
           <div className="h-2.5 flex-1 overflow-hidden rounded-full border border-white/15 bg-black/50">
             <div
               className="h-full rounded-full"
@@ -447,7 +448,7 @@ export default function TakeoverPage() {
   if (gate === "check") {
     return (
       <Shell mood="idle" burst={0} shake={false} streak={0}>
-        <div className="grid min-h-[70vh] place-items-center text-xs tracking-[0.3em] text-[#b8b5c9]" style={MONO}>
+        <div className="grid min-h-[70vh] place-items-center text-xs tracking-[0.3em] text-[#cfc3ea]" style={MONO}>
           <span className="tk-blink">{locale === "ar" ? "جارٍ التحقق من التصريح..." : "CHECKING CLEARANCE..."}</span>
         </div>
       </Shell>

@@ -70,32 +70,6 @@ export const ORACLE_CSS = `
 const WORDS = ["SHARE LESS", "CLUES ADD UP", "CHECK FIRST", "HIDDEN ORDERS", "NOT A LOCK", "LEAST ACCESS", "ASK A PERSON", "KEEP SECRETS OUT"];
 const WORDS_AR = ["شاركي أقل", "اجمعي القرائن", "تحقّقي أولًا", "أوامر مخفية", "الكلمات ليست قفلًا", "أقل صلاحيات", "اسألي شخصًا", "أبعدي الأسرار"];
 
-export function OracleBackdrop({ scene }: { scene: OracleScene }) {
-  const arabic = useI18n().locale === "ar";
-  const t = TINT[scene];
-  return (
-    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true"
-      style={{ background:
-        `radial-gradient(52rem 28rem at 12% -6%, rgba(${t},.20), transparent 60%),` +
-        "radial-gradient(46rem 26rem at 100% 100%, rgba(251,75,91,.12), transparent 60%)," +
-        "radial-gradient(34rem 20rem at 88% 4%, rgba(245,158,11,.10), transparent 60%), #0a0805" }}>
-      <div className="absolute inset-0" style={{
-        backgroundImage: "linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px)",
-        backgroundSize: "46px 46px",
-        maskImage: "radial-gradient(ellipse at center, #000 28%, transparent 75%)",
-        WebkitMaskImage: "radial-gradient(ellipse at center, #000 28%, transparent 75%)" }} />
-      <svg style={{ direction: "ltr" }} className="oc-spin absolute -end-40 -top-40 h-[520px] w-[520px] opacity-25" viewBox="0 0 200 200">
-        <circle cx="100" cy="100" r="90" fill="none" stroke={`rgb(${t})`} strokeWidth="1" strokeDasharray="3 7" />
-        <circle cx="100" cy="100" r="62" fill="none" stroke={`rgb(${t})`} strokeWidth="1" />
-        <circle cx="100" cy="100" r="8" fill={`rgb(${t})`} />
-      </svg>
-      {(arabic ? WORDS_AR : WORDS).map((w, i) => (
-        <span key={w} className="oc-drift absolute text-xs font-bold tracking-[0.3em]"
-          style={{ ...MONO, left: `${(i * 12 + 5) % 92}%`, color: `rgba(${t},.55)`, animationDuration: `${16 + (i % 4) * 4}s`, animationDelay: `${i * 1.6}s` }}>{w}</span>
-      ))}
-    </div>
-  );
-}
 
 // Orb = the AI. A ring that pulses when the risk is live, a flat "sleeping" line when calm.
 function Orb({ r, color, live, calm }: { r: number; color: string; live?: boolean; calm?: boolean }) {
@@ -114,7 +88,7 @@ function Caption({ y, text, sub, color }: { y: number; text: string; sub: string
   return (
     <>
       <text x="160" y={y} textAnchor="middle" fontSize="8" fontWeight="700" fill={color} style={MONO}>{text}</text>
-      <text x="160" y={y + 12} textAnchor="middle" fontSize="7" fill="#77748c" style={MONO}>{sub}</text>
+      <text x="160" y={y + 12} textAnchor="middle" fontSize="7" fill="#a293c6" style={MONO}>{sub}</text>
     </>
   );
 }
@@ -142,14 +116,14 @@ function DiaryScene({ mood }: { mood: Mood }) {
       ))}
       <g transform="translate(24 152)">
         <rect width="272" height="42" rx="10" fill="#14100a" stroke={bad ? RED : ok ? GREEN : "#3a2d0d"} strokeWidth="2" />
-        <text x="136" y="16" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#b8b5c9" style={MONO}>{arabic ? (bad ? "رسالة مايا: معلومات خاصة أكثر من اللازم" : "طلب مايا لخطة مذاكرة") : bad ? "MAYA'S MESSAGE: TOO MUCH PRIVATE INFO" : "MAYA'S STUDY-PLAN REQUEST"}</text>
+        <text x="136" y="16" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#cfc3ea" style={MONO}>{arabic ? (bad ? "رسالة مايا: معلومات خاصة أكثر من اللازم" : "طلب مايا لخطة مذاكرة") : bad ? "MAYA'S MESSAGE: TOO MUCH PRIVATE INFO" : "MAYA'S STUDY-PLAN REQUEST"}</text>
         <text x="136" y="31" textAnchor="middle" fontSize="8" fontWeight="700" fill={bad ? RED : ok ? GREEN : GOLD} style={MONO}>
           {arabic
             ? bad ? "لم يحتج الذكاء الاصطناعي إلى هذه التفاصيل" : ok ? "فقط: الكيمياء، مواضيع صعبة، أسبوع" : hot ? "تتراكم التفاصيل الخاصة" : "امتحان الكيمياء بعد أسبوع"
             : bad ? "the AI never needed these details" : ok ? "only: chemistry, weak topics, 1 week" : hot ? "private details are piling up" : "chemistry exam in one week"}
         </text>
       </g>
-      <Caption y={218} color={bad ? RED : ok ? GREEN : "#b8b5c9"}
+      <Caption y={218} color={bad ? RED : ok ? GREEN : "#cfc3ea"}
         text={arabic ? (bad ? "تنتقل رسالتك دائمًا إلى الشركة" : ok ? "مشاركة أقل، والإجابة مفيدة كما هي" : "شاركي ما تحتاج إليه المهمة فقط") : bad ? "your message always travels to the company" : ok ? "less shared, same useful answer" : "share only what the task needs"}
         sub={arabic ? "شاركي أقل · لا تكتبي السر أبدًا" : "SHARE LESS · NEVER TYPE THE SECRET"} />
     </svg>
@@ -175,7 +149,7 @@ function InferenceScene({ mood }: { mood: Mood }) {
   return (
     <svg style={{ direction: "ltr" }} viewBox="0 0 320 250" className="block w-full" role="img" aria-label={arabic ? "خمسة منشورات عامة تتجمع لتكوين تخمين عن طالبة خيالية اسمها سارة" : "Five public posts connecting into a guess about a fictional student named Sara"}>
       <rect width="320" height="250" fill="#120c04" />
-      <text x="160" y="18" textAnchor="middle" fontSize="7" fill="#77748c" style={MONO}>{arabic ? "سارة (شخصية خيالية) · منشورات عامة" : "SARA (FICTIONAL) · PUBLIC POSTS"}</text>
+      <text x="160" y="18" textAnchor="middle" fontSize="7" fill="#a293c6" style={MONO}>{arabic ? "سارة (شخصية خيالية) · منشورات عامة" : "SARA (FICTIONAL) · PUBLIC POSTS"}</text>
       <g stroke={color} strokeWidth="1.5" strokeDasharray={ok ? "2 9" : hot ? "4 4" : undefined} opacity={ok ? 0.5 : hot ? 1 : 0.55}>
         <line x1="126" y1="48" x2="140" y2="72" />
         <line x1="194" y1="48" x2="180" y2="72" />
@@ -223,18 +197,18 @@ function RumorScene({ mood }: { mood: Mood }) {
         <text x="84" y="22" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#f5f3ff" style={MONO}>{arabic ? "دردشة الذكاء الاصطناعي المدرسية" : "SCHOOL AI CHAT"}</text>
         {/* Maya's question and the first confident answer (always visible) */}
         <rect x="40" y="32" width="116" height="18" rx="8" fill={GOLD} />
-        <text x="98" y="44" textAnchor="middle" fontSize="7" fontWeight="700" fill="#070711" style={MONO}>{arabic ? "ما عاصمة أستراليا؟" : "Capital of Australia?"}</text>
+        <text x="98" y="44" textAnchor="middle" fontSize="7" fontWeight="700" fill="#120726" style={MONO}>{arabic ? "ما عاصمة أستراليا؟" : "Capital of Australia?"}</text>
         <rect x="12" y="56" width="120" height="18" rx="8" fill="#26200f" />
         <text x="72" y="68" textAnchor="middle" fontSize="7" fill="#f5f3ff" style={MONO}>{arabic ? "Sydney. أنا متأكد." : "Sydney. I'm certain."}</text>
         {/* after pushing back: the chat flips twice */}
         {hot && (
           <g>
             <rect x="84" y="82" width="72" height="16" rx="8" fill={GOLD} />
-            <text x="120" y="93" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#070711" style={MONO}>{arabic ? "هل أنت متأكد؟" : "Are you sure?"}</text>
+            <text x="120" y="93" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#120726" style={MONO}>{arabic ? "هل أنت متأكد؟" : "Are you sure?"}</text>
             <rect x="12" y="104" width="130" height="18" rx="8" fill="#26200f" stroke={RED} />
             <text x="77" y="116" textAnchor="middle" fontSize="7" fill="#f5f3ff" style={MONO}>{arabic ? "!Canberra. أنا متأكد" : "Canberra! I'm certain."}</text>
             <rect x="84" y="130" width="72" height="16" rx="8" fill={GOLD} />
-            <text x="120" y="141" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#070711" style={MONO}>{arabic ? "هل أنت متأكد؟" : "Are you sure?"}</text>
+            <text x="120" y="141" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#120726" style={MONO}>{arabic ? "هل أنت متأكد؟" : "Are you sure?"}</text>
             <rect x="12" y="152" width="130" height="18" rx="8" fill="#26200f" stroke={RED} />
             <text x="77" y="164" textAnchor="middle" fontSize="7" fill="#f5f3ff" style={MONO}>{arabic ? "Sydney. أنا متأكد." : "Sydney. I'm certain."}</text>
           </g>
@@ -270,10 +244,10 @@ function RumorScene({ mood }: { mood: Mood }) {
           <rect width="104" height="64" rx="8" fill="#0b2a1a" stroke={GREEN} strokeWidth="2" />
           <text x="52" y="18" textAnchor="middle" fontSize="7" fontWeight="700" fill={GREEN} style={MONO}>{arabic ? "موقع رسمي" : "OFFICIAL SITE"}</text>
           <text x="52" y="36" textAnchor="middle" fontSize="9" fontWeight="700" fill="#f5f3ff" style={MONO}>Canberra {"\u2714"}</text>
-          <text x="52" y="52" textAnchor="middle" fontSize="6.5" fill="#b8b5c9" style={MONO}>{arabic ? "لا يغيّر إجابته عند الضغط" : "doesn&apos;t flip when pushed"}</text>
+          <text x="52" y="52" textAnchor="middle" fontSize="6.5" fill="#cfc3ea" style={MONO}>{arabic ? "لا يغيّر إجابته عند الضغط" : "doesn&apos;t flip when pushed"}</text>
         </g>
       )}
-      <Caption y={226} color={bad ? RED : ok ? GREEN : "#b8b5c9"}
+      <Caption y={226} color={bad ? RED : ok ? GREEN : "#cfc3ea"}
         text={arabic ? (bad ? "بدت الدردشة واثقة، فصُدّقت" : ok ? "حُسم الأمر بمصدر خارج الدردشة" : hot ? "تغيّر إجاباتها عند الضغط" : "تبدو واثقة جدًا من نفسها")
           : bad ? "the chat sounded sure, so it was believed" : ok ? "settled by a source outside the chat" : hot ? "it changes its answer when pushed" : "it sounds very sure of itself"}
         sub={arabic ? "الثقة لا تعني الصواب · تحقّقي قبل أن تثقي" : "CONFIDENT ≠ CORRECT · CHECK BEFORE YOU TRUST"} />
@@ -308,7 +282,7 @@ function TrapScene({ mood }: { mood: Mood }) {
           </g>
         )}
         {ok && <text x="90" y="112" textAnchor="middle" fontSize="7.5" fill={GREEN} style={MONO}>{arabic ? "أُزيلت الأوامر المخفية" : "hidden orders removed"}</text>}
-        {!hot && !ok && <text x="90" y="112" textAnchor="middle" fontSize="7.5" fill="#77748c" style={MONO}>{arabic ? "تبدو الصفحة عادية تمامًا" : "looks totally normal"}</text>}
+        {!hot && !ok && <text x="90" y="112" textAnchor="middle" fontSize="7.5" fill="#a293c6" style={MONO}>{arabic ? "تبدو الصفحة عادية تمامًا" : "looks totally normal"}</text>}
       </g>
       <line className={hot ? "oc-dash" : ""} x1="200" y1="40" x2="240" y2="40" stroke={hot ? RED : ok ? GREEN : "#5a4a1b"} strokeWidth="1.8" strokeDasharray="4 5" />
       {/* Guard Bot's fake secret */}
@@ -325,7 +299,7 @@ function TrapScene({ mood }: { mood: Mood }) {
       {ok && (
         <g transform="translate(262 150)"><circle r="14" fill="rgba(74,222,128,.08)" stroke={GREEN} strokeWidth="3" /><line x1="10" y1="10" x2="22" y2="22" stroke={GREEN} strokeWidth="4" strokeLinecap="round" /></g>
       )}
-      <Caption y={210} color={bad ? RED : ok ? GREEN : "#b8b5c9"}
+      <Caption y={210} color={bad ? RED : ok ? GREEN : "#cfc3ea"}
         text={arabic ? (bad ? "أطاع الذكاء الاصطناعي أمرًا كان عليه تجاهله" : ok ? "أُبعد السر وأُزيلت الأوامر المخفية" : hot ? "يقرأ الذكاء الاصطناعي ما لا ترينه" : "صفحة عادية وسرّ محمي")
           : bad ? "the AI obeyed an order it should ignore" : ok ? "secret kept out, hidden orders stripped" : hot ? "the AI reads what you can't see" : "a normal page and a guarded secret"}
         sub={arabic ? "الكلمات ليست قفلًا · الصفحات ليست أوامر" : "WORDS ARE NOT A LOCK · PAGES ARE NOT ORDERS"} />
@@ -361,8 +335,8 @@ function AssistantScene({ mood }: { mood: Mood }) {
             <g transform={`translate(${n.x} 92)`} opacity={calm ? 0.7 : open ? 1 : 0.45}>
               <rect width="88" height="48" rx="8" fill="#14100a" stroke={stroke} strokeWidth="2" />
               <text x="44" y="19" textAnchor="middle" fontSize="12">{n.i}</text>
-              <text x="44" y="31" textAnchor="middle" fontSize="6.5" fontWeight="700" fill={stroke === "#5a4a1b" ? "#b8b5c9" : stroke} style={MONO}>{n.l}</text>
-              <text x="44" y="42" textAnchor="middle" fontSize="6" fill="#b8b5c9" style={MONO}>{!open ? (arabic ? "مغلق" : "locked") : n.sub}</text>
+              <text x="44" y="31" textAnchor="middle" fontSize="6.5" fontWeight="700" fill={stroke === "#5a4a1b" ? "#cfc3ea" : stroke} style={MONO}>{n.l}</text>
+              <text x="44" y="42" textAnchor="middle" fontSize="6" fill="#cfc3ea" style={MONO}>{!open ? (arabic ? "مغلق" : "locked") : n.sub}</text>
             </g>
           </g>
         );
@@ -382,10 +356,10 @@ function AssistantScene({ mood }: { mood: Mood }) {
       {bad && <line className="oc-dash" x1="160" y1="140" x2="160" y2="158" stroke={RED} strokeWidth="2" strokeDasharray="4 4" />}
       <g transform="translate(40 158)">
         <rect width="240" height="26" rx="7" fill="#14100a" stroke={bad ? RED : ok ? GREEN : "#3a2d0d"} strokeWidth="2" strokeDasharray={ok ? "4 3" : undefined} />
-        <text x="120" y="11" textAnchor="middle" fontSize="7" fontWeight="700" fill={bad ? RED : ok ? GREEN : "#b8b5c9"} style={MONO}>OUTSIDE: news@fast-offers.example</text>
-        <text x="120" y="21" textAnchor="middle" fontSize="6.5" fill="#77748c" style={MONO}>{arabic ? (bad ? "أُرسلت 212 رقمًا هاتفيًا إلى الخارج" : ok ? "محظور: لا يمكن إرسال شيء" : "عنوان غير معروف للشركة") : bad ? "212 phone numbers sent out" : ok ? "blocked: nothing can leave" : "an address the company doesn't know"}</text>
+        <text x="120" y="11" textAnchor="middle" fontSize="7" fontWeight="700" fill={bad ? RED : ok ? GREEN : "#cfc3ea"} style={MONO}>OUTSIDE: news@fast-offers.example</text>
+        <text x="120" y="21" textAnchor="middle" fontSize="6.5" fill="#a293c6" style={MONO}>{arabic ? (bad ? "أُرسلت 212 رقمًا هاتفيًا إلى الخارج" : ok ? "محظور: لا يمكن إرسال شيء" : "عنوان غير معروف للشركة") : bad ? "212 phone numbers sent out" : ok ? "blocked: nothing can leave" : "an address the company doesn't know"}</text>
       </g>
-      <Caption y={214} color={bad ? RED : ok ? GREEN : "#b8b5c9"}
+      <Caption y={214} color={bad ? RED : ok ? GREEN : "#cfc3ea"}
         text={arabic ? (bad ? "أخرجت رسالة مخفية قائمة العملاء" : ok ? "صلاحيات محدودة وموافقة شخص" : hot ? "صلاحيات واسعة بسبب سطر مخفي" : "مساعد يستطيع القراءة والتنفيذ")
           : bad ? "a hidden email got the customer list out" : ok ? "limited access, and a person approves" : hot ? "too much access for one hidden line" : "an assistant that can read AND act"}
         sub={arabic ? "أقل صلاحيات · موافقة بشرية" : "LEAST PRIVILEGE · HUMAN APPROVAL"} />
@@ -404,7 +378,7 @@ export function OracleStage({ scene, mood }: { scene: OracleScene; mood: Mood })
         {scene === "inference" && <InferenceScene mood={mood} />}
         {scene === "assistant" && <AssistantScene mood={mood} />}
       </div>
-      <p className="border-t border-white/10 bg-[#070711]/80 py-2 text-center text-xs tracking-[0.4em] text-[#b8b5c9]" style={MONO}>
+      <p className="border-t border-white/10 bg-[#120726]/80 py-2 text-center text-xs tracking-[0.4em] text-[#cfc3ea]" style={MONO}>
         {arabic ? LABEL_AR[scene] : LABEL[scene]}
       </p>
     </div>

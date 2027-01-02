@@ -34,7 +34,6 @@
 import { Suspense, useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import CyberShell from "@/components/layout/CyberShell";
-import PageCompanion from "@/components/layout/PageCompanion";
 import { useI18n } from "@/lib/i18n";
 
 import { TerminalHeader } from "@/components/ui/CyberInteractive";
@@ -634,7 +633,6 @@ function ChatContent() {
   return (
     <CyberShell variant="app" accent="cyan">
       <style>{GAME_CSS}</style>
-      <PageCompanion mood="calm" message={locale === "ar" ? "سايفر متصل. اسألني عن الأمن الرقمي." : "Cipher online. Ask me about your security realm."} />
       <TerminalHeader
         title={locale === "ar" ? "اسأل سايفر" : "ASK CIPHER"}
         right={

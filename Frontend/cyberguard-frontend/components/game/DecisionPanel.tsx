@@ -125,8 +125,8 @@ export default function DecisionPanel({
           // Is this the button the player clicked?
           const isPicked = picked?.id === c.id;
           const stateClass = !picked
-            ? "border-white/15 bg-[#16182c] text-[#f5f3ff] hover:border-white/40"
-            : "border-white/15 bg-[#16182c] text-[#f5f3ff]";
+            ? "border-[#8b5cf6] bg-[#2b1657] text-[#f5f3ff] hover:border-[#67e8f9]"
+            : "border-white/15 bg-[#2b1657] text-[#f5f3ff]";
           // After answering, wrong options that were not picked fade out; the correct one stays bright (labelled SAFER MOVE if it was not picked).
           const faded = !!picked && !isPicked && !c.correct;
           return (
@@ -134,10 +134,10 @@ export default function DecisionPanel({
               key={c.id}
               onClick={() => pick(c)}
               disabled={!!picked}
-              className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-start transition active:scale-[0.99] ${stateClass}`}
+              className={`flex w-full items-start gap-3 rounded-2xl border-2 px-4 py-3 text-start text-lg font-semibold shadow-[0_.25rem_0_#120726] transition enabled:hover:-translate-y-0.5 ${stateClass}`}
               style={{ opacity: faded ? 0.45 : 1 }}
             >
-              <span className="mt-0.5 text-xs text-[#c4c1d4]" style={MONO}>
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#fbf8ff] text-sm font-bold text-[#2a1150]" style={MONO}>
                 {String.fromCharCode(65 + i)}
               </span>
               <span className="flex-1">{c.text}</span>
@@ -157,15 +157,15 @@ export default function DecisionPanel({
       </div>
 
       {picked && !feedback && (
-        <div className="space-y-2 rounded-2xl border border-white/10 bg-[#111329]/80 p-4">
+        <div className="space-y-2 rounded-2xl border-2 border-[#8b5cf6] bg-[#1b0f38] p-4">
           <div className="skeleton h-3 w-5/6 rounded bg-white/15" />
           <div className="skeleton h-3 w-2/3 rounded bg-white/15" />
-          <p className="text-xs text-[#77748c]" style={MONO}>{t("game.analyzing")}</p>
+          <p className="text-xs text-[#a293c6]" style={MONO}>{t("game.analyzing")}</p>
         </div>
       )}
 
       {picked && feedback && (
-        <div aria-live="polite" className="pop-in space-y-3 rounded-2xl border border-white/10 bg-[#111329]/80 p-4">
+        <div aria-live="polite" className="pop-in space-y-3 rounded-2xl border-2 border-[#8b5cf6] bg-[#1b0f38] p-4">
           <p
             className="text-xs font-bold uppercase tracking-[0.2em]"
             style={{ ...MONO, color: picked.correct ? "#34D399" : "#fb4b5b" }}
@@ -180,14 +180,13 @@ export default function DecisionPanel({
               </li>
             ))}
           </ul>
-          <p className="text-[10px] uppercase tracking-widest text-[#77748c]" style={MONO}>
+          <p className="text-[10px] uppercase tracking-widest text-[#a293c6]" style={MONO}>
             {feedback.source === "ai" ? t("game.aiFeedback") : t("game.offlineFeedback")}
             {framework ? `  |  ${framework}` : ""}
           </p>
           <button
             onClick={onContinue}
-            className="rounded-xl px-6 py-3 text-sm font-semibold tracking-wide text-[#070711] transition hover:brightness-110 active:scale-95"
-            style={{ background: "var(--c)" }}
+            className="mp-btn"
           >
             {t("game.continue")}
           </button>

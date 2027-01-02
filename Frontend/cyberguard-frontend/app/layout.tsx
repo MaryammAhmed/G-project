@@ -3,6 +3,7 @@ import { Baloo_Bhaijaan_2, Geist, Geist_Mono } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
+import BonesBuddy from "@/components/layout/BonesBuddy";
 import { I18nProvider } from "@/lib/i18n";
 export const viewport = {
   width: "device-width",
@@ -53,7 +54,7 @@ export default async function RootLayout({
             login()/logout() via the useAuth() hook. This is the one
             spot in the whole project where that connection is made. */}
         <I18nProvider initialLocale={locale}>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>{children}<BonesBuddy /></AuthProvider>
         </I18nProvider>
       </body>
     </html>

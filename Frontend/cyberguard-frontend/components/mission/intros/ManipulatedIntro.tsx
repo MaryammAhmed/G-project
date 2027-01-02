@@ -58,7 +58,7 @@ function Picture({ v, ar }: { v: Visual; ar: boolean }) {
     return (
       <svg style={{ direction: "ltr" }} viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
         {[[20, 30], [150, 40], [90, 20], [60, 50], [175, 15]].map(([x, y], i) => <circle key={i} className="wi-star" cx={x} cy={y} r="1.5" fill="#fff" style={{ animationDelay: `${i * 0.5}s` }} />)}
-        <circle cx="160" cy="34" r="12" fill="#f5f3ff" /><circle cx="154" cy="31" r="11" fill="#070711" />
+        <circle cx="160" cy="34" r="12" fill="#f5f3ff" /><circle cx="154" cy="31" r="11" fill="#120726" />
         <rect x="30" y="96" width="140" height="84" fill="#120f2b" stroke="#3b3470" strokeWidth="2" />
         <path d="M30 96 L100 56 L170 96 Z" fill="#1d1840" stroke="#3b3470" strokeWidth="2" />
         {[0, 1, 2, 3].map((c) => [0, 1].map((r) => <rect key={`${c}${r}`} x={44 + c * 30} y={110 + r * 28} width="14" height="16" fill="#f6c453" opacity={(c + r) % 3 === 0 ? 0.25 : 0.85} />))}
@@ -128,8 +128,8 @@ export default function WhisperIntro({ onDone }: { onDone: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden text-[#f5f3ff]"
-      style={{ background: "radial-gradient(40rem 28rem at 50% 40%, rgba(168,85,247,.22), #05050c 70%)" }}
+      className="cg-intro fixed inset-0 z-[100] flex items-center justify-center overflow-hidden text-[#f5f3ff]"
+      style={{ background: "radial-gradient(40rem 28rem at 50% 40%, rgba(168,85,247,.22), #0d0618 70%), #1d0b3b" }}
       role="dialog"
       aria-label={ar ? "مقدمة المهمة 3" : "Mission 3 intro"}
     >
@@ -142,7 +142,7 @@ export default function WhisperIntro({ onDone }: { onDone: () => void }) {
       <button
         type="button"
         onClick={onDone}
-        className="absolute end-5 top-[calc(12vh+12px)] z-10 rounded-lg border border-white/20 px-3 py-1.5 text-xs text-[#b8b5c9] transition hover:border-white/50 hover:text-white"
+        className="absolute end-5 top-[calc(12vh+12px)] z-10 rounded-lg border border-white/20 px-3 py-1.5 text-xs text-[#cfc3ea] transition hover:border-white/50 hover:text-white"
         style={MONO}
       >
         {ar ? "تخطي المقدمة" : "Skip intro"} &#9656;
@@ -170,12 +170,12 @@ export default function WhisperIntro({ onDone }: { onDone: () => void }) {
             <h1 className="wi-glitch relative text-5xl font-black tracking-[0.12em] sm:text-7xl" style={{ textShadow: "3px 0 #ee2a7b, -3px 0 #4cc9ff, 0 0 40px rgba(168,85,247,.6)" }}>
               {ar ? "المُتلاعب به" : "Manipulated"}
             </h1>
-            <p className="max-w-md text-sm text-[#b8b5c9]">{ar ? "الهندسة الاجتماعية: اختراق الناس، لا أجهزة الكمبيوتر." : "Social engineering: hacking people, not computers."}</p>
+            <p className="max-w-md text-sm text-[#cfc3ea]">{ar ? "الهندسة الاجتماعية: اختراق الناس، لا أجهزة الكمبيوتر." : "Social engineering: hacking people, not computers."}</p>
             <button
               type="button"
               autoFocus
               onClick={onDone}
-              className="rounded-xl px-8 py-3 text-sm font-bold tracking-[0.25em] text-[#070711] transition hover:brightness-110 active:scale-95"
+              className="rounded-xl px-8 py-3 text-sm font-bold tracking-[0.25em] text-[#120726] transition hover:brightness-110 active:scale-95"
               style={{ ...MONO, background: "#A855F7", boxShadow: "0 0 30px rgba(168,85,247,.5)" }}
             >
               &#9656; {ar ? "ابدأ" : "BEGIN"}

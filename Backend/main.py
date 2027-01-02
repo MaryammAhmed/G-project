@@ -77,6 +77,7 @@ from security import (
 # Cipher's approved facts, prompt builder, reply checks, quiz and guardrails
 # live in cipher_knowledge.py. The server will not start without that file.
 from cipher_knowledge import (
+    as_bones,                     # turns Cipher's words into the words of Bones, the guide
     best_cards,                   # the approved fact cards for a topic
     topic_message,                # finds the topic a follow-up is about
     authored_answer,              # answer written from approved facts (no AI), used as a fallback
@@ -789,6 +790,7 @@ class ChatPayload(BaseModel):
     module: Optional[int | str] = None          # "lockedout", "phished"... or None for "All Realms"
     language: Literal["en", "ar"] = "en"
     history: list[dict] = []   # recent messages: {"role": "user"/"assistant", "content": "..."}
+    persona: Literal["cipher", "bones"] = "cipher"  # who answers: Cipher (chat page) or Bones (the guide on every page)
     quiz_seen: list[str] = []  # ids of quiz questions already asked in this chat (so none repeats)
 
 
@@ -866,13 +868,13 @@ async def chat(payload: ChatPayload, user: User = Depends(get_current_user), db:
 
     # Step 1: clearly off-topic (space, celebrities, recipes...) gets a redirect without calling the AI.
     if is_off_topic(payload.message, payload.language):
-        return {
-            "reply": off_topic_reply(payload.message, payload.module, payload.language),
-            "source": None,
-        }
+        redirect = off_topic_reply(payload.message, payload.module, payload.language)
+        return {"reply": as_bones(redirect) if payload.persona == "bones" else redirect, "source": None}
 
     # Step 2: the answer style is chosen HERE, in code, not by the AI.
     mode = detect_mode(payload.message)
+    if payload.persona == "bones" and mode == "explain":
+        mode = "short"   # he speaks in a small bubble, out loud
     # A follow-up ("make it shorter") keeps the topic of the question before it.
     topic = topic_message(payload.message, [h["content"] for h in history if h["role"] == "user"], mode)
 
@@ -906,6 +908,8 @@ async def chat(payload: ChatPayload, user: User = Depends(get_current_user), db:
         language=payload.language,
         topic=topic,
     )
+    if payload.persona == "bones":
+        system_prompt = as_bones(system_prompt)
     messages = [{"role": "system", "content": system_prompt}]
     # Each history message is capped in length so one huge item cannot bloat the prompt.
     for h in history:

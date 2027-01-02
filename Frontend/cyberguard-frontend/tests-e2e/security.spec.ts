@@ -60,3 +60,43 @@ test("Bones looks away while a password is typed and warns when it is showing", 
     await expect(page.locator(".auth-card .bn-hide"), path).toHaveCount(0);
   }
 });
+
+test("Bones can be talked to on every page, guides the player, and answers questions", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.route("**/api/tts", (route) => route.fulfill({ status: 503, body: "" }));
+  await page.route("**/api/chat", (route) => route.fulfill({ json: { reply: "Quick quiz! Who may see your code?", quiz: { id: "q1", choices: ["Only me", "The bank"] } } }));
+  await page.route("**/api/chat/quiz", (route) => route.fulfill({ json: { correct: true, right_answer: "Only me", why: "Codes are secret." } }));
+  await page.route("**/api/progress", (route) => route.fulfill({ status: 503, body: "" }));
+  const talk = page.getByRole("button", { name: "Talk to Bones" });
+  const chat = page.getByRole("dialog", { name: "Chat with Bones" });
+
+  for (const path of ["/", "/login", "/register", "/map", "/privacy", "/mission/vault", "/mission/breached/1", "/mission/takeover"]) {
+    await page.goto(path);
+    // the first press can come before the page is awake
+    await expect(async () => {
+      if (!(await chat.count())) await talk.first().click({ timeout: 2000 });
+      await expect(chat.getByRole("log"), path).not.toBeEmpty({ timeout: 1500 });
+    }).toPass({ timeout: 20_000 });
+    await page.keyboard.press("Escape");
+    await expect(chat).toHaveCount(0);
+  }
+
+  // signed out: he guides, and is honest about what needs an account
+  await page.goto("/map");
+  await talk.click();
+  await chat.getByRole("button", { name: "What do I play next?" }).click();
+  await expect(chat.getByRole("link", { name: "Take me there" })).toHaveAttribute("href", "/mission/vault/1");
+  await chat.getByLabel("Ask Bones").fill("What is phishing?");
+  await page.keyboard.press("Enter");
+  await expect(chat.getByRole("link", { name: "Sign in" })).toBeVisible();
+
+  // signed in: he answers and marks the quiz
+  await page.evaluate(() => localStorage.setItem("token", "test"));
+  for (const path of ["/chat", "/profile"]) {
+    await page.goto(path);
+    await talk.click();
+    await chat.getByRole("button", { name: "Quiz me" }).click();
+    await chat.getByRole("button", { name: "Only me" }).click();
+    await expect(chat.getByText("Codes are secret."), path).toBeVisible();
+  }
+});

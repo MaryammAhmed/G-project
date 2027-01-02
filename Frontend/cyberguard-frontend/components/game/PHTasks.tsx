@@ -45,7 +45,7 @@ const PH_CSS = `
 // Panel: the common bordered card with a coloured title bar.
 function Panel({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   return (
-    <section className="ph-in overflow-hidden rounded-2xl border bg-[#111329]/85 backdrop-blur" style={{ borderColor: "color-mix(in srgb, var(--c) 40%, transparent)", boxShadow: "0 0 28px color-mix(in srgb, var(--c) 16%, transparent)" }}>
+    <section className="ph-in overflow-hidden rounded-2xl border bg-[#1b0f38]/85 backdrop-blur" style={{ borderColor: "color-mix(in srgb, var(--c) 40%, transparent)", boxShadow: "0 0 28px color-mix(in srgb, var(--c) 16%, transparent)" }}>
       <header className="flex items-center justify-between gap-3 border-b px-4 py-2" style={{ borderColor: "color-mix(in srgb, var(--c) 25%, transparent)", background: "color-mix(in srgb, var(--c) 10%, transparent)" }}>
         <p className="text-[10px] font-bold uppercase tracking-[0.25em]" style={{ ...MONO, color: "var(--c)" }}>{title}</p>
         {right}
@@ -59,7 +59,7 @@ function Panel({ title, right, children }: { title: string; right?: ReactNode; c
 // Btn: the standard solid button in the realm colour.
 function Btn({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className="rounded-xl px-6 py-3 text-sm font-semibold tracking-wide text-[#070711] transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30" style={{ background: "var(--c)" }}>
+    <button type="button" onClick={onClick} disabled={disabled} className="rounded-xl px-6 py-3 text-sm font-semibold tracking-wide text-[#120726] transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30" style={{ background: "var(--c)" }}>
       {children}
     </button>
   );
@@ -74,7 +74,7 @@ function Summary({ title, score, max, lines, onDone }: { title: string; score: n
       <div className="space-y-4 p-5" aria-live="polite">
         <p className="text-2xl font-bold" style={{ color: "var(--c)" }}>{title}</p>
         <p className="text-sm" style={MONO}><span className="text-[#f6c453]">{score}</span> / {max} XP</p>
-        <ul className="space-y-2 text-sm text-[#b8b5c9]">
+        <ul className="space-y-2 text-sm text-[#cfc3ea]">
           {lines.map((l) => <li key={l} className="flex gap-2"><span style={{ color: "var(--c)" }}>&#9670;</span><span>{l}</span></li>)}
         </ul>
         <Btn onClick={onDone}>{locale === "ar" ? "متابعة" : "Continue"}</Btn>
@@ -103,13 +103,13 @@ function Pick({ opts, cta, onDone }: { opts: Opt[]; cta: string; onDone: (o: Opt
   return !picked ? (
     <div className="space-y-2" role="group" aria-label="Your choices">
       {opts.map((o) => (
-        <button key={o.text} type="button" onClick={() => { setPicked(o); snd(o.mistake ? "bad" : o.grade === "best" ? "good" : "tick"); }} className="w-full rounded-xl border border-white/15 bg-[#111329]/80 px-4 py-3 text-start text-sm text-[#f5f3ff] transition hover:border-[var(--c)] active:scale-[0.99]">
+        <button key={o.text} type="button" onClick={() => { setPicked(o); snd(o.mistake ? "bad" : o.grade === "best" ? "good" : "tick"); }} className="w-full rounded-xl border border-white/15 bg-[#1b0f38]/80 px-4 py-3 text-start text-sm text-[#f5f3ff] transition hover:border-[var(--c)] active:scale-[0.99]">
           {o.text}
         </button>
       ))}
     </div>
   ) : (
-    <div className="ph-in space-y-2 rounded-xl border border-white/10 bg-[#070711]/60 p-4" aria-live="polite">
+    <div className="ph-in space-y-2 rounded-xl border border-white/10 bg-[#120726]/60 p-4" aria-live="polite">
       <p className="text-xs font-bold tracking-[0.2em]" style={{ ...MONO, color: g?.color }}>{g?.label}</p>
       <p className="text-sm text-[#f5f3ff]">{picked.why}</p>
       <Btn onClick={() => onDone(picked)}>{cta}</Btn>
@@ -219,10 +219,10 @@ function CSIInvestigation({
   const allReviewed = reviewedCount === files.length;
 
   return (
-    <div className="flex flex-col h-[550px] w-full rounded-2xl border border-white/10 bg-[#0f1420] overflow-hidden relative shadow-2xl font-mono">
+    <div className="flex flex-col h-[550px] w-full rounded-2xl border border-white/10 bg-[#160a2e] overflow-hidden relative shadow-2xl font-mono">
 
       {/* OS Top Bar */}
-      <div className="flex items-center justify-between border-b border-white/10 bg-[#070711] px-4 py-2 text-xs text-[#77748c]">
+      <div className="flex items-center justify-between border-b border-white/10 bg-[#120726] px-4 py-2 text-xs text-[#a293c6]">
         <div className="flex gap-2">
           <div className="h-3 w-3 rounded-full bg-red-500/80" />
           <div className="h-3 w-3 rounded-full bg-yellow-500/80" />
@@ -259,12 +259,12 @@ function CSIInvestigation({
       {/* Opened File Modal */}
       {activeFile && (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in zoom-in-95 duration-200">
-          <div className="w-full max-w-lg rounded-xl border border-cyan-400/30 bg-[#111329] p-6 shadow-2xl">
+          <div className="w-full max-w-lg rounded-xl border border-cyan-400/30 bg-[#1b0f38] p-6 shadow-2xl">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-bold text-cyan-400">{activeFile.name}</h3>
-              <button onClick={() => setActiveFile(null)} className="text-[#77748c] hover:text-white">✕</button>
+              <button onClick={() => setActiveFile(null)} className="text-[#a293c6] hover:text-white">✕</button>
             </div>
-            <div className="rounded bg-[#070711] p-5 text-sm text-[#b8b5c9] whitespace-pre-wrap mb-6 border border-white/5 font-sans leading-relaxed">
+            <div className="rounded bg-[#120726] p-5 text-sm text-[#cfc3ea] whitespace-pre-wrap mb-6 border border-white/5 font-sans leading-relaxed">
               {locale === "ar" ? activeFile.contentAr ?? activeFile.content : activeFile.content}
             </div>
 
@@ -289,7 +289,7 @@ function CSIInvestigation({
       {/* Feedback Modal */}
       {feedbackState && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in zoom-in-95 duration-200">
-          <div className={`w-full max-w-md rounded-xl border p-6 shadow-2xl bg-[#111329] ${
+          <div className={`w-full max-w-md rounded-xl border p-6 shadow-2xl bg-[#1b0f38] ${
             feedbackState.isCorrect ? "border-green-500/50" : "border-red-500/50"
           }`}>
             <div className="flex items-center gap-3 mb-4">
@@ -312,7 +312,7 @@ function CSIInvestigation({
                 <p className={`text-[10px] font-bold tracking-[0.2em] uppercase flex items-center gap-2 ${feedbackState.isCorrect ? "text-[#4ade80]" : "text-[#fb4b5b]"}`} style={{ fontFamily: "var(--font-mono)" }}>
                   <span className="animate-pulse text-[8px]">●</span> {locale === "ar" ? "تحليل" : "ANALYSIS"}
                 </p>
-                <span className="text-[9px] text-[#77748c]" style={{ fontFamily: "var(--font-mono)" }}>
+                <span className="text-[9px] text-[#a293c6]" style={{ fontFamily: "var(--font-mono)" }}>
                   {feedbackState.isCorrect ? (locale === "ar" ? "الحالة: آمن" : "STATUS: SECURE") : (locale === "ar" ? "الحالة: تحذير" : "STATUS: WARNING")}
                 </span>
               </div>
@@ -324,7 +324,7 @@ function CSIInvestigation({
 
             <button
               onClick={() => setFeedbackState(null)}
-              className="w-full rounded-xl bg-cyan-500 px-6 py-3 font-bold text-[#070711] hover:bg-cyan-400 transition"
+              className="w-full rounded-xl bg-cyan-500 px-6 py-3 font-bold text-[#120726] hover:bg-cyan-400 transition"
             >
               {locale === "ar" ? "متابعة المراجعة" : "Continue Review"}
             </button>
@@ -334,7 +334,7 @@ function CSIInvestigation({
 
       {/* Finish Button */}
       {allReviewed && !activeFile && !feedbackState && (
-        <div className="p-4 border-t border-white/10 bg-[#070711] text-center animate-in slide-in-from-bottom-4">
+        <div className="p-4 border-t border-white/10 bg-[#120726] text-center animate-in slide-in-from-bottom-4">
           <button
             onClick={() => {
               stopSpeaking();
@@ -352,7 +352,7 @@ function CSIInvestigation({
 
               onComplete(0, results);
             }}
-            className="rounded-xl bg-cyan-400 px-8 py-3 text-sm font-bold text-[#070711] hover:brightness-110 active:scale-95 transition-all shadow-[0_0_20px_rgba(34,211,238,0.4)]"
+            className="rounded-xl bg-cyan-400 px-8 py-3 text-sm font-bold text-[#120726] hover:brightness-110 active:scale-95 transition-all shadow-[0_0_20px_rgba(34,211,238,0.4)]"
           >
             {locale === "ar" ? "إنهاء الفحص والمتابعة" : "Finish Scan & Continue"}
           </button>
@@ -532,13 +532,13 @@ function AttachTask({ onComplete, onMood }: TaskCallbacks) {
 
   // UNCHANGED
   return (
-    <Panel title={locale === "ar" ? "مختبر الملفات ورموز QR" : "FILE & QR LAB"} right={<span className="text-[10px] text-[#b8b5c9]" style={MONO}>{i + 1} / {ITEMS.length}</span>}>
+    <Panel title={locale === "ar" ? "مختبر الملفات ورموز QR" : "FILE & QR LAB"} right={<span className="text-[10px] text-[#cfc3ea]" style={MONO}>{i + 1} / {ITEMS.length}</span>}>
       <div className="space-y-4 p-4">
-        <div key={i} className="ph-in flex items-start gap-4 rounded-xl border border-white/15 bg-[#070711] p-4">
+        <div key={i} className="ph-in flex items-start gap-4 rounded-xl border border-white/15 bg-[#120726] p-4">
           <span className="text-4xl" aria-hidden="true">{it.icon}</span>
           <div className="min-w-0">
             <p className="break-all text-base font-bold text-[#f5f3ff]" style={MONO}>{it.name}</p>
-            <p className="mt-1 text-sm text-[#b8b5c9]">{locale === "ar" ? ({
+            <p className="mt-1 text-sm text-[#cfc3ea]">{locale === "ar" ? ({
               "Lunch_Menu.pdf": "من cafeteria@northhigh.edu، عنوان مدرسي اشتركّت به. كنت تتوقعه.",
               "Invoice_4471.pdf.exe": "وصل باسم «إيصال طلبك». لم تطلب شيئًا.",
               "Grades_Report.docm": "البريد يقول: «اضغط Enable Content لعرض درجاتك».",
@@ -574,7 +574,7 @@ function AttachTask({ onComplete, onMood }: TaskCallbacks) {
         </div>
 
         {pick && res && (
-          <div className="ph-in space-y-2 rounded-xl border border-white/10 bg-[#070711]/60 p-4" aria-live="polite">
+          <div className="ph-in space-y-2 rounded-xl border border-white/10 bg-[#120726]/60 p-4" aria-live="polite">
             <p className="text-xs font-bold tracking-[0.2em]" style={{ ...MONO, color: res.unsafe ? "#fb4b5b" : pick === it.answer ? "#4ade80" : "#f6c453" }}>
               {locale === "ar"
                 ? (res.unsafe ? "غير آمن: فتحت شيئًا خطيرًا" : pick === it.answer ? "صحيح +7 XP" : `حذر، لكن أفضل إجراء هو «${it.answer === "open" ? "افتحه" : it.answer === "verify" ? "تحقق أولًا" : "لا تفتحه"}» (+3 XP)`)
@@ -1205,7 +1205,7 @@ function TextStormTask({ onComplete, onMood }: TaskCallbacks) {
   const scale = m.isPhish && m.elements ? scaleFor(m) : null;
 
   return (
-    <Panel title={locale === "ar" ? "محاكاة التصيّد بالرسائل" : "SMISHING SIMULATOR"} right={<span className="text-[10px] text-[#b8b5c9]" style={MONO}>{locale === "ar" ? `الرسالة ${i + 1} من ${SMS.length}` : `MESSAGE ${i + 1} OF ${SMS.length}`}</span>}>
+    <Panel title={locale === "ar" ? "محاكاة التصيّد بالرسائل" : "SMISHING SIMULATOR"} right={<span className="text-[10px] text-[#cfc3ea]" style={MONO}>{locale === "ar" ? `الرسالة ${i + 1} من ${SMS.length}` : `MESSAGE ${i + 1} OF ${SMS.length}`}</span>}>
       {/* local animations for this task */}
       <style>{`
         @keyframes smDot { 0%,60%,100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-5px); opacity: 1; } }
@@ -1261,7 +1261,7 @@ function TextStormTask({ onComplete, onMood }: TaskCallbacks) {
 
         {/* THE PHONE */}
         <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-[34px] border-[7px] border-[#26262b] bg-black shadow-2xl">
-          <div className="flex items-center justify-between px-5 pt-3 text-[10px] font-semibold text-[#b8b5c9]" style={MONO}>
+          <div className="flex items-center justify-between px-5 pt-3 text-[10px] font-semibold text-[#cfc3ea]" style={MONO}>
             <span>Verizon LTE</span><span>{m.time}</span><span>78%</span>
           </div>
           <div className="mt-2 border-b border-white/10 bg-[#141416] px-4 py-2">
@@ -1318,8 +1318,8 @@ function TextStormTask({ onComplete, onMood }: TaskCallbacks) {
             </p>
 
             {/* warning signs named in plain English first, then the NIST cue (scam), or safe signals (real) */}
-            <ul className="space-y-2 rounded-xl border border-white/10 bg-[#070711]/60 p-3 text-sm">
-              <li className="text-[10px] font-bold tracking-[0.25em] text-[#77748c]" style={MONO}>{locale === "ar" ? (m.isPhish ? "علامات التحذير (مقياس تصيّد NIST)" : "لماذا هي آمنة") : (m.isPhish ? "WARNING SIGNS (NIST PHISH SCALE CUES)" : "WHY IT'S SAFE")}</li>
+            <ul className="space-y-2 rounded-xl border border-white/10 bg-[#120726]/60 p-3 text-sm">
+              <li className="text-[10px] font-bold tracking-[0.25em] text-[#a293c6]" style={MONO}>{locale === "ar" ? (m.isPhish ? "علامات التحذير (مقياس تصيّد NIST)" : "لماذا هي آمنة") : (m.isPhish ? "WARNING SIGNS (NIST PHISH SCALE CUES)" : "WHY IT'S SAFE")}</li>
               {m.isPhish
                 ? m.flags.map((f, k) => (
                     <li key={k} className="text-[#f5f3ff]">
@@ -1352,7 +1352,7 @@ function TextStormTask({ onComplete, onMood }: TaskCallbacks) {
                           } as Record<string,string>)[f.cue] ?? PLAIN_CUE[f.cue] : "علامة إضافية")
                         : (f.cue ? PLAIN_CUE[f.cue] : "Bonus clue")}</b>:{" "}
                       <span className="text-[#d8d6e6]">{locale === "ar" ? (FLAG_WHY_AR[f.why] ?? f.why) : f.why}</span>
-                      <span className="mt-0.5 block text-[10px] text-[#77748c]" style={MONO}>
+                      <span className="mt-0.5 block text-[10px] text-[#a293c6]" style={MONO}>
                         {f.cue
                           ? (locale === "ar" ? `علامة NIST: ${f.cue}` : `NIST cue: ${f.cue}`)
                           : (locale === "ar" ? "لا تُحتسب في مقياس التصيّد، لكنها ما زالت علامة تحذير" : "Not counted by the Phish Scale, but still a warning sign")}
@@ -1364,18 +1364,18 @@ function TextStormTask({ onComplete, onMood }: TaskCallbacks) {
 
             {/* NIST PHISH SCALE result (scams only), worked out with the guide's own tables */}
             {scale && m.elements && (
-              <div className="space-y-2 rounded-xl border border-white/10 bg-[#070711]/70 p-3">
-                <p className="text-[10px] font-bold tracking-[0.25em] text-[#77748c]" style={MONO}>{locale === "ar" ? "مقياس تصيّد NIST: ما مدى صعوبة اكتشافه؟" : "NIST PHISH SCALE: HOW HARD WAS IT TO SPOT?"}</p>
+              <div className="space-y-2 rounded-xl border border-white/10 bg-[#120726]/70 p-3">
+                <p className="text-[10px] font-bold tracking-[0.25em] text-[#a293c6]" style={MONO}>{locale === "ar" ? "مقياس تصيّد NIST: ما مدى صعوبة اكتشافه؟" : "NIST PHISH SCALE: HOW HARD WAS IT TO SPOT?"}</p>
                 <div className="grid grid-cols-2 gap-2 text-center text-xs" style={MONO}>
                   <div className="rounded-lg bg-black/50 p-2">
-                    <p className="text-[#77748c]">{locale === "ar" ? "علامات التحذير" : "WARNING SIGNS"}</p>
+                    <p className="text-[#a293c6]">{locale === "ar" ? "علامات التحذير" : "WARNING SIGNS"}</p>
                     <p className="font-bold text-[#f5f3ff]">{scale.cues} = {locale === "ar" ? (DIFFICULTY_AR[scale.cueCat] ?? scale.cueCat) : scale.cueCat.toUpperCase()}</p>
-                    <p className="text-[9px] text-[#77748c]">{locale === "ar" ? "(علامات مُحصاة)" : "(cues counted)"}</p>
+                    <p className="text-[9px] text-[#a293c6]">{locale === "ar" ? "(علامات مُحصاة)" : "(cues counted)"}</p>
                   </div>
                   <div className="rounded-lg bg-black/50 p-2">
-                    <p className="text-[#77748c]">{locale === "ar" ? "ملاءمة مع حياتك" : "FIT TO YOUR LIFE"}</p>
+                    <p className="text-[#a293c6]">{locale === "ar" ? "ملاءمة مع حياتك" : "FIT TO YOUR LIFE"}</p>
                     <p className="font-bold text-[#f5f3ff]">{scale.rating} = {locale === "ar" ? (DIFFICULTY_AR[scale.premCat] ?? scale.premCat) : scale.premCat.toUpperCase()}</p>
-                    <p className="text-[9px] text-[#77748c]">{locale === "ar" ? "(توافق الموضوع)" : "(premise alignment)"}</p>
+                    <p className="text-[9px] text-[#a293c6]">{locale === "ar" ? "(توافق الموضوع)" : "(premise alignment)"}</p>
                   </div>
                 </div>
                 <div className="flex gap-1" aria-hidden="true">
@@ -1383,9 +1383,9 @@ function TextStormTask({ onComplete, onMood }: TaskCallbacks) {
                 </div>
                 <p className="text-center text-xs font-bold" style={{ ...MONO, color: DIFF_COLOR[scale.detection] }}>{locale === "ar" ? (DIFFICULTY_AR[scale.detection] ?? scale.detection) : scale.detection.toUpperCase()}</p>
                 <p className="text-center text-xs text-[#d8d6e6]">{locale === "ar" ? (DIFF_PLAIN_AR[scale.detection] ?? DIFF_PLAIN[scale.detection]) : DIFF_PLAIN[scale.detection]}</p>
-                <p className="text-[11px] text-[#b8b5c9]">{locale === "ar" ? "علامات تحذير أقل + قصة تناسب حياتك = يصعب اكتشافه. يعدّ NIST من 1 إلى 8 علامات «قليلة»، ومن 9 إلى 14 «بعضها»، و15 فأكثر «كثيرة»." : "Fewer warning signs + a story that fits your life = harder to spot. NIST counts 1 to 8 signs as Few, 9 to 14 as Some, and 15 or more as Many."}</p>
+                <p className="text-[11px] text-[#cfc3ea]">{locale === "ar" ? "علامات تحذير أقل + قصة تناسب حياتك = يصعب اكتشافه. يعدّ NIST من 1 إلى 8 علامات «قليلة»، ومن 9 إلى 14 «بعضها»، و15 فأكثر «كثيرة»." : "Fewer warning signs + a story that fits your life = harder to spot. NIST counts 1 to 8 signs as Few, 9 to 14 as Some, and 15 or more as Many."}</p>
 
-                <details className="text-[11px] text-[#b8b5c9]">
+                <details className="text-[11px] text-[#cfc3ea]">
                   <summary className="cursor-pointer text-[#22D3EE]">{locale === "ar" ? "اعرض حساب مقياس التصيّد" : "Show the Phish Scale math"}</summary>
                   <p className="mt-2">{locale === "ar" ? "يُسجَّل كل سؤال أدناه 0 أو 2 أو 4 أو 6 أو 8. النتيجة الأعلى تعني أن الاحتيال يناسب حياتك أكثر." : "Each question below is scored 0, 2, 4, 6 or 8. A higher score means the scam fits your life better."}</p>
                   <ul className="mt-2 space-y-1">
@@ -1402,7 +1402,7 @@ function TextStormTask({ onComplete, onMood }: TaskCallbacks) {
                   <p className="mt-1">{locale === "ar" ? "ضعيفة = 10 أو أقل، متوسطة = 11 إلى 17، قوية = 18 فأكثر." : "Weak = 10 or below, Medium = 11 to 17, Strong = 18 or higher."}</p>
                 </details>
 
-                <p className="text-[10px] text-[#77748c]">{locale === "ar" ? "بنى NIST مقياس التصيّد للبريد الإلكتروني. يطبّق CyberGuard خطوات العدّ نفسها على الرسائل النصية القصيرة، لذا عامِل الأرقام كتقدير تعليمي." : "NIST built the Phish Scale for emails. CyberGuard applies the same counting steps to short texts, so treat the numbers as a teaching estimate."}</p>
+                <p className="text-[10px] text-[#a293c6]">{locale === "ar" ? "بنى NIST مقياس التصيّد للبريد الإلكتروني. يطبّق CyberGuard خطوات العدّ نفسها على الرسائل النصية القصيرة، لذا عامِل الأرقام كتقدير تعليمي." : "NIST built the Phish Scale for emails. CyberGuard applies the same counting steps to short texts, so treat the numbers as a teaching estimate."}</p>
               </div>
             )}
 
@@ -1571,7 +1571,7 @@ function TextStormTask({ onComplete, onMood }: TaskCallbacks) {
     const clickedNote = clicked.length > 0 ? round[clicked[clicked.length - 1] as keyof FRound] as EmailField : null;
   
     return (
-      <Panel title={locale === "ar" ? "مفتش البريد" : "EMAIL INSPECTOR"} right={<span className="text-[10px] text-[#b8b5c9]" style={MONO}>{r + 1} / {FROUNDS.length}</span>}>
+      <Panel title={locale === "ar" ? "مفتش البريد" : "EMAIL INSPECTOR"} right={<span className="text-[10px] text-[#cfc3ea]" style={MONO}>{r + 1} / {FROUNDS.length}</span>}>
         <div className="space-y-4 p-4">
   
           <div className="flex items-center justify-between rounded-xl border border-[#22D3EE]/40 bg-[#22D3EE]/10 p-3">
@@ -1753,7 +1753,7 @@ function RecoveryTask({ onComplete, onMood }: TaskCallbacks) {
   }
 
   return (
-    <Panel title={locale === "ar" ? "الدقائق العشر التالية" : "THE NEXT TEN MINUTES"} right={<span className="text-[10px] text-[#b8b5c9]" style={MONO}>{locale === "ar" ? `الخطوة ${round + 1} / 4` : `STEP ${round + 1} / 4`}</span>}>
+    <Panel title={locale === "ar" ? "الدقائق العشر التالية" : "THE NEXT TEN MINUTES"} right={<span className="text-[10px] text-[#cfc3ea]" style={MONO}>{locale === "ar" ? `الخطوة ${round + 1} / 4` : `STEP ${round + 1} / 4`}</span>}>
       <div className="p-4 space-y-6">
 
         {/* THE HACKER'S ATTACK CARD */}
@@ -1777,7 +1777,7 @@ function RecoveryTask({ onComplete, onMood }: TaskCallbacks) {
               <button
                 key={i}
                 onClick={() => handlePlay(opt)}
-                className="group relative w-full flex items-center gap-4 rounded-xl border-2 border-[#22D3EE]/30 bg-[#0f1420] p-4 text-start transition hover:border-[#22D3EE] hover:bg-[#181a38] active:scale-[0.98]"
+                className="group relative w-full flex items-center gap-4 rounded-xl border-2 border-[#22D3EE]/30 bg-[#160a2e] p-4 text-start transition hover:border-[#22D3EE] hover:bg-[#241048] active:scale-[0.98]"
               >
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#22D3EE]/10 text-[#22D3EE] group-hover:bg-[#22D3EE]/20 transition">
                   🛡️

@@ -101,13 +101,13 @@ export default function XpRewardModal({
           
           <div className="mt-1 flex items-center gap-3 text-xs" style={MONO}>
             <span className="text-[#f6c453]">{rank}</span>
-            <span className="text-[#77748c]">|</span>
-            <span className="text-[#b8b5c9]" dir="ltr">
+            <span className="text-[#a293c6]">|</span>
+            <span className="text-[#cfc3ea]" dir="ltr">
               <span className={mistakes > 0 ? "text-[#f6c453]" : "text-[#4ade80]"}>
                 {xpEarned}
               </span> XP
             </span>
-            <span className="text-[#77748c]">|</span>
+            <span className="text-[#a293c6]">|</span>
             <span>
               {Array.from({ length: maxShields }).map((_, i) => (
                 <span key={i} style={{ opacity: i < shields ? 1 : 0.2 }}>&#128737;</span>
@@ -133,7 +133,7 @@ export default function XpRewardModal({
       <div className="mt-4 flex flex-wrap justify-center gap-3">
         <button
           onClick={onContinue}
-          className="rounded-xl px-6 py-2.5 text-sm font-semibold tracking-wide text-[#070711] transition hover:brightness-110 active:scale-95"
+          className="rounded-xl px-6 py-2.5 text-sm font-semibold tracking-wide text-[#120726] transition hover:brightness-110 active:scale-95"
           style={{ background: "var(--c)" }}
         >
           {continueLabel}

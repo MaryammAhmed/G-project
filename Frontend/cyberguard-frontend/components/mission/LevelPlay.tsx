@@ -29,13 +29,13 @@ export default function LevelPlay({
 
   if (!Number.isInteger(level) || level < 1 || level > mission.levels.length) {
     return (
-      <div className="grid min-h-screen place-items-center bg-[#070711] p-6 text-[#f5f3ff]">
-        <div className="w-full max-w-md space-y-4 rounded-2xl border border-white/15 bg-[#111329] p-6 text-center">
+      <div className="grid min-h-screen place-items-center bg-[#120726] p-6 text-[#f5f3ff]">
+        <div className="w-full max-w-md space-y-4 rounded-2xl border border-white/15 bg-[#1b0f38] p-6 text-center">
           <h1 className="text-2xl font-bold" style={MONO}>{t("mission.noSuchLevel")}</h1>
-          <p className="text-sm text-[#b8b5c9]">
+          <p className="text-sm text-[#cfc3ea]">
             {t("mission.noSuchLevelMessage")}
           </p>
-          <Link href={hubHref} className="inline-block rounded-xl bg-[#4cc9ff] px-6 py-3 text-sm font-semibold text-[#070711]">
+          <Link href={hubHref} className="inline-block rounded-xl bg-[#4cc9ff] px-6 py-3 text-sm font-semibold text-[#120726]">
             {t("mission.backToLevels")}
           </Link>
         </div>

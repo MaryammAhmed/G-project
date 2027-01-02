@@ -77,10 +77,10 @@ export default function ProfileGuess({
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-white/15 bg-[#12141f] p-3 sm:p-4">
+    <section className="space-y-4 rounded-2xl border border-white/15 bg-[#1b0f38] p-3 sm:p-4">
       {/* Task prompt */}
       <div className="flex items-center gap-2 px-1">
-        <span className="flex h-7 w-7 items-center justify-center rounded-full text-[#070711]" style={{ background: "var(--c, #67e8f9)" }}>
+        <span className="flex h-7 w-7 items-center justify-center rounded-full text-[#120726]" style={{ background: "var(--c, #67e8f9)" }}>
           <Icon d={ICON_LOCK} className="h-4 w-4" />
         </span>
         <p className="text-sm font-semibold text-[#f5f3ff]">
@@ -111,7 +111,7 @@ export default function ProfileGuess({
             </div>
             <div className="pb-1">
               <p className="text-lg font-bold leading-tight">Maya Hassan</p>
-              <p className="text-sm text-[#6b6882]">@maya.hassan · {isArabic ? "دفعة 2026" : "Class of 2026"}</p>
+              <p className="text-sm text-[#a293c6]">@maya.hassan · {isArabic ? "دفعة 2026" : "Class of 2026"}</p>
             </div>
           </div>
 
@@ -130,9 +130,9 @@ export default function ProfileGuess({
 
           {/* Stats */}
           <div className="mt-3 flex gap-5 border-t border-[#eceaf5] pt-3 text-sm">
-            <p><span className="font-bold">248</span> <span className="text-[#6b6882]">{isArabic ? "منشورًا" : "posts"}</span></p>
-            <p><span className="font-bold">1.2k</span> <span className="text-[#6b6882]">{isArabic ? "متابعًا" : "followers"}</span></p>
-            <p><span className="font-bold">390</span> <span className="text-[#6b6882]">{isArabic ? "يتابع" : "following"}</span></p>
+            <p><span className="font-bold">248</span> <span className="text-[#a293c6]">{isArabic ? "منشورًا" : "posts"}</span></p>
+            <p><span className="font-bold">1.2k</span> <span className="text-[#a293c6]">{isArabic ? "متابعًا" : "followers"}</span></p>
+            <p><span className="font-bold">390</span> <span className="text-[#a293c6]">{isArabic ? "يتابع" : "following"}</span></p>
           </div>
 
           {/* Post */}
@@ -148,7 +148,7 @@ export default function ProfileGuess({
               <p className="text-sm">
                 {isArabic ? "«شهر عيد ميلادي هو يونيو. يوم 14 هو يومي المفضل.»" : "“Birthday month is June. The 14th is my favourite day.”"}
               </p>
-              <p className="mt-1 flex items-center gap-3 text-xs text-[#6b6882]">
+              <p className="mt-1 flex items-center gap-3 text-xs text-[#a293c6]">
                 <span className="flex items-center gap-1"><Icon d={ICON_HEART} className="h-3.5 w-3.5" /> 86</span>
                 <span className="flex items-center gap-1"><Icon d={ICON_CHAT} className="h-3.5 w-3.5" /> 12</span>
                 <span>{isArabic ? "قبل يومين" : "2 days ago"}</span>
@@ -164,7 +164,7 @@ export default function ProfileGuess({
           {isArabic ? "هل يستطيع شخص غريب تخمينها من هذا الملف؟" : "Would a stranger guess it from that profile?"}
         </p>
         {!done && (
-          <p className="text-xs text-[#9a97ad]" style={MONO}>{answeredCount}/{PASSWORDS.length}</p>
+          <p className="text-xs text-[#b9a8dd]" style={MONO}>{answeredCount}/{PASSWORDS.length}</p>
         )}
       </div>
 
@@ -186,12 +186,12 @@ export default function ProfileGuess({
           };
 
           return (
-            <li key={item.id} className="rounded-xl border bg-[#0c0e18] p-3 transition-colors" style={{ borderColor: accent }}>
+            <li key={item.id} className="rounded-xl border bg-[#160a2e] p-3 transition-colors" style={{ borderColor: accent }}>
               <div className="flex items-center justify-between gap-2">
                 <p className="break-all rounded-md bg-black/40 px-2.5 py-1.5 font-mono text-sm text-[#f5f3ff]">{item.text}</p>
                 {show && (
                   <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#070711]"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#120726]"
                     style={{ background: accent }}
                     aria-label={correct ? (isArabic ? "صحيح" : "Correct") : (isArabic ? "ليس تمامًا" : "Not quite")}
                   >
@@ -236,7 +236,7 @@ export default function ProfileGuess({
                         }`
                       : `${correct ? "That matches the profile." : "Not quite."} ${item.why}`}
                   </p>
-                  <p className="text-xs text-[#9a97ad]" style={MONO}>
+                  <p className="text-xs text-[#b9a8dd]" style={MONO}>
                     {isArabic ? "الدليل:" : "Clue:"}{" "}
                     {isArabic
                       ? item.id === "name"
@@ -260,7 +260,7 @@ export default function ProfileGuess({
           type="button"
           disabled={!answered}
           onClick={finish}
-          className="w-full rounded-xl px-6 py-3 text-sm font-semibold text-[#070711] transition-opacity disabled:opacity-40 sm:w-auto"
+          className="w-full rounded-xl px-6 py-3 text-sm font-semibold text-[#120726] transition-opacity disabled:opacity-40 sm:w-auto"
           style={{ background: "var(--c, #67e8f9)" }}
         >
           {isArabic ? "تحقّق من الملف" : "Check the profile"}
@@ -275,7 +275,7 @@ export default function ProfileGuess({
           <button
             type="button"
             onClick={() => onComplete(Math.max(0, 50 - mistakes * 12), Math.min(2, mistakes))}
-            className="w-full rounded-xl px-6 py-3 text-sm font-semibold text-[#070711] sm:w-auto"
+            className="w-full rounded-xl px-6 py-3 text-sm font-semibold text-[#120726] sm:w-auto"
             style={{ background: "var(--c, #67e8f9)" }}
           >
             {isArabic ? "متابعة" : "Continue"}

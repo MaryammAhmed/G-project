@@ -29,7 +29,7 @@ export default function WorkStage({ beatId, mood, locale }: { beatId: string; mo
         <rect x="48" y="192" width="22" height="24" rx="4" fill="#FB923C" /><path d="M70 197q12 0 12 8t-12 8" fill="none" stroke="#FB923C" strokeWidth="4" />
         <rect x="334" y="180" width="22" height="36" rx="4" fill="#171c28" stroke="#8b93b0" strokeWidth="2" />
       </svg>
-      <p className="border-t border-white/10 py-2 text-center text-sm text-[#b8b5c9]">{locale === "ar" ? screen.ar : screen.en}</p>
+      <p className="border-t border-white/10 py-2 text-center text-sm text-[#cfc3ea]">{locale === "ar" ? screen.ar : screen.en}</p>
     </div>
   );
 }

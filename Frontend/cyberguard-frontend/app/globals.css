@@ -220,8 +220,50 @@ input, select, textarea {
     border: 0.6rem solid transparent; border-inline-end-color: #fbf8ff; border-inline-start-width: 0;
   }
   .bones-says { display: flex; align-items: center; gap: 1rem; }
-  .bones-says > svg { flex: none; width: clamp(5.5rem, 17dvh, 9.5rem); height: clamp(5.5rem, 17dvh, 9.5rem); }
+  .bones-says > button { flex: none; width: clamp(5.5rem, 17dvh, 9.5rem); height: clamp(5.5rem, 17dvh, 9.5rem); }
   .bones-says > .cg-say { min-width: 0; }
+
+/* ---- Bones you can talk to ---- */
+  .bones-btn { position: relative; display: inline-grid; place-items: center; cursor: pointer; border-radius: 1.5rem; }
+  .bones-btn > svg { max-width: 100%; max-height: 100%; transition: transform 0.15s ease; }
+  .bones-btn:hover > svg { transform: scale(1.06); }
+  .bones-btn:focus-visible { outline: 3px solid #67e8f9; outline-offset: 2px; }
+  .bones-ask {
+    position: absolute; bottom: -0.35rem; left: 50%; transform: translateX(-50%); white-space: nowrap;
+    padding: 0 0.6rem; border-radius: 1rem; border: 2px solid #2a1150;
+    background: #67e8f9; color: #2a1150; font: 700 0.85rem/1.5 var(--font-bones), sans-serif;
+  }
+  .bones-corner { position: fixed; z-index: 40; bottom: 0.9rem; inset-inline-end: 0.9rem; }
+  .bones-corner .bones-btn { width: 8.5rem; height: 8.5rem; }
+  .bones-chat {
+    position: fixed; z-index: 90; bottom: 1rem; inset-inline-end: 1rem;
+    display: flex; flex-direction: column; gap: 0.7rem;
+    width: min(25rem, calc(100vw - 2rem)); height: min(36rem, calc(100dvh - 2rem));
+    padding: 0.9rem; color: #f5f3ff; font-family: var(--font-bones), sans-serif; outline: none;
+  }
+  .bones-chat header { display: flex; align-items: center; gap: 0.6rem; }
+  .bones-chat h2 { font-size: 1.4rem; font-weight: 800; line-height: 1.1; }
+  .bones-chat header p { color: #67e8f9; font-weight: 600; }
+  .bones-chat header button { width: 2.75rem; height: 2.75rem; border-radius: 50%; background: #2b1657; border: 2px solid #8b5cf6; }
+  .bones-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; }
+  .bones-log > div { max-width: 88%; align-self: flex-start; display: grid; gap: 0.5rem; justify-items: start; }
+  .bones-log > div > p { padding: 0.5rem 0.9rem; border-radius: 1.1rem; border-end-start-radius: 0.3rem; background: #fbf8ff; color: #2a1150; font-weight: 600; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+  .bones-log > .me { align-self: flex-end; }
+  .bones-log > .me > p { background: #7c3aed; color: #fff; border-end-start-radius: 1.1rem; border-end-end-radius: 0.3rem; }
+  .bones-log button { width: 100%; text-align: start; }
+  .bones-log button, .bones-quick button { min-height: 2.5rem; padding: 0.3rem 0.9rem; border-radius: 1rem; border: 2px solid #8b5cf6; background: #2b1657; font-weight: 600; }
+  .bones-log button:hover, .bones-quick button:hover { border-color: #67e8f9; }
+  .bones-chat button:disabled { opacity: 0.5; }
+  .bones-quick { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .bones-chat form { display: flex; gap: 0.5rem; padding-bottom: 0.35rem; }
+  .bones-chat form input { min-width: 0; }
+  .bones-chat form .cg-btn { padding-inline: 1.1rem; }
+  .bones-log .cg-btn { margin-bottom: 0.3rem; }
+  @media (max-width: 640px) {
+    .bones-corner { bottom: 0.5rem; inset-inline-end: 0.4rem; }
+    .bones-corner .bones-btn { width: 4.75rem; height: 4.75rem; }
+    .bones-chat { inset-inline: 0.5rem; bottom: 0.5rem; width: auto; height: min(30rem, 78dvh); }
+  }
 
   /* ---- sign-in cards: never taller than the screen ---- */
   .auth-card {
@@ -245,7 +287,7 @@ input, select, textarea {
     .auth-card { max-height: calc(100dvh - 5rem); }
   }
   @media (max-height: 720px) {
-    .bones-says > svg { width: 4.75rem; height: 4.75rem; }
+    .bones-says > button { width: 4.75rem; height: 4.75rem; }
     .cg-say { padding: 0.45rem 0.9rem; font-size: 1rem; line-height: 1.3; }
     .auth-card .cg-label { margin-bottom: 0; }
     .auth-stack > * + * { margin-top: 0.4rem; }
@@ -273,4 +315,5 @@ input, select, textarea {
 }
 
 /* Wide-spaced capitals belonged to the old terminal look. Unlayered, so it wins over Tailwind's utilities. */
-.cg-page [class*="tracking-["], .cg-page .tracking-widest, .cg-page .tracking-wider { letter-spacing: 0.02em; }
+.cg-intro, .tk-root { --font-mono: var(--font-bones); font-family: var(--font-bones), sans-serif; }
+:is(.cg-page, .cg-intro, .tk-root) [class*="tracking-["], .cg-page .tracking-widest, .cg-page .tracking-wider { letter-spacing: 0.02em; }

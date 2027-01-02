@@ -24,7 +24,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CyberShell from "@/components/layout/CyberShell";
 import { SkullMoon } from "@/components/layout/BonesWorld";
-import CompanionSkeleton from "@/components/mission/CompanionSkeleton";
+import { BonesButton } from "@/components/layout/BonesBuddy";
+import RogueAI, { ROGUE } from "@/components/mission/RogueAI";
 import { TerminalHeader } from "@/components/ui/CyberInteractive";
 import { ensureAudio, sfx } from "@/lib/mission/audio";
 import type { SfxKind } from "@/lib/mission/audio";
@@ -68,7 +69,7 @@ const BASE_MISSIONS: Realm[] = [
   { id: "whisper", order: 3, title: "Manipulated", brief: "Outsmart fake calls and mind games.", href: "/mission/social-engineering", status: "available", color: "#A855F7", x: 584, y: 335 },
   { id: "oracle", order: 4, title: "Overshared", brief: "Stop leaking secrets to AI.", href: "/mission/safe-ai", status: "available", color: "#FBBF24", x: 816, y: 450 },
   { id: "breached", order: 5, title: "Breached", brief: "Stop real attacks inside a company.", href: "/mission/breached", status: "available", color: "#FB923C", x: 1048, y: 335 },
-  { id: "takeover", order: 6, title: "The Takeover", brief: "Face the rogue AI. Prove what you learned.", href: "/mission/takeover", status: "available", color: "#fb4b5b", x: 1280, y: 450 },
+  { id: "takeover", order: 6, title: "The Takeover", brief: "Face the rogue AI. Prove what you learned.", href: "/mission/takeover", status: "available", color: ROGUE, x: 1280, y: 450 },
 ];
 
 const MISSION_COPY_KEYS: Record<string, [TranslationKey, TranslationKey]> = {
@@ -288,11 +289,7 @@ function TakeoverArt({ hov, color }: { hov: boolean; color: string }) {
     <g>
       <Islet color={color} />
       <g style={{ filter: `drop-shadow(0 0 ${hov ? 18 : 8}px ${color})`, transition: "filter .3s" }}>
-        <circle cx="0" cy="-40" r="48" fill="#1a0a10" stroke={color} strokeWidth="3" />
-        <circle cx="0" cy="-40" r="22" fill="#05070d" />
-        <circle cx="0" cy="-40" r="10" fill={color} className={hov ? "" : "mp-blink"} />
-        <path d="M-40 -10 L40 -10 L28 40 L-28 40 Z" fill="#171c28" stroke={color} strokeWidth="2.5" />
-        <text x="0" y="22" textAnchor="middle" fontSize="11" fontWeight="700" fill={color} style={MONO}>AI</text>
+        <RogueAI angry={hov} />
       </g>
     </g>
   );
@@ -573,7 +570,7 @@ export default function MissionMapPage() {
           transform: "translate(-50%, -50%)",
         }}
       >
-        <CompanionSkeleton mood={mood} />
+        <BonesButton mood={mood} className="h-full w-full" />
       </div>
     </>
   );

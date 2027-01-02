@@ -83,7 +83,7 @@ function TackleBox({ onNext }: { onNext: () => void }) {
           <button
             key={i}
             onClick={() => setOpenCard(openCard === i ? null : i)}
-            className="rounded-xl border border-cyan-500/30 bg-[#16182c] p-4 text-start transition hover:border-cyan-400"
+            className="rounded-xl border border-cyan-500/30 bg-[#2b1657] p-4 text-start transition hover:border-cyan-400"
           >
             <p className="text-xs font-bold text-cyan-300" style={{ fontFamily: "var(--font-mono), monospace" }}>{c.title}</p>
             {/* If this card is open show its help text, otherwise show "inspect this clue" */}
@@ -108,10 +108,12 @@ function TackleBox({ onNext }: { onNext: () => void }) {
 // CompanionSkeleton = the animated character that reacts to the player's mood.
 import IntroScene from "./IntroScene";
 import WorkStage from "./WorkStage";
-import { MOODS, SCENE_CSS, SceneBackdrop, SceneStage, Waves } from "./scenes";
+import { MOODS, SCENE_CSS, SceneStage } from "./scenes";
 import type { AppState, StageKey, VirusState } from "./scenes";
 import type { InboxState } from "./Phished/Phishedscenes";
-import CompanionSkeleton from "./CompanionSkeleton";
+import { BonesButton } from "@/components/layout/BonesBuddy";
+import BonesWorld from "@/components/layout/BonesWorld";
+import { SkullMark } from "./CompanionSkeleton";
 
 import Link from "next/link";
 // saveCompletion = save a finished level to the server. startAttempt = tell the server a level was started.
@@ -122,7 +124,6 @@ import { saveCompletion, startAttempt } from "@/lib/progress";
 import SETask, { SE_TASK_MAX_XP } from "@/components/game/SETasks";
 import WhisperIntro from "@/components/mission/intros/ManipulatedIntro";
 import {
-  WhisperBackdrop,
   WhisperStage,
   whisperSceneFor,
   WHISPER_CSS,
@@ -132,7 +133,6 @@ import { WHISPER_CHECKPOINTS } from "@/lib/mission/Manipulated";
 // Module 4 (safe AI use, called "Oracle" in code): its intro, scenes, task and checkpoints.
 import OracleIntro from "@/components/mission/intros/OverSharedIntro";
 import {
-  OracleBackdrop,
   OracleStage,
   oracleSceneFor,
   ORACLE_CSS,
@@ -145,7 +145,6 @@ import WKTask, { WK_TASK_MAX_XP } from "@/components/game/WKTasks";
 import PWTask, { PW_TASK_MAX_XP } from "@/components/game/PWTasks";
 import VaultIntro from "@/components/mission/intros/LockedOutIntro";
 import {
-  VaultBackdrop,
   VaultStage,
   vaultSceneFor,
   VAULT_CSS,
@@ -156,7 +155,6 @@ import { VAULT_CHECKPOINTS } from "@/lib/mission/LockedOut";
 import PHTask, { PH_TASK_MAX_XP } from "@/components/game/PHTasks";
 import MirageIntro from "@/components/mission/intros/PhishIntro";
 import {
-  MirageBackdrop,
   MirageStage,
   mirageSceneFor,
   MIRAGE_CSS,
@@ -341,6 +339,16 @@ const CSS = `
   80% { transform: translate(2px, 2px); }
   100% { transform: translate(0); filter: none; }
 }
+/* Bones's world inside a level: his round font, chunky edges, and buttons on a white sneaker sole.
+   Tasks keep the typewriter font, because look-alike letters in web addresses must stay readable. */
+.mp-root.mp-root { --font-display: var(--font-bones); background: linear-gradient(#0d0618, #1d0b3b 55%, #43166e) fixed; }
+.mp-root header, .mp-root .mp-hud, .mp-root [role="group"] { --font-mono: var(--font-bones); }
+.mp-root [class*="tracking-["], .mp-root .tracking-widest, .mp-root .tracking-wider { letter-spacing: .03em; }
+.mp-root :is(.border-white\\/10, .border-white\\/15, .border-white\\/20) { border-color: #8b5cf699; }
+.mp-root .mp-btn { border-radius: 1.1rem; padding: .7rem 1.8rem; font-size: 1.1rem; font-weight: 700; color: #120726; background: var(--c); box-shadow: 0 .35rem 0 #fbf8ff; transition: filter .15s, transform .1s, box-shadow .1s; }
+.mp-root .mp-btn:hover { filter: brightness(1.12); }
+.mp-root .mp-btn:active { transform: translateY(.3rem); box-shadow: 0 .05rem 0 #fbf8ff; }
+.mp-root .mp-btn:disabled { opacity: .35; cursor: not-allowed; }
 .mp-root.glitch-active {
   animation: screenGlitch 0.3s cubic-bezier(.25,.46,.45,.94) both;
 }
@@ -511,7 +519,7 @@ function PrimaryButton({
     <button
       onClick={onClick}
       disabled={disabled}
-      className="rounded-xl px-6 py-3 text-sm font-semibold tracking-wide text-[#070711] transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+      className="mp-btn"
       style={{ background: "var(--c)" }}
     >
       {children}
@@ -554,7 +562,7 @@ function DoxxPost({
 
           {/* THE STOLEN DATA DUMP */}
           {/* One line per clue: the label on the left, the value on the right. */}
-          <div className="rounded bg-[#111329] border border-white/10 p-3 space-y-1.5">
+          <div className="rounded bg-[#1b0f38] border border-white/10 p-3 space-y-1.5">
             {items.map((it) => (
               <p key={it.id} className="flex justify-between items-start gap-4">
                 <span className="text-gray-500 shrink-0">{it.title}:</span>
@@ -606,7 +614,7 @@ function VoiceNoteChip() {
           />
         ))}
       </span>
-      <span className="text-[10px] tracking-[0.2em] text-[#b8b5c9]">
+      <span className="text-[10px] tracking-[0.2em] text-[#cfc3ea]">
         {t("mission.voiceNote")}
       </span>
     </div>
@@ -650,10 +658,10 @@ function InvestigateTask({
             <button
               key={item.id}
               onClick={() => openClue(item.id)}
-              className={`rounded-2xl border p-4 text-start transition active:scale-[0.98] ${isOpen ? "border-[var(--c)] bg-[#181a38]" : "border-white/10 bg-[#111329]/80 hover:border-white/30"}`}
+              className={`rounded-2xl border p-4 text-start transition active:scale-[0.98] ${isOpen ? "border-[var(--c)] bg-[#241048]" : "border-white/10 bg-[#1b0f38]/80 hover:border-white/30"}`}
             >
               <p
-                className="text-xs uppercase tracking-widest text-[#77748c]"
+                className="text-xs uppercase tracking-widest text-[#a293c6]"
                 style={MONO}
               >
                 {item.title}
@@ -773,7 +781,7 @@ function BeatView({
     <div className="space-y-5">
       {/* The small label badge (e.g. DECISION POINT). Arabic uses the translated version. */}
       <p
-        className="pop-in inline-block rounded-full border border-[var(--c)]/40 px-3 py-1 text-[10px] font-bold tracking-[0.3em] text-[var(--c)]"
+        className="mp-hud pop-in inline-block rounded-full border-2 border-[var(--c)] bg-[#1b0f38] px-3 py-1 text-[10px] font-bold tracking-[0.3em] text-[var(--c)]"
         style={MONO}
       >
         {locale === "ar" ? t(STAGE_TRANSLATION_KEYS[beat.type]) : STAGE[beat.type]}
@@ -794,12 +802,10 @@ function BeatView({
           {/* The little diamond that makes the bubble point at the companion */}
           <span
             aria-hidden="true"
-            className="absolute end-[-9px] top-1/2 hidden h-4 w-4 -translate-y-1/2 rotate-45 border-s border-t border-white/10 bg-[#111329] sm:block"
+            className="absolute end-[-9px] top-1/2 hidden h-4 w-4 -translate-y-1/2 rotate-45 bg-[#fbf8ff] sm:block"
           />
         </div>
-        <div className="relative flex h-44 w-36 shrink-0 items-end justify-center sm:h-48 sm:w-40">
-          <CompanionSkeleton mood={mood} />
-        </div>
+        <BonesButton mood={mood} className="h-28 w-28 shrink-0 sm:h-48 sm:w-48" />
       </div>
 
       {/* Everything below stays hidden until the dialogue has finished typing (lineDone),
@@ -926,7 +932,7 @@ function BeatView({
                       <button
                         key={f.id}
                         onClick={() => setOpened(true)}
-                        className={`rounded-xl border p-4 text-start transition ${opened ? 'border-cyan-500/50 bg-[#1a1d36]' : 'border-white/10 bg-[#111329]'}`}
+                        className={`rounded-xl border p-4 text-start transition ${opened ? 'border-cyan-500/50 bg-[#2b1657]' : 'border-white/10 bg-[#1b0f38]'}`}
                       >
                         <span className="text-xl">{f.icon || '📄'}</span>
                         <p className="mt-2 text-xs font-bold text-white truncate">{f.name}</p>
@@ -949,7 +955,7 @@ function BeatView({
         {/* On the final "complete" beat, if the player still has shields, show the debrief:
             a title and a bulleted list of the key lessons, each fading in one after another. */}
         {beat.type === "complete" && shields > 0 && mission.debrief && (
-          <div className="space-y-3 rounded-2xl border border-[var(--c)]/40 bg-[#181a38]/80 p-5">
+          <div className="space-y-3 rounded-2xl border border-[var(--c)]/40 bg-[#241048]/80 p-5">
             <h3
               className="text-sm font-bold uppercase tracking-[0.2em] text-[var(--c)]"
               style={MONO}
@@ -1247,14 +1253,14 @@ export default function MissionPlayer({
 
   // CSS classes shared by the small on/off buttons in the header.
   const toggle =
-    "shrink-0 whitespace-nowrap rounded-lg border border-white/15 px-3 py-1 text-xs text-[#b8b5c9]";
+    "shrink-0 whitespace-nowrap rounded-lg border border-white/15 px-3 py-1 text-xs text-[#cfc3ea]";
 
   // ---- THE PAGE (everything below is what the player actually sees) ----
   return (
     <div
       aria-hidden={showIntro}
       // 🆕 V2: "vault-cursor" turns on the crosshair cursor for Module 1 only
-      className={`mp-root relative min-h-screen bg-[#070711] text-[#f5f3ff] ${fontClass}`}
+      className={`mp-root relative min-h-screen text-[#f5f3ff] ${fontClass}`}
       style={{ ...DISPLAY, "--c": accent } as CSSProperties}
     >
       {/* ───────────── EDIT 11a · render: styles ───────────── */}
@@ -1268,22 +1274,9 @@ export default function MissionPlayer({
           (isMirage ? MIRAGE_CSS : "")}
       </style>
 
-      {/* ───────────── EDIT 11b · render: backdrop ───────────── */}
-      {/* The full-screen background picture: module-specific, or the default one plus waves. */}
-      {isVault ? (
-        <VaultBackdrop scene={vScene} />
-      ) : isMirage ? (
-        <MirageBackdrop scene={mScene} />
-      ) : isWhisper ? (
-        <WhisperBackdrop scene={wScene} />
-      ) : isOracle ? (
-        <OracleBackdrop scene={oScene} />
-      ) : (
-        <>
-          <SceneBackdrop scene={scene} />
-          <Waves />
-        </>
-      )}
+      {/* The same night as every other page, with this realm's own colour glowing at the top. */}
+      <BonesWorld clear />
+      <div className="pointer-events-none fixed inset-0 z-0" aria-hidden="true" style={{ background: "radial-gradient(60rem 30rem at 15% -8%, color-mix(in srgb, var(--c) 26%, transparent), transparent 65%)" }} />
 
       {/* The temporary banner ("Safe move", "Shield lost", "Hands-on unlocked"). It shows only
           while `flash` has a value, and does not block clicks (pointer-events-none). */}
@@ -1291,7 +1284,7 @@ export default function MissionPlayer({
         <div className="pointer-events-none fixed inset-x-0 top-24 z-40 flex justify-center px-4">
           <div
             key={flash.text}
-            className="pop-in rounded-xl border-2 bg-[#070711]/90 px-6 py-3 text-center text-sm font-bold tracking-[0.25em] backdrop-blur"
+            className="pop-in rounded-xl border-2 bg-[#120726]/90 px-6 py-3 text-center text-sm font-bold tracking-[0.25em] backdrop-blur"
             style={{
               ...MONO,
               color: flash.color,
@@ -1308,21 +1301,21 @@ export default function MissionPlayer({
           Retry (go back to the last checkpoint) or Restart level (start over). */}
       {defeated && (
         <div
-          className="fixed inset-0 z-[60] grid place-items-center bg-[#070711]/90 p-6 backdrop-blur"
+          className="fixed inset-0 z-[60] grid place-items-center bg-[#120726]/90 p-6 backdrop-blur"
           role="alertdialog"
           aria-label={t("mission.allShieldsLost")}
         >
           <div
-            className="pop-in w-full max-w-md space-y-4 rounded-2xl border-2 border-[#fb4b5b] bg-[#111329] p-6 text-center"
+            className="pop-in w-full max-w-md space-y-4 rounded-2xl border-2 border-[#fb4b5b] bg-[#1b0f38] p-6 text-center"
             style={{ boxShadow: "0 0 50px rgba(251,75,91,.4)" }}
           >
             <p className="text-4xl" aria-hidden="true">
-              &#128737;
+              &#128737;&#65039;
             </p>
             <h2 className="text-2xl font-bold text-[#fb4b5b]" style={MONO}>
               {t("mission.allShieldsLost")}
             </h2>
-            <p className="text-sm text-[#b8b5c9]">
+            <p className="text-sm text-[#cfc3ea]">
               {t("mission.defeatMessage")}
             </p>
             <div className="flex flex-wrap justify-center gap-3">
@@ -1341,8 +1334,9 @@ export default function MissionPlayer({
       {/* THE HEADER (sticks to the top while scrolling): place name + level title on the left;
           on the right the Map button, shields, XP, the music / sound / voice switches and the
           language button. Under it, a progress bar showing how far through the level you are. */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#070711]/90 px-5 py-3 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b-[3px] border-[#8b5cf6] bg-[#1b0f38] px-5 py-3">
         <div className="mp-fit mx-auto flex w-full max-w-[90rem] flex-wrap items-center justify-between gap-4">
+          <SkullMark className="h-11 w-11 shrink-0" />
           <div className="min-w-0 flex-1">
             <p
               className="text-[10px] uppercase tracking-[0.35em] text-[var(--c)]"
@@ -1374,7 +1368,7 @@ export default function MissionPlayer({
             >
               {Array.from({ length: MAX_SHIELDS }).map((_, i) => (
                 <span key={i} style={{ opacity: i < shields ? 1 : 0.2 }}>
-                  &#128737;
+                  &#128737;&#65039;
                 </span>
               ))}
             </p>
@@ -1404,7 +1398,7 @@ export default function MissionPlayer({
           </div>
         </div>
         {/* The level progress bar (width = progress percentage) */}
-        <div className="mp-fit mx-auto mt-3 h-1.5 w-full max-w-[90rem] overflow-hidden rounded-full bg-white/10">
+        <div className="mp-fit mx-auto mt-3 h-3 w-full max-w-[90rem] overflow-hidden rounded-full border-2 border-[#8b5cf6] bg-[#120726]">
           <div
             className="h-full rounded-full transition-all duration-500"
             style={{ width: `${progress}%`, background: "var(--c)" }}
@@ -1417,7 +1411,7 @@ export default function MissionPlayer({
       <main className="mp-fit relative z-10 mx-auto grid w-full max-w-[90rem] gap-8 px-6 py-6 pb-8 lg:grid-cols-[minmax(280px,380px)_1fr] lg:items-start">
         {/* dir="ltr": keeps the scene artwork left-to-right even in Arabic (right-to-left) mode,
             so the pretend phones and browsers are not mirrored */}
-        <div dir="ltr" className="space-y-4 lg:sticky lg:top-28">
+        <div dir="ltr" className="mp-hud space-y-4 lg:sticky lg:top-28">
           {/* ───────────── EDIT 11c · render: stage ───────────── */}
           {/* The scene picture (the "stage") that reacts to the companion's mood: module-specific or default */}
           {isVault ? (
@@ -1436,9 +1430,9 @@ export default function MissionPlayer({
 
           {/* The "account security" bar: its fill grows with the XP earned (the `security` value),
               and turns green when it reaches 100% */}
-          <div className="w-full">
+          <div className="w-full rounded-2xl border-2 border-[#8b5cf6]/60 bg-[#1b0f38] p-3">
             <div
-              className="mb-1 flex justify-between text-[10px] tracking-[0.25em] text-[#b8b5c9]"
+              className="mb-1 flex justify-between text-[10px] tracking-[0.25em] text-[#cfc3ea]"
               style={MONO}
             >
               <span>{t("mission.accountSecurity")}</span>

@@ -75,7 +75,7 @@ function Picture({ v, isArabic }: { v: Visual; isArabic: boolean }) {
     return (
       <svg style={{ direction: "ltr" }} viewBox="0 0 200 200" className="h-56 w-56" aria-hidden="true">
         <rect x="26" y="34" width="148" height="132" rx="12" fill="#0b1411" stroke={G} strokeWidth="3" />
-        <rect x="42" y="56" width="116" height="18" rx="5" fill="#16231e" /><text x="50" y="69" fontSize="9" fill="#b8b5c9" style={MONO}>user@gmail.com</text>
+        <rect x="42" y="56" width="116" height="18" rx="5" fill="#16231e" /><text x="50" y="69" fontSize="9" fill="#cfc3ea" style={MONO}>user@gmail.com</text>
         <rect x="42" y="88" width="116" height="18" rx="5" fill="#16231e" />
         {Array.from({ length: 9 }).map((_, i) => <circle key={i} className="vi-dot" cx={52 + i * 12} cy="97" r="3.2" fill={G} style={{ animationDelay: `${i * 0.18}s` }} />)}
         <rect x="42" y="124" width="116" height="24" rx="7" fill={G} />
@@ -151,8 +151,8 @@ export default function VaultIntro({ onDone }: { onDone: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden text-[#f5f3ff]"
-      style={{ background: "radial-gradient(40rem 28rem at 50% 40%, rgba(52,211,153,.20), #030706 70%)" }}
+      className="cg-intro fixed inset-0 z-[100] flex items-center justify-center overflow-hidden text-[#f5f3ff]"
+      style={{ background: "radial-gradient(40rem 28rem at 50% 40%, rgba(52,211,153,.20), #0d0618 70%), #1d0b3b" }}
       role="dialog"
       aria-label={isArabic ? "مقدمة المهمة 1" : "Mission 1 intro"}
     >
@@ -165,7 +165,7 @@ export default function VaultIntro({ onDone }: { onDone: () => void }) {
       <button
         type="button"
         onClick={onDone}
-        className="absolute end-5 top-[calc(12vh+12px)] z-10 rounded-lg border border-white/20 px-3 py-1.5 text-xs text-[#b8b5c9] transition hover:border-white/50 hover:text-white"
+        className="absolute end-5 top-[calc(12vh+12px)] z-10 rounded-lg border border-white/20 px-3 py-1.5 text-xs text-[#cfc3ea] transition hover:border-white/50 hover:text-white"
         style={MONO}
       >
         {isArabic ? "تخطَّ المقدمة" : "Skip intro"} &#9656;
@@ -203,7 +203,7 @@ export default function VaultIntro({ onDone }: { onDone: () => void }) {
             <h1 className="vi-glitch relative text-5xl font-black tracking-[0.12em] sm:text-7xl" style={{ textShadow: "3px 0 #fb4b5b, -3px 0 #4cc9ff, 0 0 40px rgba(52,211,153,.6)" }}>
               {isArabic ? "تعذّر الدخول" : "LOCKED OUT"}
             </h1>
-            <p className="max-w-md text-sm text-[#b8b5c9]">
+            <p className="max-w-md text-sm text-[#cfc3ea]">
               {isArabic
                 ? "كلمات المرور وعبارات المرور والتحقق بخطوتين: تعلّم كيف تحمي حساباتك فعلًا."
                 : "Passwords, passphrases and two-step sign-in: locking your accounts for real."}
@@ -212,7 +212,7 @@ export default function VaultIntro({ onDone }: { onDone: () => void }) {
               type="button"
               autoFocus
               onClick={onDone}
-              className="rounded-xl px-8 py-3 text-sm font-bold tracking-[0.25em] text-[#070711] transition hover:brightness-110 active:scale-95"
+              className="rounded-xl px-8 py-3 text-sm font-bold tracking-[0.25em] text-[#120726] transition hover:brightness-110 active:scale-95"
               style={{ ...MONO, background: G, boxShadow: "0 0 30px rgba(52,211,153,.5)" }}
             >
               &#9656; {isArabic ? "ابدأ" : "BEGIN"}

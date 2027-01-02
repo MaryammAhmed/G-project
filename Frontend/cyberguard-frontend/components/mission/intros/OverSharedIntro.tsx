@@ -117,7 +117,7 @@ function Picture({ v, arabic }: { v: Visual; arabic: boolean }) {
           <line key={deg} x1="100" y1="100" x2={100 + 40 * Math.cos((deg * Math.PI) / 180)} y2={100 + 40 * Math.sin((deg * Math.PI) / 180)} stroke={GOLD} strokeWidth="2" opacity="0.5" />
         ))}
         <text x="100" y="105" textAnchor="middle" fontSize="24" fill={GOLD}>1s + 0s</text>
-        <text x="100" y="160" textAnchor="middle" fontSize="9" fill="#b8b5c9" style={MONO}>{arabic ? "مجرد رياضيات وأنماط" : "just math &amp; patterns"}</text>
+        <text x="100" y="160" textAnchor="middle" fontSize="9" fill="#cfc3ea" style={MONO}>{arabic ? "مجرد رياضيات وأنماط" : "just math & patterns"}</text>
       </svg>
     );
   if (v === "types")
@@ -150,7 +150,7 @@ function Picture({ v, arabic }: { v: Visual; arabic: boolean }) {
         <g transform="translate(14,70)">
           <rect width="64" height="64" rx="10" fill="#14100a" stroke={GOLD} strokeWidth="3" />
           <text x="32" y="38" textAnchor="middle" fontSize="24">{"\u{1F4F1}"}</text>
-          <text x="32" y="82" textAnchor="middle" fontSize="8" fill="#b8b5c9" style={MONO}>{arabic ? "هاتفكِ" : "your phone"}</text>
+          <text x="32" y="82" textAnchor="middle" fontSize="8" fill="#cfc3ea" style={MONO}>{arabic ? "هاتفكِ" : "your phone"}</text>
         </g>
         <line className="oi-dash" x1="82" y1="102" x2="116" y2="102" stroke={GOLD} strokeWidth="2" strokeDasharray="5 5" />
         <g transform="translate(118,60)">
@@ -182,7 +182,7 @@ function Picture({ v, arabic }: { v: Visual; arabic: boolean }) {
         <line className="oi-dash" x1="140" y1="142" x2="168" y2="108" stroke="#fb4b5b" strokeWidth="2" strokeDasharray="4 4" />
         <circle cx="190" cy="98" r="28" fill="#1a1204" stroke={GOLD} strokeWidth="3" className="oi-pulse" />
         <text x="190" y="104" textAnchor="middle" fontSize="18">{"\u{1F4AC}"}</text>
-        <text x="190" y="146" textAnchor="middle" fontSize="8" fill="#b8b5c9" style={MONO}>{arabic ? "يتبع الذكاء الاصطناعي كليهما" : "AI follows both"}</text>
+        <text x="190" y="146" textAnchor="middle" fontSize="8" fill="#cfc3ea" style={MONO}>{arabic ? "يتبع الذكاء الاصطناعي كليهما" : "AI follows both"}</text>
       </svg>
     );
   if (v === "sure")
@@ -195,7 +195,7 @@ function Picture({ v, arabic }: { v: Visual; arabic: boolean }) {
           <circle r="22" fill="rgba(251,75,91,.1)" stroke="#fb4b5b" strokeWidth="3" />
           <text y="8" textAnchor="middle" fontSize="24" fill="#fb4b5b">?</text>
         </g>
-        <text x="100" y="180" textAnchor="middle" fontSize="9" fill="#b8b5c9" style={MONO}>sure {"\u2260"} right</text>
+        <text x="100" y="180" textAnchor="middle" fontSize="9" fill="#cfc3ea" style={MONO}>sure {"\u2260"} right</text>
       </svg>
     );
   if (v === "week")
@@ -214,7 +214,7 @@ function Picture({ v, arabic }: { v: Visual; arabic: boolean }) {
                 <circle r="22" fill="#14100a" stroke={GOLD} strokeWidth="2.5" />
                 <text y="7" textAnchor="middle" fontSize="20">{w.i}</text>
                 <text y="40" textAnchor="middle" fontSize={arabic ? "6.5" : "9"} fontWeight="700" fill={GOLD} style={MONO}>{w.d}</text>
-                <text y="53" textAnchor="middle" fontSize={arabic ? "6" : "7.5"} fill="#b8b5c9" style={MONO}>{w.t}</text>
+                <text y="53" textAnchor="middle" fontSize={arabic ? "6" : "7.5"} fill="#cfc3ea" style={MONO}>{w.t}</text>
               </g>
             </g>
           ))}
@@ -260,8 +260,8 @@ export default function OracleIntro({ onDone }: { onDone: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden text-[#f5f3ff]"
-      style={{ background: "radial-gradient(40rem 28rem at 50% 40%, rgba(251,191,36,.20), #070503 70%)" }}
+      className="cg-intro fixed inset-0 z-[100] flex items-center justify-center overflow-hidden text-[#f5f3ff]"
+      style={{ background: "radial-gradient(40rem 28rem at 50% 40%, rgba(251,191,36,.20), #0d0618 70%), #1d0b3b" }}
       role="dialog"
       aria-label={arabic ? "مقدمة المهمة 4" : "Mission 4 intro"}
       onClick={() => { if (!isTitle) next(); }}
@@ -274,7 +274,7 @@ export default function OracleIntro({ onDone }: { onDone: () => void }) {
       <button
         type="button"
         onClick={(e) => { e.stopPropagation(); onDone(); }}
-        className="absolute end-5 top-[calc(12vh+12px)] z-10 rounded-lg border border-white/20 px-3 py-1.5 text-xs text-[#b8b5c9] transition hover:border-white/50 hover:text-white"
+        className="absolute end-5 top-[calc(12vh+12px)] z-10 rounded-lg border border-white/20 px-3 py-1.5 text-xs text-[#cfc3ea] transition hover:border-white/50 hover:text-white"
         style={MONO}
       >
         {arabic ? "تخطي المقدمة" : "Skip intro"} &#9656;
@@ -295,12 +295,12 @@ export default function OracleIntro({ onDone }: { onDone: () => void }) {
             <h1 className="oi-glitch relative text-5xl font-black tracking-[0.12em] sm:text-7xl" style={{ textShadow: "3px 0 #fb4b5b, -3px 0 #4cc9ff, 0 0 40px rgba(251,191,36,.6)" }}>
               {arabic ? "مشاركة أكثر من اللازم" : "OverShared"}
             </h1>
-            <p className="max-w-md text-sm text-[#b8b5c9]">{arabic ? "استخدمي دردشات الذكاء الاصطناعي من دون كشف معلوماتكِ." : "Use AI chats without giving yourself away."}</p>
+            <p className="max-w-md text-sm text-[#cfc3ea]">{arabic ? "استخدمي دردشات الذكاء الاصطناعي من دون كشف معلوماتكِ." : "Use AI chats without giving yourself away."}</p>
             <button
               type="button"
               autoFocus
               onClick={(e) => { e.stopPropagation(); onDone(); }}
-              className="rounded-xl px-8 py-3 text-sm font-bold tracking-[0.25em] text-[#070711] transition hover:brightness-110 active:scale-95"
+              className="rounded-xl px-8 py-3 text-sm font-bold tracking-[0.25em] text-[#120726] transition hover:brightness-110 active:scale-95"
               style={{ ...MONO, background: GOLD, boxShadow: "0 0 30px rgba(251,191,36,.5)" }}
             >
               &#9656; {arabic ? "ابدئي" : "BEGIN"}
@@ -317,7 +317,7 @@ export default function OracleIntro({ onDone }: { onDone: () => void }) {
       )}
 
       {!isTitle && (
-        <p className="absolute bottom-[calc(12vh+30px)] text-[10px] tracking-[0.25em] text-[#77748c]" style={MONO} aria-hidden="true">
+        <p className="absolute bottom-[calc(12vh+30px)] text-[10px] tracking-[0.25em] text-[#a293c6]" style={MONO} aria-hidden="true">
           {arabic ? "اضغطي للانتقال" : "TAP FOR NEXT"}
         </p>
       )}

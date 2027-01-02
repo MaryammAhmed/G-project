@@ -94,36 +94,6 @@ export const SCENE_CSS = `
    WAVES: layered, slowly moving water at the bottom of the screen.
    Tinted by the mood colour, so they turn red in a breach.
    ==================================================================== */
-export function Waves() {
-  return (
-    <div
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-44 overflow-hidden"
-      aria-hidden
-    >
-      {[0, 1, 2].map((i) => (
-        <svg
-          key={i}
-          viewBox="0 0 1600 120"
-          preserveAspectRatio="none"
-          className="wave absolute h-full"
-          style={{ direction: "ltr",
-            width: "200%", // twice as wide as the screen; we slide it half-way and loop
-            bottom: -i * 10,
-            opacity: 0.1 + i * 0.07,
-            animationDuration: `${16 + i * 7}s`,
-            animationDirection: i % 2 ? "reverse" : "normal",
-          }}
-        >
-          {/* two identical wave periods side by side, so the loop is seamless */}
-          <path
-            d="M0 60 Q 200 8 400 60 T 800 60 T 1200 60 T 1600 60 V120 H0 Z"
-            fill="var(--c)"
-          />
-        </svg>
-      ))}
-    </div>
-  );
-}
 
 /* ====================================================================
    VAULT: the hero lock. Used in the arena and the "sealed" scene.
@@ -315,7 +285,7 @@ function RoomScene({ alert }: { alert: boolean }) {
         width="54"
         height="44"
         rx="3"
-        fill="#181a38"
+        fill="#241048"
         stroke="#4a4780"
       />
       <path
@@ -644,7 +614,7 @@ function RoomScene({ alert }: { alert: boolean }) {
             width="96"
             height="34"
             rx="7"
-            fill="#111329"
+            fill="#1b0f38"
             stroke="#f6c453"
             strokeWidth="1.5"
           />
@@ -655,14 +625,14 @@ function RoomScene({ alert }: { alert: boolean }) {
             textAnchor="middle"
             fontSize="9"
             fontWeight="700"
-            fill="#111329"
+            fill="#1b0f38"
           >
             !
           </text>
           <text x="242" y="90" fontSize="7" fontWeight="700" fill="#f5f3ff">
             New login alert
           </text>
-          <text x="242" y="101" fontSize="6" fill="#b8b5c9">
+          <text x="242" y="101" fontSize="6" fill="#cfc3ea">
             Unknown device
           </text>
         </g>
@@ -1197,7 +1167,7 @@ function AppProfile({ app }: { app: AppState }) {
           {PROFILE_STATS.map(([value, label]) => (
             <div key={label}>
               <p className="text-sm font-bold">{value}</p>
-              <p className="text-[9px] text-[#b8b5c9]">{label}</p>
+              <p className="text-[9px] text-[#cfc3ea]">{label}</p>
             </div>
           ))}
         </div>
@@ -1398,7 +1368,7 @@ export function SceneStage(props: SceneStageProps) {
     >
       <SceneBody {...props} />
       <p
-        className="border-t border-white/10 py-2 text-center text-[10px] tracking-[0.35em] text-[#b8b5c9]"
+        className="border-t border-white/10 py-2 text-center text-[10px] tracking-[0.35em] text-[#cfc3ea]"
         style={MONO}
       >
         {CAPTION[props.scene]}
@@ -1432,16 +1402,3 @@ const BACKDROP: Record<StageKey, string> = {
 /* The list of stages, taken from BACKDROP so it can never get out of date. */
 const STAGE_KEYS = Object.keys(BACKDROP) as StageKey[];
 
-export function SceneBackdrop({ scene }: { scene: StageKey }) {
-  return (
-    <>
-      {STAGE_KEYS.map((key) => (
-        <div
-          key={key}
-          className="pointer-events-none absolute inset-0 transition-opacity duration-1000"
-          style={{ background: BACKDROP[key], opacity: key === scene ? 1 : 0 }}
-        />
-      ))}
-    </>
-  );
-}

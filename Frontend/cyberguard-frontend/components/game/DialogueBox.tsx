@@ -111,13 +111,13 @@ export default function DialogueBox({
       aria-live="polite"
       onClick={skip}
       // Compact box: p-4 padding and a smaller min height than before
-      className="relative min-h-[96px] cursor-pointer rounded-2xl border border-white/10 border-s-4 bg-[#111329]/80 p-4 shadow-2xl backdrop-blur-md"
+      className="relative min-h-[96px] cursor-pointer mp-hud rounded-[1.3rem] border-s-8 bg-[#fbf8ff] p-4 shadow-2xl"
       style={{ borderInlineStartColor: "var(--c, #4cc9ff)" }}
     >
       {/* Optional name tag sitting on the top edge of the box */}
       {name && (
         <span
-          className="absolute -top-3 start-5 rounded-full px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.25em] text-[#070711]"
+          className="absolute -top-3 start-5 rounded-full px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.25em] text-[#120726]"
           style={{ background: "var(--c, #4cc9ff)", ...MONO }}
         >
           {name}
@@ -138,7 +138,7 @@ export default function DialogueBox({
 
         <div className="min-w-0 flex-1">
           {/* The typewriter text (text-base instead of text-lg to make the box smaller) */}
-          <p className="min-h-[2.5rem] text-base leading-relaxed text-[#f5f3ff]">
+          <p className="min-h-[2.5rem] text-lg font-semibold leading-relaxed text-[#2a1150]">
             {shown}
             {/* Blinking cursor while typing */}
             {!done && (
@@ -154,12 +154,12 @@ export default function DialogueBox({
                   e.stopPropagation(); // don't trigger the box's skip() click
                   setShowHint((h) => !h);
                 }}
-                className="text-xs text-[#b8b5c9] underline-offset-4 hover:underline"
+                className="rounded-full bg-[#e9dcff] px-3 py-1 text-sm font-bold text-[#5b21b6] hover:bg-[#dcc7ff]"
                 style={MONO}
               >
                 {showHint ? t("game.hideHint") : t("game.needHint")}
               </button>
-              {showHint && <p className="rise-in mt-2 text-sm text-[#f6c453]">{hint}</p>}
+              {showHint && <p className="rise-in mt-2 text-base font-semibold text-[#8a4b00]">{hint}</p>}
             </div>
           )}
         </div>
