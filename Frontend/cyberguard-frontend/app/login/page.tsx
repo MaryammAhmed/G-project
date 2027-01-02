@@ -168,6 +168,7 @@ export default function Login() {
         body: JSON.stringify({ username, password }),
       });
 
+      if (res.status >= 500) throw new TypeError("server down");   // TypeError is also what fetch throws when offline
       if (!res.ok) {
         const errorData = await res.json();
         throw new Error(errorData.detail || (locale === "ar" ? t("auth.loginFailed") : "Login failed"));
@@ -185,8 +186,8 @@ export default function Login() {
       alert(locale === "ar" ? `مرحبًا بعودتك أيها العميل ${username}.` : `Welcome back, Agent ${username}.`);
     } catch (err: unknown) {
       console.error("Login failed:", err);
-      setError(locale === "ar"
-        ? err instanceof TypeError ? t("auth.serverUnavailable") : t("auth.invalidCredentials")
+      setError(err instanceof TypeError ? t("auth.serverUnavailable")
+        : locale === "ar" ? t("auth.invalidCredentials")
         : err instanceof Error ? err.message : "Login failed"); // CHANGED: shown inside the card instead of alert()
     } finally {
       setBusy(false);

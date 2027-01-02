@@ -34,3 +34,16 @@ test("every page works under the script policy and cannot be framed", async ({ p
   }
   expect(blocked).toEqual([]);
 });
+
+test("a broken server is not blamed on what the player typed", async ({ page }) => {
+  await page.route(/\/api\/(register|login)$/, (route) => route.fulfill({ status: 500, body: "Internal Server Error" }));
+  for (const path of ["/register", "/login"]) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    for (const box of await page.locator("form input").all()) {
+      const type = await box.getAttribute("type");
+      await box.fill(type === "email" ? "agent@example.com" : type === "password" ? "Purple-tiger-47-lamp" : "agent47");
+    }
+    await page.locator("form button[type=submit]").click();
+    await expect(page.getByText("This is not about what you typed").first(), path).toBeVisible();
+  }
+});

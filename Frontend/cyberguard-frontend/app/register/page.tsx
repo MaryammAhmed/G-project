@@ -122,6 +122,7 @@ export default function Register() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, email, password }),
       });
+      if (res.status >= 500) throw new Error("server down");   // not the player's fault: say so below
       const data = await res.json();
 
       if (res.ok) {
@@ -132,7 +133,7 @@ export default function Register() {
         setStatus({ kind: "err", text: serverText(data.detail, locale, t("auth.registrationFailed")) });
       }
     } catch {
-      setStatus({ kind: "err", text: t("auth.registrationFailed") });
+      setStatus({ kind: "err", text: t("auth.serverUnavailable") });
     } finally {
       setBusy(false);
     }
