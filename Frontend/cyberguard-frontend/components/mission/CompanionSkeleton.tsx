@@ -89,12 +89,18 @@ export function Bones({ mood, className = "", ...svg }: { mood: Mood } & SVGProp
       {[93, 127].map((x) => <g key={x}><path d={`M${x - 14} 209q0-13 14-13t14 13z`} fill="#ec4899" /><rect x={x - 15} y="206" width="30" height="5" rx="2.5" fill="#fff" /></g>)}
 
       <g className="bn-body">
-        {/* hoodie with the CyberGuard shield */}
+        {/* hoodie with a little skull on it */}
         <ellipse cx="110" cy="131" rx="37" ry="13" fill="#4c1d95" />
         <path d="M82 134Q110 124 138 134Q148 160 143 186Q110 196 77 186Q72 160 82 134Z" fill="url(#bnHood)" />
         <path d="M78 180Q110 189 142 180L143 187Q110 197 77 187Z" fill="#4c1d95" />
         <path d="M101 134v13M119 134v13" stroke="#fdf4ff" strokeWidth="2.5" strokeLinecap="round" />
-        <g className="bn-glow"><path d="M110 148l14 5v9q0 11-14 17q-14-6-14-17v-9z" fill="#0e7490" stroke="#67e8f9" strokeWidth="2.2" /><path d="M104 163l5 5l8-10" stroke="#ecfeff" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" /></g>
+        <g transform="rotate(-6 110 162)">
+          <path d="M110 148C100 148 94 154 94 161.5C94 166 97 168.5 101 169.5V173Q101 175.5 103.5 175.5H116.5Q119 175.5 119 173V169.5C123 168.5 126 166 126 161.5C126 154 120 148 110 148Z" fill="#fdf4ff" stroke="#4c1d95" strokeWidth="1.6" />
+          <ellipse cx="103.5" cy="162" rx="3.7" ry="4.3" fill="#4c1d95" /><ellipse cx="116.5" cy="162" rx="3.7" ry="4.3" fill="#4c1d95" />
+          <circle cx="104.7" cy="160.5" r="1.2" fill="#fff" /><circle cx="117.7" cy="160.5" r="1.2" fill="#fff" />
+          <path d="M110 166l-1.6 2.6h3.2z" fill="#4c1d95" /><path d="M107 171.5v3.5M110 171.5v3.5M113 171.5v3.5" stroke="#4c1d95" strokeWidth="1.3" strokeLinecap="round" />
+          <ellipse cx="98.5" cy="166.5" rx="2" ry="1.2" fill="#f9a8d4" /><ellipse cx="121.5" cy="166.5" rx="2" ry="1.2" fill="#f9a8d4" />
+        </g>
         <g className="bn-arm-l"><path d={pose.left} stroke="#7c3aed" strokeWidth="15" fill="none" strokeLinecap="round" />{!panic && <Hand {...pose.hands[0]} />}</g>
         <g className="bn-arm-r"><path d={pose.right} stroke="#a21caf" strokeWidth="15" fill="none" strokeLinecap="round" />{!panic && <Hand {...pose.hands[1]} />}</g>
 
