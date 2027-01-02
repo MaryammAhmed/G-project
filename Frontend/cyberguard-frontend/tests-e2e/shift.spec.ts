@@ -77,14 +77,16 @@ for (const [lang, want] of [["en", "good"], ["ar", "good"], ["en", "bad"], ["ar"
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     const n = lang === "ar" ? 1 : 0;
+    const said: string[] = [];
+    page.on("request", (r) => { if (r.url().endsWith("/api/tts") && r.method() === "POST") said.push(r.postDataJSON().text); });
     await context.addCookies([{ name: "cg-locale", value: lang, url: baseURL! }]);
     if (want === "bad") await page.addInitScript(() => { if (!localStorage.getItem("cg-shift")) localStorage.setItem("cg-shift", '{"runs":1,"missed":["boss","code"],"hard":true,"last":{"stopped":2,"attacks":4}}'); });
     await page.goto("/shift");
     await page.getByRole("button", { name: ["Start the shift", "ابدأ النوبة"][n] }).click();
     if (want === "good") {   // first visit: story, then the guided practice, doing only what the coach says
-      await page.getByRole("button", { name: ["Next", "التالي"][n] }).click();
+      await page.getByRole("button", { name: ["Next", "التالي"][n], exact: true }).click();
       await page.waitForTimeout(500); await page.screenshot({ path: `test-results/shift-story-${lang}.png` });
-      await page.getByRole("button", { name: ["Next", "التالي"][n] }).click();
+      await page.getByRole("button", { name: ["Next", "التالي"][n], exact: true }).click();
       await page.getByRole("button", { name: ["Practise first", "تدرّب أولًا"][n] }).click();
       await page.screenshot({ path: `test-results/shift-practice-${lang}.png` });
       await page.getByRole("button", { name: ["Archive", "أرشفة"][n], exact: true }).click();   // a mistake is allowed
@@ -101,7 +103,8 @@ for (const [lang, want] of [["en", "good"], ["ar", "good"], ["en", "bad"], ["ar"
       const event = all.find((e) => text.includes(e.body[n]))!;
       expect(event, text).toBeTruthy();
       if (event.invoice && !shot) { shot = true; await page.screenshot({ path: `test-results/shift-desk-${lang}.png` }); }
-      if (event.channel === "phone") { await page.waitForTimeout(500); await page.screenshot({ path: `test-results/shift-phonecall-${lang}.png` }); }
+      if (event.channel === "phone") { if (!n) await expect.poll(() => said.some((t) => t.length > 40 && event.body[0].includes(t)), event.id).toBe(true);   // the caller speaks
+        await page.waitForTimeout(500); await page.screenshot({ path: `test-results/shift-phonecall-${lang}.png` }); }
       if (event.alarm && !alarmShot) { alarmShot = true; await expect(page.locator(".sh.alarm")).toBeVisible(); await page.waitForTimeout(700); await page.screenshot({ path: `test-results/shift-alarm-${lang}.png` }); }
       const option = event.options.find((o) => o.grade === want) ?? event.options[0];
       if (option.onPage) await article.getByRole("button", { name: event.link!.label[n] }).click();
@@ -125,6 +128,7 @@ const played = () => localStorage.setItem("cg-shift", '{"runs":1,"missed":[],"ha
 test("calling the directory tells the truth, and pause stops the clock", async ({ page }) => {
   await page.addInitScript(played);
   await page.goto("/shift");
+  await expect(page.getByText("You're back!")).toBeVisible();   // the page is ready for clicks
   await page.getByRole("button", { name: "Start the shift" }).click();
   await page.getByRole("button", { name: /Directory/ }).click();
   await page.getByRole("button", { name: "Call" }).first().click();
@@ -141,8 +145,43 @@ test("the desk fits a phone", async ({ page }) => {
   await page.addInitScript(played);
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto("/shift");
+  await expect(page.getByText("You're back!")).toBeVisible();   // the page is ready for clicks
   await page.getByRole("button", { name: "Start the shift" }).click();
   await expect(page.locator("article")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await page.screenshot({ path: "test-results/shift-phone.png" });
+});
+
+/** A silent wav of about 3 seconds, so the test does not need the voice server. */
+function wav() {
+  const data = 8000 * 3, b = Buffer.alloc(44 + data, 128);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + data, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write("data", 36); b.writeUInt32LE(data, 40);
+  return b;
+}
+
+test("Bones talks: the mouth moves with the voice, the criminal has another voice, mute is instant", async ({ page }) => {
+  const said: string[] = [];
+  await page.route("**/api/tts", async (route) => {
+    said.push(route.request().postDataJSON().text);
+    await route.fulfill({ status: 200, contentType: "audio/wav", headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" }, body: wav() });
+  });
+  await page.goto("/shift");
+  const mouth = page.locator(".talk-mouth");
+  await page.getByRole("button", { name: "Start the shift" }).click();
+  await expect(mouth).toHaveCount(1);
+  expect(said.at(-1)).toContain("I'm Bones");
+  await expect(mouth).toHaveCount(0);                                       // the line ended
+  await page.getByRole("button", { name: "Next", exact: true }).click();    // the criminal speaks
+  await expect.poll(() => said.at(-1)).toContain("Hack a computer");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect.poll(() => said.at(-1)).toContain("Four fakes");
+  await expect(mouth).toHaveCount(1);
+  await page.getByRole("button", { name: "Sound" }).click();
+  await expect(mouth).toHaveCount(0, { timeout: 500 });
+  const count = said.length;
+  await page.getByRole("button", { name: "Practise first" }).click();
+  await expect(page.locator(".sh-say")).toContainText("This is a message");   // the words stay on screen
+  await page.waitForTimeout(500);
+  expect(said.length).toBe(count);
 });

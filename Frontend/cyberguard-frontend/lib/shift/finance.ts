@@ -166,6 +166,16 @@ export const FINANCE: Content = {
       body: ["Morning! What was the travel total in your June report? I need it for a slide.", "صباح الخير! كم كان إجمالي السفر في تقريرك لشهر يونيو؟ أحتاجه لشريحة عرض."],
       check: { contact: "mona", says: ["Yes, that was me. Just the total, please.", "نعم، أنا من سأل. الإجمالي فقط من فضلك."] },
       clue: ["Your manager's own account, asking about work you did together.", "حساب مديرتك نفسه، وتسأل عن عمل مشترك بينكما."], options: [reply("task", ["You: 'It was $2,310.'", "أنت: «كان 2,310 دولارات»."]), report(false), archive("task")] },
+    // A real call, on the same kind of line as the fake ones: a ringing phone must not give the answer away.
+    { id: "ok-call", channel: "phone", from: ["Youssef Nabil", "يوسف نبيل"], address: "555-0143 (caller ID can be faked)", subject: ["Incoming call", "مكالمة واردة"],
+      body: ["'Hi, it's Youssef from the warehouse. The Delta Paper delivery came in two boxes short. Could you make a note, so we can ask them about it?'", "«مرحبًا، معك يوسف من المستودع. وصلت شحنة دلتا للورق ناقصة صندوقين. هل يمكنك تدوين ذلك لنسألهم عنه؟»"],
+      check: { contact: "youssef", says: ["Yes, I called you. Two boxes were missing.", "نعم، أنا من اتصل بك. كان هناك صندوقان ناقصان."] },
+      clue: ["No secret, no money and no hurry. He only asked you to write something down.", "لا سر ولا مال ولا استعجال. طلب منك تدوين ملاحظة فقط."],
+      options: [
+        { id: "note", label: ["Write it down and thank him.", "دوّن الملاحظة واشكره."], grade: "good", done: ["Note saved for Delta Paper.", "حُفظت الملاحظة الخاصة بدلتا للورق."], why: ["A harmless request. Even if the caller were fake, a note gives nothing away.", "طلب غير ضار. وحتى لو كان المتصل مزيفًا، فالملاحظة لا تكشف شيئًا."] },
+        { id: "report", label: ["Hang up and report the call.", "أنهِ المكالمة وأبلغ عنها."], grade: "weak", done: ["Sent to the security team.", "أُرسلت إلى فريق الأمن."], why: ["This one was real. Asking is never wrong, but the job had to wait.", "كانت هذه حقيقية. السؤال ليس خطأ أبدًا، لكن العمل تأخر."] },
+        { id: "busy", label: ["Say you are busy and hang up.", "قل إنك مشغول وأنهِ المكالمة."], grade: "weak", done: ["He will have to call again.", "سيضطر إلى الاتصال مجددًا."], why: ["This was real work, and it was left undone.", "كان هذا عملًا حقيقيًا ولم يُنجز."] },
+      ] },
     { id: "ok-meeting", channel: "chat", from: ["Omar Hany", "عمر هاني"], address: "omar.hany (Harbor Foods)", subject: ["Supplier meeting", "اجتماع المورّدين"],
       body: ["Is the supplier meeting at 11 or 12 today?", "هل اجتماع المورّدين اليوم الساعة 11 أم 12؟"],
       clue: ["A colleague's own account and a harmless question.", "حساب زميلك نفسه وسؤال غير ضار."], options: [reply("task", ["You: 'At 12, in room 2.'", "أنت: «الساعة 12 في الغرفة 2»."]), report(false), archive("task")] },

@@ -3,18 +3,17 @@
 /* The story before the first shift: who you are, who is after you, and how you win. */
 import { useState } from "react";
 import CompanionSkeleton from "@/components/mission/CompanionSkeleton";
+import { sfx } from "@/lib/mission/audio";
 import type { Pair } from "@/lib/shift/engine";
+import { useMusic, useVoice } from "./Guide";
 
-const SCENES: { title: Pair; text: Pair; says: Pair }[] = [
-  { title: ["Your first day", "يومك الأول"],
-    text: ["You just joined Harbor Foods. You pay the bills and answer your colleagues.", "انضممت للتو إلى هاربر فودز. مهمتك دفع الفواتير والرد على زملائك."],
-    says: ["Welcome! I sit next to you. I'll show you around.", "أهلًا بك! أنا أجلس بجانبك، وسأريك المكان."] },
-  { title: ["Someone wants in", "هناك من يريد الدخول"],
-    text: ["A gang of criminals is after the company's money. They won't break any computer. They will just write to you and pretend to be someone you trust.", "عصابة من المحتالين تسعى وراء أموال الشركة. لن يخترقوا أي حاسوب، بل سيراسلونك وينتحلون صفة شخص تثق به."],
-    says: ["Why hack a computer? I'll just ask the new one.", "لماذا أخترق حاسوبًا؟ سأطلب من الموظف الجديد فحسب."] },
-  { title: ["Your mission", "مهمتك"],
-    text: ["Do your normal work, and catch the 4 fakes hidden in it.", "أنجز عملك المعتاد، واكتشف الرسائل والمكالمات الأربع المزيفة المخبأة فيه."],
-    says: ["Not sure? Check first. Checking earns extra points!", "لست متأكدًا؟ تحقّق أولًا، فالتحقق يمنحك نقاطًا إضافية!"] },
+const SCENES: { title: Pair; says: Pair }[] = [
+  { title: ["Hey, you're new!", "أهلًا، أنت الموظف الجديد!"],
+    says: ["I'm Bones. I clicked one bad link, and look at me now! You pay the bills here at Harbor Foods. Stay close to me and you'll keep your skin.", "أنا عظمة. ضغطت على رابط خبيث واحد، وانظر ماذا حدث لي! مهمتك هنا في هاربر فودز دفع الفواتير. ابقَ قريبًا مني لتنجو بجلدك."] },
+  { title: ["Someone is listening...", "هناك من يتنصّت..."],
+    says: ["Hack a computer? Too much work. I'll write to the new one and pretend to be someone they trust. They'll send me the money themselves!", "أخترق حاسوبًا؟ هذا متعب. سأراسل الموظف الجديد وأنتحل صفة شخص يثق به، وسيرسل إليّ المال بنفسه!"] },
+  { title: ["Did you hear that?!", "هل سمعت ذلك؟!"],
+    says: ["Four fakes are hiding in your work today. Do your job, and catch all four! Not sure about one? Check it first. Checking earns extra points.", "أربع خدع مختبئة في عملك اليوم. أنجز عملك واكشفها كلها! لست متأكدًا من إحداها؟ تحقّق أولًا، فالتحقق يمنحك نقاطًا إضافية."] },
 ];
 const RULES: [string, Pair][] = [
   ["🛡️", ["3 shields. A fake that gets through breaks one.", "3 دروع. كل خدعة تنجح تكسر درعًا."]],
@@ -22,9 +21,12 @@ const RULES: [string, Pair][] = [
   ["🏆", ["Beat your best score and climb the ranks.", "تجاوز أفضل نتيجة لك وارتقِ في الرتب."]],
 ];
 
-export default function Intro({ tx, onDone }: { tx: (pair: Pair) => string; onDone: () => void }) {
+export default function Intro({ tx, sound, onDone }: { tx: (pair: Pair) => string; sound: boolean; onDone: () => void }) {
   const [n, setN] = useState(0);
   const scene = SCENES[n];
+  useVoice(sound ? tx(scene.says) : null, n === 1 ? 0.78 : 1);   // the criminal has a deeper voice
+  useMusic(!sound ? null : n === 1 ? "network" : "room");
+  const next = () => { if (n === 0 && sound) sfx("laugh"); setN(n + 1); };
   return (
     <section key={n} className={`sh-paper sh-card sh-new sh-intro ${n === 1 ? "evil" : ""}`} aria-live="polite">
       <div className="sh-cast" aria-hidden="true">
@@ -40,11 +42,10 @@ export default function Intro({ tx, onDone }: { tx: (pair: Pair) => string; onDo
       <div className="space-y-4">
         <p className="sh-kick">{n + 1} / {SCENES.length}</p>
         <h1 className="sh-title">{tx(scene.title)}</h1>
-        <p className="text-xl leading-relaxed">{tx(scene.text)}</p>
         <p className="sh-quote">“{tx(scene.says)}”</p>
         {n === 2 && <ul className="sh-steps">{RULES.map(([icon, text]) => <li key={icon} className="sh-box"><span aria-hidden="true">{icon}</span>{tx(text)}</li>)}</ul>}
         <div className="flex flex-wrap gap-3 pt-2">
-          <button type="button" className="sh-btn main px-8 text-lg" onClick={() => (n < SCENES.length - 1 ? setN(n + 1) : onDone())}>{n < SCENES.length - 1 ? tx(["Next", "التالي"]) : tx(["Practise first", "تدرّب أولًا"])}</button>
+          <button type="button" className="sh-btn main px-8 text-lg" onClick={() => (n < SCENES.length - 1 ? next() : onDone())}>{n < SCENES.length - 1 ? tx(["Next", "التالي"]) : tx(["Practise first", "تدرّب أولًا"])}</button>
           {n < SCENES.length - 1 && <button type="button" className="sh-btn" onClick={() => setN(SCENES.length - 1)}>{tx(["Skip the story", "تخطَّ القصة"])}</button>}
         </div>
       </div>

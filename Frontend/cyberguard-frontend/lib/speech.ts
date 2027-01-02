@@ -4,19 +4,37 @@
   The browser's robot voice is used only when the server did not return a wav.
 */
 
-import { ensureAudio } from "@/lib/mission/audio";
+import { duckMusic, ensureAudio } from "@/lib/mission/audio";
 import { API_BASE_URL } from "@/lib/api";
 
 const API = API_BASE_URL;
 
 type SpeechLocale = "en" | "ar";
-const pending: { text: string; locale: SpeechLocale }[] = [];
+type Line = { text: string; locale: SpeechLocale; pitch: number };
+const pending: Line[] = [];
 const cache = new Map<string, ArrayBuffer>();
 let current: AudioBufferSourceNode | null = null;
 let element: HTMLAudioElement | null = null;
-let held: { wav: ArrayBuffer; token: number } | null = null;
+let held: { wav: ArrayBuffer; token: number; pitch: number } | null = null;
 let busy = false;
 let generation = 0;
+
+/* Is the guide's voice sounding right now? The mascot moves its mouth with this. */
+let talking = false;
+const listeners = new Set<() => void>();
+function setTalking(on: boolean) {
+  if (talking === on) return;
+  talking = on;
+  listeners.forEach((tell) => tell());
+}
+export const isTalking = () => talking;
+export function watchTalking(tell: () => void) {
+  listeners.add(tell);
+  return () => { listeners.delete(tell); };
+}
+/** Only the line that is still current counts. Another pitch is another character: the music drops, but the mascot's mouth stays shut. */
+const voiceOn = (token: number, pitch: number) => { if (token === generation) { duckMusic(true); setTalking(pitch === 1); } };
+const voiceOff = (token: number) => { if (token === generation) { duckMusic(false); setTalking(false); } };
 
 function unlockAudio() {
   const ctx = ensureAudio();
@@ -32,13 +50,13 @@ if (typeof window !== "undefined") {
       if (!held || held.token !== generation) return;
       const waiting = held;
       held = null;
-      void playWav(waiting.wav.slice(0), waiting.token);
+      void playWav(waiting.wav.slice(0), waiting.token, waiting.pitch);
     },
     { capture: true },
   );
 }
 
-function browserSpeak(text: string, locale: SpeechLocale): Promise<void> {
+function browserSpeak({ text, locale, pitch }: Line, token: number): Promise<void> {
   return new Promise((resolve) => {
     if (typeof window === "undefined" || !window.speechSynthesis) {
       resolve();
@@ -46,10 +64,13 @@ function browserSpeak(text: string, locale: SpeechLocale): Promise<void> {
     }
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = locale === "ar" ? "ar-SA" : "en-US";
+    // Any installed voice of the language will do: a PC may have Egyptian but not Saudi Arabic.
+    const voice = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(locale));
+    if (voice && locale === "ar") { utterance.voice = voice; utterance.lang = voice.lang; }
     utterance.rate = 1;
-    utterance.pitch = 1;
-    utterance.onend = () => resolve();
-    utterance.onerror = () => resolve();
+    utterance.pitch = Math.max(0.3, 1 + (pitch - 1) * 3);
+    utterance.onstart = () => voiceOn(token, pitch);
+    utterance.onend = utterance.onerror = () => { voiceOff(token); resolve(); };
     window.speechSynthesis.speak(utterance);
   });
 }
@@ -80,7 +101,7 @@ async function fetchWav(text: string): Promise<ArrayBuffer | null> {
   }
 }
 
-function playElement(bytes: ArrayBuffer, token: number): Promise<boolean> {
+function playElement(bytes: ArrayBuffer, token: number, pitch: number): Promise<boolean> {
   return new Promise((resolve) => {
     if (token !== generation) {
       resolve(true);
@@ -89,7 +110,11 @@ function playElement(bytes: ArrayBuffer, token: number): Promise<boolean> {
     const url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
     const audio = new Audio(url);
     element = audio;
+    audio.preservesPitch = false;
+    audio.playbackRate = pitch;
+    audio.onplaying = () => voiceOn(token, pitch);
     const finish = (ok: boolean) => {
+      voiceOff(token);
       URL.revokeObjectURL(url);
       if (element === audio) element = null;
       resolve(ok);
@@ -101,7 +126,7 @@ function playElement(bytes: ArrayBuffer, token: number): Promise<boolean> {
 }
 
 /** Play the Piper wav. Never substitutes the browser voice when the file itself arrived. */
-async function playWav(bytes: ArrayBuffer, token: number): Promise<boolean> {
+async function playWav(bytes: ArrayBuffer, token: number, pitch: number): Promise<boolean> {
   const ctx = ensureAudio();
   if (ctx && token === generation) {
     if (ctx.state === "suspended") {
@@ -117,12 +142,15 @@ async function playWav(bytes: ArrayBuffer, token: number): Promise<boolean> {
         if (token !== generation) return true;
         const source = ctx.createBufferSource();
         source.buffer = decoded;
+        source.playbackRate.value = pitch;
         source.connect(ctx.destination);
         current = source;
         source.start();
+        voiceOn(token, pitch);
         await new Promise<void>((resolve) => {
           source.onended = () => resolve();
         });
+        voiceOff(token);
         if (current === source) current = null;
         return true;
       } catch {
@@ -130,45 +158,48 @@ async function playWav(bytes: ArrayBuffer, token: number): Promise<boolean> {
       }
     }
   }
-  return playElement(bytes, token);
+  return playElement(bytes, token, pitch);
 }
 
 async function drain(token: number) {
   if (busy) return;
   busy = true;
   while (pending.length && token === generation) {
-    const item = pending.shift() as { text: string; locale: SpeechLocale };
-    const { text, locale } = item;
+    const item = pending.shift() as Line;
+    const { text, locale, pitch } = item;
     if (locale === "ar") {
-      await browserSpeak(text, locale);
+      await browserSpeak(item, token);
       continue;
     }
     const wav = await fetchWav(text);
     if (token !== generation) break;
     if (!wav) {
-      await browserSpeak(text, locale);
+      await browserSpeak(item, token);
       continue;
     }
-    const played = await playWav(wav.slice(0), token);
+    const played = await playWav(wav.slice(0), token, pitch);
     if (token !== generation) break;
-    if (!played) held = { wav, token };
+    if (!played) held = { wav, token, pitch };
   }
+  if (token !== generation) return;   // stopped: a newer line may already be using the voice
   busy = false;
-  if (pending.length && token === generation) drain(token);
+  if (pending.length) drain(token);
 }
 
-/** Queue a line. A new line waits until the one already speaking finishes. */
-export function speak(text: string, locale?: SpeechLocale) {
+/** Queue a line. A new line waits until the one already speaking finishes. Pitch 1 is the mascot; below 1 is a deeper, slower voice. */
+export function speak(text: string, locale?: SpeechLocale, pitch = 1) {
   if (typeof window === "undefined" || !text.trim()) return;
   unlockAudio();
   const activeLocale = locale ?? (document.documentElement.lang === "ar" ? "ar" : "en");
-  pending.push({ text, locale: activeLocale });
+  pending.push({ text, locale: activeLocale, pitch });
   drain(generation);
 }
 
 /** Stop the current line and drop the rest. Used by mute and by leaving a beat. */
 export function stopSpeaking() {
   generation += 1;
+  setTalking(false);
+  duckMusic(false);
   pending.length = 0;
   held = null;
   busy = false;

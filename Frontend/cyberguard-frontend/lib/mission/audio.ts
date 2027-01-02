@@ -212,6 +212,17 @@ const TRACKS: Record<SceneKey, Track> = {
 // musicGain = the master volume of the current track; musicTimer = the clock that keeps adding notes.
 let musicGain: GainNode | null = null;
 let musicTimer: ReturnType<typeof setInterval> | null = null;
+let musicLevel = 0;      // full volume of this track
+let ducked = false;      // somebody is speaking
+
+/* Turns the music down while a voice is speaking, so every word is clear. */
+export function duckMusic(on: boolean) {
+  if (ducked === on) return;
+  ducked = on;
+  if (!ctx || !musicGain) return;
+  musicGain.gain.cancelScheduledValues(ctx.currentTime);
+  musicGain.gain.setTargetAtTime(musicLevel * (on ? 0.3 : 1), ctx.currentTime, 0.15);
+}
 
 /* Fades the current track out and stops it. */
 export function stopMusic() {
@@ -245,7 +256,8 @@ export function startMusic(scene: SceneKey) {
   // Master volume for this track: fades in over 1.2 s.
   const master = c.createGain();
   master.gain.setValueAtTime(0.0001, c.currentTime);
-  master.gain.linearRampToValueAtTime(0.5 * track.vol, c.currentTime + 1.2);
+  musicLevel = 0.5 * track.vol;
+  master.gain.linearRampToValueAtTime(musicLevel * (ducked ? 0.3 : 1), c.currentTime + 1.2);
   master.connect(c.destination);
   musicGain = master;
   // ...rest unchanged

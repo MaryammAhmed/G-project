@@ -10,23 +10,23 @@
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import Link from "next/link";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
-import CompanionSkeleton from "@/components/mission/CompanionSkeleton";
 import { useI18n } from "@/lib/i18n";
 import { ensureAudio, sfx } from "@/lib/mission/audio";
 import { buildShift, clock, FRESH, isOver, remember, score, SHIELDS, step, summary, type Channel, type Desk, type Memory, type Move, type Option, type Pair, type ShiftEvent, type Trick } from "@/lib/shift/engine";
 import { CONTACTS, FINANCE, PRACTICE } from "@/lib/shift/finance";
+import Guide, { useMusic, useVoice } from "./Guide";
 import Intro from "./Intro";
 import NightOffice from "./NightOffice";
 import "./shift.css";
 
 const KEY = "cg-shift";
 type App = Channel | "records";
-/** tip: what the mascot says while this program is open. The same for real and fake messages, so it never gives one away. */
-const APPS: { id: App; icon: string; colour: string; name: Pair; tip: Pair }[] = [
-  { id: "mail", icon: "✉️", colour: "#22d3ee", name: ["Mail", "البريد"], tip: ["Who sent it? Where does it want to take you?", "من أرسلها؟ وإلى أين تريد أن تأخذك؟"] },
-  { id: "chat", icon: "💬", colour: "#4ade80", name: ["Chat", "الدردشة"], tip: ["A name and a photo are easy to copy.", "من السهل نسخ الاسم والصورة."] },
-  { id: "phone", icon: "📞", colour: "#ec4899", name: ["Phone", "الهاتف"], tip: ["You can always hang up and call back.", "يمكنك دائمًا إنهاء المكالمة ومعاودة الاتصال."] },
-  { id: "records", icon: "📇", colour: "#f6c453", name: ["Directory", "الدليل"], tip: ["These numbers are the real ones.", "هذه هي الأرقام الحقيقية."] },
+/** tips: what Bones says while this program is open, a new one after every choice. They never depend on the message, so they never give a fake away. */
+const APPS: { id: App; icon: string; colour: string; name: Pair; tips: Pair[] }[] = [
+  { id: "mail", icon: "✉️", colour: "#22d3ee", name: ["Mail", "البريد"], tips: [["Who sent it? Where does it want to take you?", "من أرسلها؟ وإلى أين تريد أن تأخذك؟"], ["Peek at the sender details. I never did, and now I have no nose.", "ألقِ نظرة على تفاصيل المرسل. أنا لم أفعل، والآن ليس لديّ أنف."], ["New mail! Read it slowly. Hurry is how they got me.", "بريد جديد! اقرأ على مهل، فالعجلة هي ما أوقعني."]] },
+  { id: "chat", icon: "💬", colour: "#4ade80", name: ["Chat", "الدردشة"], tips: [["A name and a photo are easy to copy.", "من السهل نسخ الاسم والصورة."], ["Is that really them? You can call and ask.", "هل هذا هو فعلًا؟ يمكنك الاتصال والسؤال."], ["Ooh, a chat. What do they want from you?", "محادثة! ماذا يريدون منك؟"]] },
+  { id: "phone", icon: "📞", colour: "#ec4899", name: ["Phone", "الهاتف"], tips: [["You can always hang up and call back.", "يمكنك دائمًا إنهاء المكالمة ومعاودة الاتصال."], ["Ring ring! Listen to what they ask for.", "رنّ رنّ! انتبه إلى ما يطلبونه."], ["A nice voice proves nothing. Take your time.", "الصوت اللطيف لا يثبت شيئًا. خذ وقتك."]] },
+  { id: "records", icon: "📇", colour: "#f6c453", name: ["Directory", "الدليل"], tips: [["These numbers are the real ones.", "هذه هي الأرقام الحقيقية."], ["Smart! Who do you want to call?", "تصرّف ذكي! بمن تريد أن تتصل؟"], ["One call now beats a bad day later.", "مكالمة واحدة الآن خير من يوم سيئ لاحقًا."]] },
 ];
 const TRICKS: Record<Trick, Pair> = {
   link: ["Fake sign-in page", "صفحة دخول مزيفة"],
@@ -44,6 +44,22 @@ const COACH: { hint: string; text: Pair }[] = [
   { hint: "mail", text: ["They never sent it. It's a fake! Go back to Mail.", "لم يرسلوها. إنها مزيفة! عُد إلى البريد."] },
   { hint: "report", text: ["Now press “Report”. That protects you and warns everyone else.", "اضغط الآن «أبلغ». هكذا تحمي نفسك وتحذّر الجميع."] },
 ];
+/** Bones at the other moments. Lists take turns. */
+const HELLO: Pair = ["Psst! Over here! I'm Bones, I sit next to you. Press Start and I'll show you everything.", "بسست! أنا هنا! اسمي عظمة وأجلس بجانبك. اضغط «ابدأ النوبة» وسأريك كل شيء."];
+const AGAIN: Pair = ["You're back! The criminals have been practising. Let's go get them.", "لقد عدت! المحتالون كانوا يتدربون. هيا بنا نكشفهم."];
+const PANIC: Pair = ["Oh no, oh no! A mistake came back. Quick, what limits the damage?", "يا للهول! عاد إلينا خطأ سابق. بسرعة، ما الذي يحدّ من الضرر؟"];
+const CHEER: Record<"caught" | Option["grade"], Pair[]> = {
+  caught: [["Ha! Nice try, criminals!", "ها! محاولة فاشلة أيها المحتالون!"], ["Boom! They never saw you coming!", "رائع! لم يتوقعوا ذلك منك!"], ["Yes! I'd high-five you, but my hand falls off.", "نعم! كنت سأصافحك، لكن يدي ستسقط."]],
+  good: [["Smooth! Next one.", "ممتاز! إلى التالي."], ["Look at you, getting things done!", "ما شاء الله، أنت تنجز العمل!"], ["Easy. You're good at this.", "سهلة. أنت بارع في هذا."]],
+  weak: [["Hmm. Close!", "امم. اقتربت!"], ["Not bad, but I know you can do better.", "لا بأس، لكنك تستطيع أفضل من ذلك."]],
+  bad: [["Ouch! I felt that in my bones.", "آخ! شعرت بها في عظامي."], ["Oh no! That's how I lost my skin.", "يا إلهي! هكذا فقدت جلدي."]],
+};
+const goodbye = (stopped: number): Pair => stopped === 4 ? ["All four! Nobody got past you. I'm so proud I could cry, if I had tears!", "الأربع كلها! لم يتجاوزك أحد. كدت أبكي من الفخر لو كانت لي دموع!"]
+  : stopped > 1 ? [`You stopped ${stopped} of 4. Let's look at the ones that got away.`, `أوقفت ${stopped} من 4. لنلقِ نظرة على ما فاتك.`]
+  : ["Tough morning! Now you know their tricks. Want to get them back?", "صباح صعب! لكنك تعرف حيلهم الآن. هل تريد الرد عليهم؟"];
+/** Callers speak for themselves: only the words in quotes. Real and fake calls use the same voices, so the voice is never the clue. */
+const spoken = (body: string) => /(?:^|\s)'([^]*)'(?=\s|$)/.exec(body)?.[1] ?? /«([^]*)»/.exec(body)?.[1] ?? body;
+const voiceOf = (event: ShiftEvent) => (event.from[0].startsWith("Mona") ? 1.09 : 0.85);
 const practiceDesk = (): Desk => ({ minute: 0, waiting: [], open: [{ at: 0, event: PRACTICE }], log: [], checked: [], flags: [], consequences: [] });
 
 /** Web addresses stay in one piece and in the right order, also inside Arabic. */
@@ -93,6 +109,7 @@ export default function ShiftDesk() {
   const [result, setResult] = useState<{ event: ShiftEvent; option: Option } | null>(null);
   const [paused, setPaused] = useState(false);
   const [sound, setSound] = useState(true);
+  const [again, setAgain] = useState(0);   // goes up when the player presses Bones to hear the line again
 
   const practising = coach !== null;
   const over = !!desk && isOver(desk) && !result;
@@ -105,6 +122,20 @@ export default function ShiftDesk() {
   const total = desk ? desk.log.length + desk.open.length + desk.waiting.length : 1;
   const progress = desk ? desk.log.length / total : 0;
   const alarm = desk?.open.find((o) => o.event.alarm)?.event;
+
+  // What Bones says now. After a choice the voice also explains why.
+  const turn = <T,>(list: T[]) => list[(desk?.log.length ?? 0) % list.length];
+  const mood = result ? (result.option.grade === "bad" ? "breach" : result.option.grade === "good" ? "safe" : "alert") : !desk || over ? "safe" : alarm ? "breach" : "alert";
+  const line = tx(!desk ? (memory.runs ? AGAIN : HELLO)
+    : result ? turn(CHEER[result.event.trick && result.option.grade === "good" ? "caught" : result.option.grade])
+    : over ? goodbye(caught)
+    : practising ? COACH[coach].text
+    : alarm ? PANIC
+    : turn(APPS.find((a) => a.id === app)!.tips));
+  const caller = !result && !paused && app === "phone" ? desk?.open.find((o) => o.event.id === picked && o.event.channel === "phone")?.event : undefined;
+  useVoice(!sound || paused || story ? null : result ? `${line} ${tx(result.option.why)}` : caller ? spoken(tx(caller.body)) : line, caller ? voiceOf(caller) : 1, again);
+  useMusic(!sound || paused || story || !desk ? null : over ? "sealed" : practising ? "lab" : alarm ? "arena" : progress < 0.5 ? "room" : "network");
+  const poke = { onPoke: () => setAgain(again + 1), poke: tx(["Hear it again", "اسمعها مجددًا"]) };
 
   // One office minute per second.
   useEffect(() => {
@@ -157,7 +188,7 @@ export default function ShiftDesk() {
   }
 
   function choose(event: ShiftEvent, option: Option) {
-    if (sound) sfx(option.grade === "good" ? "good" : option.grade === "bad" ? "bad" : "tick");
+    if (sound) sfx(option.grade === "good" ? (event.trick ? "unlock" : "good") : option.grade === "bad" ? (event.trick ? "laugh" : "bad") : "tick");
     setResult({ event, option });
     if (practising) return;
     const next = move({ type: "choose", event: event.id, option: option.id });
@@ -187,10 +218,10 @@ export default function ShiftDesk() {
           <span className="sh-hud">🎯 {tx(["Fakes caught", "خدع كُشفت"])} <b dir="ltr">{caught}/4</b></span>
           <span className="sh-hud">⭐ <b>{game.points}</b>{game.streak > 1 && <em key={game.streak} className="sh-new" dir="ltr">🔥 ×{Math.min(game.streak, 3)}</em>}</span>
           <button type="button" className="sh-btn" aria-label={paused ? tx(["Resume", "استئناف"]) : tx(["Pause", "إيقاف مؤقت"])} onClick={() => setPaused(!paused)}>{paused ? "▶" : "⏸"}</button>
-          <button type="button" className="sh-btn" aria-pressed={sound} aria-label={tx(["Sound", "الصوت"])} onClick={() => setSound(!sound)}>{sound ? "🔊" : "🔇"}</button>
         </>
       )}
       <span className="ms-auto flex items-center gap-3">
+        <button type="button" className="sh-btn" aria-pressed={sound} aria-label={tx(["Sound", "الصوت"])} onClick={() => setSound(!sound)}>{sound ? "🔊" : "🔇"}</button>
         <Link href="/map" className="sh-btn">{tx(["Map", "الخريطة"])}</Link>
         <LanguageSwitcher />
       </span>
@@ -204,15 +235,10 @@ export default function ShiftDesk() {
         <NightOffice />
         {bar}
         <main className="sh-scroll">
-          {story ? <Intro tx={tx} onDone={practise} /> : <div className="sh-paper sh-card sh-new space-y-5">
+          {story ? <Intro tx={tx} sound={sound} onDone={practise} /> : <div className="sh-paper sh-card sh-new space-y-5">
             <p className="sh-kick">{tx(["Finance desk · about 6 minutes", "مكتب المالية · نحو 6 دقائق"])}</p>
             <h1 className="sh-title">{tx(["Your morning at Harbor Foods", "صباحك في هاربر فودز"])}</h1>
             <p className="max-w-prose text-lg">{tx(["The realms teach you the criminals' tricks. Here you face them for real, on an ordinary work day. Can you catch all 4 fakes?", "العوالم تعلّمك حيل المحتالين. وهنا تواجهها فعليًا في يوم عمل عادي. هل يمكنك كشف الخدع الأربع كلها؟"])}</p>
-            <ul className="sh-steps">
-              <li className="sh-box"><span aria-hidden="true">📥</span>{tx(["Messages and calls arrive. Open one and choose what to do.", "تصلك رسائل ومكالمات. افتح واحدة واختر ما ستفعله."])}</li>
-              <li className="sh-box"><span aria-hidden="true">🔎</span>{tx(["Real or fake? Look at the sender, check the link, or call someone you trust.", "حقيقية أم مزيفة؟ انظر إلى المرسل، أو افحص الرابط، أو اتصل بمن تثق به."])}</li>
-              <li className="sh-box"><span aria-hidden="true">🛡️</span>{tx(["Protect your 3 shields. A mistake can come back to you later.", "احمِ دروعك الثلاثة. قد يعود إليك الخطأ لاحقًا."])}</li>
-            </ul>
             {memory.last && (
               <p className="sh-box">
                 {tx([`Last shift: you stopped ${memory.last.stopped} of ${memory.last.attacks} attacks.`, `نوبتك السابقة: أوقفت ${memory.last.stopped} من ${memory.last.attacks} هجمات.`])}{" "}
@@ -220,10 +246,10 @@ export default function ShiftDesk() {
                 {!!memory.best && <strong> 🏆 {tx(["Best score", "أفضل نتيجة"])}: {memory.best}</strong>}
               </p>
             )}
-            <div className="relative flex min-h-36 items-center">
+            <Guide row mood={mood} line={line} {...poke}>{line}</Guide>
+            <div className="flex flex-wrap items-center gap-3">
               <button type="button" className="sh-btn main px-8 text-xl" onClick={memory.runs ? start : () => setStory(true)}>{tx(["Start the shift", "ابدأ النوبة"])}</button>
-              {memory.runs > 0 && <button type="button" className="sh-btn ms-3" onClick={() => setStory(true)}>{tx(["How to play", "طريقة اللعب"])}</button>}
-              <div aria-hidden="true"><CompanionSkeleton mood="safe" /></div>
+              {memory.runs > 0 && <button type="button" className="sh-btn" onClick={() => setStory(true)}>{tx(["How to play", "طريقة اللعب"])}</button>}
             </div>
           </div>}
         </main>
@@ -249,6 +275,7 @@ export default function ShiftDesk() {
             <p className="sh-kick">🛡️ {tx(["Your rank", "رتبتك"])}: {tx(RANKS[s.stopped] ?? RANKS[0])}</p>
             <p className="text-2xl font-black">⭐ {tx(["Score", "النتيجة"])}: {game.points}{game.points > (before.best ?? 0) && <span className="ms-3 text-[#f6c453]">🏆 {tx(["New best!", "رقم قياسي جديد!"])}</span>}</p>
             <h1 className="sh-title">{s.missed.length ? tx(["Shift over. Here is how it happened.", "انتهت النوبة. هكذا جرت الأمور."]) : tx(["Shift over. Nobody got past you.", "انتهت النوبة. لم يتجاوزك أحد."])}</h1>
+            <Guide row mood={mood} line={line} {...poke}>{line}</Guide>
             <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {tiles.map(([label, value]) => (
                 <div key={label[0]} className="sh-box sh-new"><dt style={{ color: "var(--dim)" }}>{tx(label)}</dt><dd className="text-3xl font-black"><span dir="ltr">{value}</span></dd></div>
@@ -294,7 +321,6 @@ export default function ShiftDesk() {
       {bar}
       <h1 className="sr-only">{tx(["Your work computer", "حاسوب عملك"])}</h1>
       {alarm && <p role="alert" className="px-4 pt-3 text-center text-lg font-bold">⚠ {tx(["Something you did this morning has come back", "شيء فعلته هذا الصباح عاد إليك"])}</p>}
-      {practising && <p role="status" className="sh-coach"><b>{tx(["Practice", "تدريب"])} <span dir="ltr">{coach + 1}/{COACH.length}</span></b> {rich(tx(COACH[coach].text))}</p>}
       <div className="sh-stage">
       <main className="sh-main" inert={paused || !!result}>
         <nav className="sh-apps" aria-label={tx(["Programs", "البرامج"])}>
@@ -383,19 +409,19 @@ export default function ShiftDesk() {
           </>
         )}
       </main>
-      <aside className="sh-pal" aria-label={tx(["Tip", "نصيحة"])}>
-        <p className="sh-say">{tx(practising ? ["Follow the glowing button. You can't break anything here.", "اتبع الزر المضيء. لا يمكنك إفساد أي شيء هنا."] : alarm ? ["Move fast. What limits the damage?", "تحرّك بسرعة. ما الذي يحد من الضرر؟"] : APPS.find((a) => a.id === app)!.tip)}</p>
-        <div aria-hidden="true"><CompanionSkeleton mood={alarm ? "breach" : "alert"} /></div>
+      <aside className={`sh-pal ${practising ? "coach" : ""} ${result ? "invisible" : ""}`} inert={!!result} aria-label={tx(["Bones, your guide", "عظمة، مرشدك"])} aria-live={practising ? "polite" : "off"}>
+        <Guide mood={mood} line={line} {...poke}>{practising && <b className="block" style={{ color: "#67e8f9" }}>{tx(["Practice", "تدريب"])} <span dir="ltr">{coach + 1}/{COACH.length}</span></b>}{rich(line)}</Guide>
       </aside>
       </div>
       {result && (() => {
         const { event, option } = result;
         const v = verdict(event, option);
         return (
-          <div className="sh-veil">
+          <div className={`sh-veil ${option.grade}`}>
+            {event.trick && option.grade === "good" && <div className="sh-party" aria-hidden="true">{Array.from({ length: 36 }, (_, i) => <i key={i} style={{ "--x": `${(i * 37) % 100}%`, "--t": `${(i * 53) % 90 / 100}s`, "--h": (i * 67) % 360 } as CSSProperties} />)}</div>}
             <div role="dialog" aria-modal="true" aria-labelledby="sh-verdict" className="sh-card sh-result" style={colour(v.tone)}>
-              <p className="sh-burst" aria-hidden="true">{v.icon}</p>
-              <h2 id="sh-verdict" className="text-3xl font-black" style={{ color: v.tone }}>{tx(v.title)}</h2>
+              <Guide row mood={mood} line={line}>{line}</Guide>
+              <h2 id="sh-verdict" className="text-3xl font-black" style={{ color: v.tone }}><span aria-hidden="true">{v.icon}</span> {tx(v.title)}</h2>
               {!practising && <p className="text-xl font-bold">{game.gained > 0 && <span dir="ltr">+{game.gained} ⭐</span>}{event.trick && option.grade === "bad" && <span> 🛡️ {tx(["You lost a shield", "خسرت درعًا"])}</span>}{event.alarm && option.grade === "good" && <span> 🛡️ {tx(["Shield repaired", "أُصلح الدرع"])}</span>}</p>}
               <p style={{ color: "var(--dim)" }}>{tx(option.done)}</p>
               <p className="text-lg">{rich(tx(option.why))}</p>

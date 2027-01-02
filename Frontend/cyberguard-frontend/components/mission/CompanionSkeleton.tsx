@@ -1,117 +1,135 @@
 "use client";
 
+/*
+  BONES, the mascot. One drawing for the whole game, with a pose for every mood:
+    calm = waves, alert = points up ("think!"), safe = cheers, breach = holds the head in panic.
+  The jaw moves while the voice is sounding (lib/speech.ts), the eyes blink and follow the mouse.
+*/
+import { useEffect, useRef, useSyncExternalStore, type SVGProps } from "react";
 import type { Mood } from "@/lib/mission/types";
+import { isTalking, watchTalking } from "@/lib/speech";
 
-// We take the exact SVG you provided and map the mood to the skeleton's facial features
-export default function CompanionSkeleton({ mood, text }: { mood: Mood; text?: string }) {
-  // Determine the eye and mouth shapes based on the game state
-  const isHappy = mood === "safe";
-  const isBreach = mood === "breach";
+const DARK = "#1a0b2e", LINE = "#8b5cf6";
+
+const STYLE = `
+.bn-eyes { transform: translate(var(--ex, 0px), var(--ey, 0px)); transition: transform .12s ease-out; }
+.bn-arm-r { transform-origin: 136px 142px; } .bn-arm-l { transform-origin: 84px 142px; }
+.bn-lids { transform-origin: 110px 76px; } .bn-head { transform-origin: 110px 120px; }
+@media (prefers-reduced-motion: no-preference) {
+  .bn-body { animation: bn-bob 2.8s ease-in-out infinite; }
+  .bn-lids { animation: bn-blink 4.6s infinite; }
+  .bn-glow { animation: bn-glow 2s ease-in-out infinite; }
+  .bn-head { animation: bn-tilt 5.2s ease-in-out infinite; }
+  .talk-mouth { animation: bn-talk .24s ease-in-out infinite alternate; }
+  .bn-calm .bn-arm-r { animation: bn-wave 1.3s ease-in-out infinite; }
+  .bn-alert .bn-arm-r { animation: bn-point 1.8s ease-in-out infinite; }
+  .bn-safe .bn-body { animation: bn-jump .7s ease-in-out infinite; }
+  .bn-breach .bn-body { animation: bn-shake .16s linear infinite; }
+}
+@keyframes bn-bob { 50% { transform: translateY(-4px); } }
+@keyframes bn-jump { 50% { transform: translateY(-9px); } }
+@keyframes bn-shake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+@keyframes bn-tilt { 30% { transform: rotate(-4deg); } 70% { transform: rotate(4deg); } }
+@keyframes bn-wave { 50% { transform: rotate(18deg); } }
+@keyframes bn-point { 50% { transform: translateY(-5px); } }
+@keyframes bn-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
+@keyframes bn-glow { 50% { opacity: .55; } }
+@keyframes bn-talk { from { transform: translateY(1px); } to { transform: translateY(9px); } }
+`;
+
+/** An open hand, or a pointing one. */
+function Hand({ x, y, turn, point = false }: { x: number; y: number; turn: number; point?: boolean }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${turn})`} stroke={LINE} strokeWidth="1.4" fill="#fbf8ff">
+      {point ? <><rect x="-3" y="-25" width="6" height="22" rx="3" /><rect x="3" y="-10" width="6" height="9" rx="3" /></>
+        : [-24, -4, 16].map((a) => <rect key={a} x="-2.7" y="-20" width="5.4" height="16" rx="2.7" transform={`rotate(${a})`} />)}
+      <rect x="-2.7" y="-14" width="5.4" height="12" rx="2.7" transform="rotate(-72)" />
+      <circle r="7.5" />
+    </g>
+  );
+}
+
+const POSES: Record<Mood, { left: string; right: string; hands: [Parameters<typeof Hand>[0], Parameters<typeof Hand>[0]] }> = {
+  calm: { left: "M84 144Q60 156 70 178", right: "M136 144Q168 146 174 118", hands: [{ x: 73, y: 183, turn: 150 }, { x: 175, y: 110, turn: 10 }] },
+  alert: { left: "M84 144Q60 156 70 178", right: "M136 144Q170 150 173 122", hands: [{ x: 73, y: 183, turn: 150 }, { x: 174, y: 114, turn: 4, point: true }] },
+  safe: { left: "M84 144Q50 142 40 112", right: "M136 144Q170 142 180 112", hands: [{ x: 37, y: 104, turn: -14 }, { x: 183, y: 104, turn: 14 }] },
+  breach: { left: "M84 146Q46 150 53 118", right: "M136 146Q174 150 167 118", hands: [{ x: 56, y: 110, turn: 32 }, { x: 164, y: 110, turn: -32 }] },
+};
+
+export function Bones({ mood, className = "", ...svg }: { mood: Mood } & SVGProps<SVGSVGElement>) {
+  const ref = useRef<SVGSVGElement>(null);
+  const talking = useSyncExternalStore(watchTalking, isTalking, () => false);
+  const pose = POSES[mood], happy = mood === "safe", panic = mood === "breach";
+
+  // The eyes follow the mouse. Written straight to the drawing, so nothing re-renders.
+  useEffect(() => {
+    const look = (e: PointerEvent) => {
+      const box = ref.current?.getBoundingClientRect();
+      if (!box?.width) return;
+      const dx = e.clientX - (box.left + box.width / 2), dy = e.clientY - (box.top + box.height / 3), far = Math.max(140, Math.hypot(dx, dy));
+      ref.current!.style.setProperty("--ex", `${(dx / far) * 5}px`);
+      ref.current!.style.setProperty("--ey", `${(dy / far) * 5}px`);
+    };
+    window.addEventListener("pointermove", look, { passive: true });
+    return () => window.removeEventListener("pointermove", look);
+  }, []);
 
   return (
-    <div className="flex items-end gap-3 pointer-events-none absolute bottom-6 end-6 z-50">
-      
-      {/* Speech Bubble that appears if there is text */}
-      {text && (
-        <div className="relative max-w-sm rounded-2xl border border-fuchsia-500/30 bg-[#111329]/95 p-4 shadow-[0_0_30px_rgba(192,38,211,0.2)] backdrop-blur-md">
-          {/* The little triangle pointing to the skeleton */}
-          <div className="absolute -end-2 bottom-8 h-4 w-4 rotate-45 border-s border-t border-fuchsia-500/30 bg-[#111329]" />
-          <p className="text-sm leading-relaxed text-fuchsia-100">{text}</p>
-        </div>
-      )}
+    <svg ref={ref} viewBox="0 0 220 220" aria-hidden="true" {...svg} className={`bn-${mood} ${className}`} style={{ direction: "ltr", overflow: "visible", ...svg.style }}>
+      <style>{STYLE}</style>
+      <defs>
+        <radialGradient id="bnBone" cx="38%" cy="25%" r="85%"><stop offset="0" stopColor="#fff" /><stop offset=".65" stopColor="#efe7fb" /><stop offset="1" stopColor="#bba6e0" /></radialGradient>
+        <linearGradient id="bnHood" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stopColor="#d946ef" /><stop offset="1" stopColor="#6d28d9" /></linearGradient>
+        <radialGradient id="bnEye"><stop offset="0" stopColor="#ecfeff" /><stop offset=".45" stopColor="#67e8f9" /><stop offset="1" stopColor="#22d3ee" stopOpacity="0" /></radialGradient>
+      </defs>
 
-      {/* The Skeleton Mascot */}
-      <div className={`relative transition-transform duration-500 ${isBreach ? "animate-bounce" : "animate-[bob-body_2.6s_ease-in-out_infinite]"}`}>
-        <svg style={{ direction: "ltr" }} width="150" height="150" viewBox="0 0 220 220">
-          <defs>
-            <radialGradient id="boneGrad" cx="35%" cy="30%" r="80%">
-              <stop offset="0%" stopColor="#ffffff" />
-              <stop offset="100%" stopColor="#d8cce8" />
-            </radialGradient>
-            <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#f0abfc" />
-              <stop offset="100%" stopColor="#7e22ce" />
-            </linearGradient>
-          </defs>
+      <ellipse cx="110" cy="211" rx="46" ry="6" fill="#000" opacity=".35" />
+      {/* legs and sneakers stay on the floor */}
+      <path d="M99 184V202M121 184V202" stroke="#efe7fb" strokeWidth="8" strokeLinecap="round" />
+      {[93, 127].map((x) => <g key={x}><path d={`M${x - 14} 209q0-13 14-13t14 13z`} fill="#ec4899" /><rect x={x - 15} y="206" width="30" height="5" rx="2.5" fill="#fff" /></g>)}
 
-          <style>{`
-            @keyframes wave-arm { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(30deg); } }
-            .wave-arm { transform-origin: 148px 95px; animation: wave-arm 1.4s ease-in-out infinite; }
-            @keyframes bob-body { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-            .bob-body { animation: bob-body 2.6s ease-in-out infinite; }
-            @keyframes shield-glow { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
-            .shield-glow { animation: shield-glow 2s ease-in-out infinite; }
-          `}</style>
+      <g className="bn-body">
+        {/* hoodie with the CyberGuard shield */}
+        <ellipse cx="110" cy="131" rx="37" ry="13" fill="#4c1d95" />
+        <path d="M82 134Q110 124 138 134Q148 160 143 186Q110 196 77 186Q72 160 82 134Z" fill="url(#bnHood)" />
+        <path d="M78 180Q110 189 142 180L143 187Q110 197 77 187Z" fill="#4c1d95" />
+        <path d="M101 134v13M119 134v13" stroke="#fdf4ff" strokeWidth="2.5" strokeLinecap="round" />
+        <g className="bn-glow"><path d="M110 148l14 5v9q0 11-14 17q-14-6-14-17v-9z" fill="#0e7490" stroke="#67e8f9" strokeWidth="2.2" /><path d="M104 163l5 5l8-10" stroke="#ecfeff" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" /></g>
+        <g className="bn-arm-l"><path d={pose.left} stroke="#7c3aed" strokeWidth="15" fill="none" strokeLinecap="round" />{!panic && <Hand {...pose.hands[0]} />}</g>
+        <g className="bn-arm-r"><path d={pose.right} stroke="#a21caf" strokeWidth="15" fill="none" strokeLinecap="round" />{!panic && <Hand {...pose.hands[1]} />}</g>
 
-          <g className="bob-body">
-            {/* Shield arm */}
-            <path d="M95,110 Q70,120 58,145" stroke="url(#boneGrad)" strokeWidth="9" fill="none" strokeLinecap="round" />
-            <circle cx="95" cy="110" r="6" fill="url(#boneGrad)" stroke="#9333ea" strokeWidth="1.5" />
-            <circle cx="58" cy="145" r="6" fill="url(#boneGrad)" stroke="#9333ea" strokeWidth="1.5" />
-
-            {/* Shield */}
-            <g className="shield-glow">
-              <path d="M40,120 L70,110 L100,120 L100,155 Q100,185 70,200 Q40,185 40,155 Z" fill="url(#shieldGrad)" stroke="#e9d5ff" strokeWidth="2.5" />
-              <rect x="60" y="148" width="20" height="16" rx="3" fill="#1e0a2e" />
-              <path d="M64,148 v-6 a6,6 0 0 1 12,0 v6" stroke="#1e0a2e" strokeWidth="3.5" fill="none" />
-              <circle cx="70" cy="156" r="2.3" fill="#f0abfc" />
-            </g>
-
-            {/* Body */}
-            <rect x="113" y="92" width="10" height="46" rx="4" fill="url(#boneGrad)" stroke="#9333ea" strokeWidth="1.5" />
-            <path d="M100,100 H136 M98,112 H138 M100,124 H136" stroke="#9333ea" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M118,138 Q110,160 100,178 M118,138 Q126,160 136,178" stroke="url(#boneGrad)" strokeWidth="8" fill="none" strokeLinecap="round" />
-            <ellipse cx="118" cy="140" rx="16" ry="8" fill="url(#boneGrad)" stroke="#9333ea" strokeWidth="1.5" />
-
-            {/* Skull Base */}
-            <ellipse cx="118" cy="55" rx="30" ry="32" fill="url(#boneGrad)" stroke="#c084fc" strokeWidth="2.5" />
-            
-            {/* DYNAMIC FACE EXPRESSIONS */}
-            {isHappy ? (
-              // Happy Eyes & Smile
-              <>
-                <path d="M100,55 Q106,48 112,55" stroke="#1e0a2e" strokeWidth="3" fill="none" strokeLinecap="round" />
-                <path d="M124,55 Q130,48 136,55" stroke="#1e0a2e" strokeWidth="3" fill="none" strokeLinecap="round" />
-                <path d="M105,72 Q118,82 131,72" stroke="#1e0a2e" strokeWidth="3" fill="none" strokeLinecap="round" />
-              </>
-            ) : isBreach ? (
-              // Panicked Eyes & Open Mouth
-              <>
-                <ellipse cx="106" cy="52" rx="9" ry="11" fill="#1e0a2e" />
-                <ellipse cx="130" cy="52" rx="9" ry="11" fill="#1e0a2e" />
-                <circle cx="104" cy="50" r="2" fill="#f0abfc" />
-                <circle cx="128" cy="50" r="2" fill="#f0abfc" />
-                <ellipse cx="118" cy="76" rx="8" ry="10" fill="#1e0a2e" />
-              </>
-            ) : (
-              // Default / Alert Eyes (Normal sockets)
-              <>
-                <ellipse cx="106" cy="52" rx="8" ry="10" fill="#1e0a2e" />
-                <ellipse cx="130" cy="52" rx="8" ry="10" fill="#1e0a2e" />
-                <circle cx="104" cy="50" r="1.6" fill="#f0abfc" opacity="0.8" />
-                <circle cx="128" cy="50" r="1.6" fill="#f0abfc" opacity="0.8" />
-                <path d="M101,75 H135" stroke="#1e0a2e" strokeWidth="1.5" />
-              </>
-            )}
-            
-            <path d="M114,62 L118,70 L122,62 Z" fill="#1e0a2e" />
-
-            {/* Waving Arm */}
-            <g className="wave-arm">
-              <path d="M133,95 Q155,85 165,58" stroke="url(#boneGrad)" strokeWidth="9" fill="none" strokeLinecap="round" />
-              <circle cx="133" cy="95" r="6" fill="url(#boneGrad)" stroke="#9333ea" strokeWidth="1.5" />
-              <circle cx="152" cy="74" r="5" fill="url(#boneGrad)" stroke="#9333ea" strokeWidth="1.5" />
-              <g stroke="url(#boneGrad)" strokeWidth="4" strokeLinecap="round">
-                <path d="M165,58 L160,42" />
-                <path d="M165,58 L168,40" />
-                <path d="M165,58 L176,44" />
-                <path d="M165,58 L180,52" />
-              </g>
-              <circle cx="165" cy="58" r="6" fill="url(#boneGrad)" stroke="#9333ea" strokeWidth="1.5" />
-            </g>
+        <g className="bn-head">
+          {/* jaw, behind the skull so it can drop open */}
+          <path d="M88 104h44v14q-22 12-44 0z" fill={DARK} />
+          <g className={talking ? "talk-mouth" : ""} transform={talking ? undefined : panic ? "translate(0 9)" : happy ? "translate(0 5)" : undefined}>
+            <path d="M84 108Q84 126 110 127Q136 126 136 108L130 112Q110 119 90 112Z" fill="url(#bnBone)" stroke={LINE} strokeWidth="2" strokeLinejoin="round" />
+            <path d="M97 115v5M106 117v5M114 117v5M123 115v5" stroke={LINE} strokeWidth="1.6" strokeLinecap="round" />
           </g>
-        </svg>
-      </div>
-    </div>
+          {/* skull */}
+          <path d="M110 24C74 24 57 47 57 72C57 88 66 96 78 99L82 111Q110 119 138 111L142 99C154 96 163 88 163 72C163 47 146 24 110 24Z" fill="url(#bnBone)" stroke={LINE} strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M96 105v8M103 106v9M110 107v9M117 106v9M124 105v8" stroke={LINE} strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M133 30l-5 9l7 5l-4 8" stroke="#a78bfa" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <ellipse cx="88" cy="40" rx="13" ry="6" fill="#fff" opacity=".8" transform="rotate(-28 88 40)" />
+          <ellipse cx="73" cy="94" rx="7" ry="4" fill="#f9a8d4" opacity=".75" /><ellipse cx="147" cy="94" rx="7" ry="4" fill="#f9a8d4" opacity=".75" />
+          <path d="M110 89q-7 8-4 10q3 1 4-2q1 3 4 2q3-2-4-10z" fill={DARK} />
+          {/* eyes */}
+          <ellipse cx="89" cy="76" rx={panic ? 17 : 15} ry={panic ? 19 : 16} fill={DARK} /><ellipse cx="131" cy="76" rx={panic ? 17 : 15} ry={panic ? 19 : 16} fill={DARK} />
+          <g className="bn-lids">
+            {happy ? <path d="M80 80q9-13 18 0M122 80q9-13 18 0" stroke="#67e8f9" strokeWidth="5" fill="none" strokeLinecap="round" />
+              : <g className="bn-eyes">{[89, 131].map((x) => <g key={x}><circle cx={x} cy="76" r={panic ? 7 : 12} fill="url(#bnEye)" /><circle cx={x} cy="76" r={panic ? 2.5 : 4.5} fill="#ecfeff" /></g>)}</g>}
+          </g>
+          <path d={panic ? "M76 50l20 -7M144 50l-20 -7" : mood === "alert" ? "M76 56q12-5 24 1M120 48q12-8 24 0" : "M76 53q12-8 24-1M120 52q12-7 24 1"} stroke={LINE} strokeWidth="4" fill="none" strokeLinecap="round" />
+          {/* headset */}
+          <path d="M55 74C52 8 168 8 165 74" stroke="#2e1065" strokeWidth="7" fill="none" /><path d="M58 60C62 14 158 14 162 60" stroke="#a78bfa" strokeWidth="1.8" fill="none" />
+          {[46, 157].map((x) => <g key={x}><rect x={x} y="60" width="17" height="33" rx="8" fill="#2e1065" /><rect className="bn-glow" x={x + 5} y="67" width="7" height="19" rx="3.5" fill="#67e8f9" /></g>)}
+          <path d="M54 92Q58 116 80 117" stroke="#2e1065" strokeWidth="4" fill="none" strokeLinecap="round" /><circle cx="82" cy="117" r="4.5" fill="#67e8f9" />
+        </g>
+        {panic && pose.hands.map((hand) => <Hand key={hand.x} {...hand} />)}
+      </g>
+    </svg>
   );
+}
+
+export default function CompanionSkeleton({ mood }: { mood: Mood }) {
+  return <div className="pointer-events-none absolute bottom-6 end-6 z-50"><Bones mood={mood} width={150} height={150} /></div>;
 }
