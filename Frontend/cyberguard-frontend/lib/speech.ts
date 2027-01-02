@@ -43,6 +43,7 @@ function unlockAudio() {
 
 // A click has to unlock sound before the wav comes back from the server.
 if (typeof window !== "undefined") {
+  window.speechSynthesis?.getVoices();   // browsers load the list late: ask early
   window.addEventListener(
     "pointerdown",
     () => {
@@ -56,6 +57,15 @@ if (typeof window !== "undefined") {
   );
 }
 
+/** The nicest browser voice for this line. Other characters get another voice than the mascot, when there is one. */
+function pickVoice(locale: SpeechLocale, pitch: number) {
+  const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(locale));
+  const best = voices.find((v) => /natural/i.test(v.name)) ?? voices.find((v) => /google/i.test(v.name)) ?? voices.find((v) => v.lang === "en-US") ?? voices[0];
+  if (pitch === 1) return best;
+  const wanted = pitch < 1 ? /\b(male|guy|david|mark|george|ryan|daniel|shakir|naayf)\b/i : /\b(female|jenny|zira|hazel|susan|samantha|salma|hoda)\b/i;
+  return voices.find((v) => v !== best && wanted.test(v.name.replace(/Online|M$/g, ""))) ?? best;
+}
+
 function browserSpeak({ text, locale, pitch }: Line, token: number): Promise<void> {
   return new Promise((resolve) => {
     if (typeof window === "undefined" || !window.speechSynthesis) {
@@ -64,9 +74,8 @@ function browserSpeak({ text, locale, pitch }: Line, token: number): Promise<voi
     }
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = locale === "ar" ? "ar-SA" : "en-US";
-    // Any installed voice of the language will do: a PC may have Egyptian but not Saudi Arabic.
-    const voice = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(locale));
-    if (voice && locale === "ar") { utterance.voice = voice; utterance.lang = voice.lang; }
+    const voice = pickVoice(locale, pitch);
+    if (voice) { utterance.voice = voice; utterance.lang = voice.lang; }
     utterance.rate = 1;
     utterance.pitch = Math.max(0.3, 1 + (pitch - 1) * 3);
     utterance.onstart = () => voiceOn(token, pitch);
