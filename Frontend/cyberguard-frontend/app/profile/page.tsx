@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import CyberShell from "@/components/layout/CyberShell";
 import { TerminalHeader } from "@/components/ui/CyberInteractive";
-import CompanionSkeleton from "@/components/mission/CompanionSkeleton";
+import CompanionSkeleton, { SkullMark } from "@/components/mission/CompanionSkeleton";
 import type { Mood } from "@/lib/mission/types";
 import { API_BASE_URL } from "@/lib/api";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
@@ -145,30 +145,22 @@ export default function ProfilePage() {
         <div className="mx-auto flex min-h-0 w-full max-w-[1200px] flex-1 flex-col">
           
           <TerminalHeader
-            title="cyberguard_XD"
-            status="ONLINE"
-            statusLabel={t("profile.online")}
-            statusPrefix={t("terminal.statusPrefix")}
-            clearance={t("profile.agentClearance")}
-            clearancePrefix={t("terminal.clearancePrefix")}
-            right={
+            title={t("nav.profile")}
+        right={
               <Link href="/map" className="rounded-full border border-cyan-300/40 bg-cyan-300/10 px-3 py-1 text-[10px] font-bold tracking-[0.2em] text-cyan-200 transition hover:border-cyan-200 hover:bg-cyan-300/20" style={MONO}>
-                &larr; {t("mission.backToMap")}
+                {t("mission.backToMap")}
               </Link>
             }
           />
 
-          <main className="relative flex-1 overflow-y-auto rounded-b-2xl border border-t-0 border-cyan-300/20 bg-[#050611]/95 p-6 sm:p-8">
+          <main className="relative flex-1 overflow-y-auto mt-2 rounded-[1.75rem] border-[3px] border-[#8b5cf6] bg-[#1b0f38] p-6 sm:p-8">
             
-            {/* Ambient background grid */}
-            <div className="pointer-events-none absolute inset-0 opacity-[0.03]" style={{ backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)", backgroundSize: "40px 40px" }} />
-
             <div className="relative z-10 mx-auto max-w-5xl space-y-8">
               
               {/* --- HEADER SECTION --- */}
               <div className="flex flex-col items-center text-center space-y-2">
-                <div className="grid h-20 w-20 place-items-center rounded-2xl border-2 border-cyan-400 bg-[#0a1428] shadow-[0_0_30px_rgba(34,211,238,0.3)]">
-                  <span className="text-4xl">💀 </span>
+                <div className="grid h-20 w-20 place-items-center rounded-2xl border-[3px] border-[#8b5cf6] bg-gradient-to-br from-[#d946ef] to-[#6d28d9]">
+                  <SkullMark width={62} height={55} />
                 </div>
                 <h1 className="text-3xl font-black tracking-widest text-[#f5f3ff] uppercase" style={MONO}>
                   {username}
@@ -222,12 +214,12 @@ export default function ProfilePage() {
                         </div>
                         
                         <div className="grid grid-cols-2 gap-2 text-xs" style={MONO}>
-                          <div className="rounded bg-black/40 p-2 border border-white/5">
-                            <span className="block text-[9px] text-gray-500 mb-0.5">{t("profile.bestScore")}</span>
+                          <div className="rounded bg-[#120726] p-2 border border-white/5">
+                            <span className="block text-[9px] text-[#c3b4e6] mb-0.5">{t("profile.bestScore")}</span>
                             <span className="text-amber-300">{m.best_score} XP</span>
                           </div>
-                          <div className="rounded bg-black/40 p-2 border border-white/5">
-                            <span className="block text-[9px] text-gray-500 mb-0.5">{t("profile.attempts")}</span>
+                          <div className="rounded bg-[#120726] p-2 border border-white/5">
+                            <span className="block text-[9px] text-[#c3b4e6] mb-0.5">{t("profile.attempts")}</span>
                             <span className="text-white">{m.attempts}</span>
                           </div>
                         </div>

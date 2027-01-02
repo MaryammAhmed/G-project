@@ -18,6 +18,7 @@
 
 import Link from "next/link";
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from "react";
+import { SkullMark } from "@/components/mission/CompanionSkeleton";
 import { ensureAudio, sfx } from "@/lib/mission/audio";
 import type { SfxKind } from "@/lib/mission/audio";
 
@@ -233,79 +234,13 @@ export function CyberCard({
 }
 
 /* ==================================================================
-   <TerminalHeader />  (terminal title bar with status chips)
+   <TerminalHeader />  (page name plate)
    ================================================================== */
-export interface TerminalHeaderProps {
-  title?: string;                                    // e.g. "cyberguard@realm:~/missions"
-  status?: "ONLINE" | "OFFLINE" | "ALERT" | "SECURE";
-  statusLabel?: string;
-  statusPrefix?: string;
-  clearance?: string;                                // e.g. "AGENT" (age tiers were removed)
-  clearancePrefix?: string;
-  accent?: Accent;
-  right?: ReactNode;                                 // optional extra (XP, user name...)
-  className?: string;
-}
-
-const STATUS_COLOR: Record<NonNullable<TerminalHeaderProps["status"]>, string> = {
-  ONLINE: ACCENTS.emerald,
-  SECURE: ACCENTS.cyan,
-  ALERT: ACCENTS.amber,
-  OFFLINE: ACCENTS.brick,
-};
-
-export function TerminalHeader({
-  title = "cyberguard@realm:~",
-  status = "ONLINE",
-  statusLabel = status,
-  statusPrefix = "STATUS",
-  clearance = "AGENT", // was "TIER 1"; the platform now has one audience
-  clearancePrefix = "CLEARANCE",
-  accent = "cyan",
-  right,
-  className = "",
-}: TerminalHeaderProps) {
-  const statusColor = STATUS_COLOR[status];
-
+export function TerminalHeader({ title, right }: { title: ReactNode; right?: ReactNode }) {
   return (
-    <header
-      className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-t-2xl border border-white/10 bg-[#070711]/80 px-4 py-2.5 backdrop-blur ${className}`}
-      style={withAccent(ACCENTS[accent], MONO)}
-    >
-      <style>{STYLES}</style>
-
-      {/* window controls (decorative) */}
-      <span className="flex gap-1.5" aria-hidden="true">
-        <i className="h-3 w-3 rounded-full bg-[#fb4b5b]" />
-        <i className="h-3 w-3 rounded-full bg-[#f6c453]" />
-        <i className="h-3 w-3 rounded-full bg-[#4ade80]" />
-      </span>
-
-      {/* prompt line with a blinking cursor */}
-      <p className="min-w-0 flex-1 truncate text-xs text-[#b8b5c9]">
-        <span style={{ color: "var(--c)" }}>$</span> {title}
-        <span className="cgi-blink ms-0.5" style={{ color: "var(--c)" }} aria-hidden="true">_</span>
-      </p>
-
-      {/* STATUS chip */}
-      <p
-        className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em]"
-        style={{ color: statusColor }}
-        role="status"
-      >
-        <span
-          className="cgi-dot inline-block h-2 w-2 rounded-full"
-          style={{ background: statusColor, boxShadow: `0 0 8px ${statusColor}` }}
-          aria-hidden="true"
-        />
-        {statusPrefix}: {statusLabel}
-      </p>
-
-      {/* CLEARANCE chip */}
-      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#f6c453]">
-        {clearancePrefix}: {clearance}
-      </p>
-
+    <header className="cg-head">
+      <SkullMark width={34} height={30} className="shrink-0" />
+      <p className="min-w-0 flex-1 truncate text-lg font-bold text-[#fbf8ff]">{title}</p>
       {right}
     </header>
   );

@@ -1,8 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
+import BonesWorld from "@/components/layout/BonesWorld";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
 
 const ACCENTS = {
-  cyan: "#4cc9ff",
+  cyan: "#67e8f9",
   emerald: "#4ade80",
   brick: "#fb4b5b",
   amber: "#f6c453",
@@ -20,8 +21,8 @@ export default function CyberShell({
   languageSwitcherPosition?: "top-right" | "bottom-right";
 }) {
   return (
-    <div className="cg-page" style={{ "--c": ACCENTS[accent] } as CSSProperties}>
-      <div className="cg-grid" aria-hidden="true" />
+    <div className={`cg-page ${languageSwitcherPosition === "bottom-right" ? "" : "cg-lang-top"}`} style={{ "--c": ACCENTS[accent] } as CSSProperties}>
+      <BonesWorld />
       <div
         className={languageSwitcherPosition === "bottom-right" ? "fixed z-50" : "fixed end-4 top-4 z-50"}
         style={languageSwitcherPosition === "bottom-right" ? {

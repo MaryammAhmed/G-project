@@ -11,13 +11,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import BonesSays from "@/components/layout/BonesSays";
 import CyberShell from "@/components/layout/CyberShell";
 import { API_BASE_URL } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { PASSWORD_RULES } from "@/lib/password";
 import { serverText } from "@/lib/serverText";
 
-const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
 
 
 export default function ResetPasswordPage() {
@@ -27,6 +27,7 @@ export default function ResetPasswordPage() {
   const [otpCode, setOtpCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
+  const [atPassword, setAtPassword] = useState(false);   // the cursor is in the password box: Bones looks away
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -56,19 +57,17 @@ export default function ResetPasswordPage() {
 
   return (
     <CyberShell>
-      <main className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0c0e22] p-6 shadow-2xl">
-          <p className="text-[10px] font-bold tracking-[0.3em] text-emerald-400" style={MONO}>
+      <div className="auth-card auth-stack cg-glass">
+        <BonesSays mood={error ? "breach" : passed === PASSWORD_RULES.length ? "safe" : "calm"} hide={atPassword && passed < PASSWORD_RULES.length ? (showPw ? "peek" : "hide") : undefined}>{t("auth.resetDescription")}</BonesSays>
+          <p className="cg-kicker">
             {t("auth.resetHeading")}
           </p>
-          <h1 className="mt-2 text-xl font-bold text-white">{t("auth.newPasswordTitle")}</h1>
-          <p className="mt-1 text-xs text-slate-400">
-            {t("auth.resetDescription")}
-          </p>
+          <h1 className="cg-title">{t("auth.newPasswordTitle")}</h1>
 
-          <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+          <form onSubmit={handleSubmit} className="auth-stack">
+            <div className="grid gap-2 sm:grid-cols-2">
             <div>
-              <label htmlFor="rp-email" className="block text-xs font-bold text-slate-300">{t("auth.email")}</label>
+              <label htmlFor="rp-email" className="cg-label">{t("auth.email")}</label>
               <input
                 id="rp-email"
                 type="email"
@@ -76,13 +75,13 @@ export default function ResetPasswordPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+                className="cg-input"
                 placeholder="you@example.com"
               />
             </div>
 
             <div>
-              <label htmlFor="rp-otp" className="block text-xs font-bold text-slate-300">{t("auth.resetCode")}</label>
+              <label htmlFor="rp-otp" className="cg-label">{t("auth.resetCode")}</label>
               <input
                 id="rp-otp"
                 type="text"
@@ -91,13 +90,14 @@ export default function ResetPasswordPage() {
                 maxLength={6}
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+                className="cg-input"
                 placeholder={t("auth.sixDigitCode")}
               />
             </div>
+            </div>
 
             <div>
-              <label htmlFor="rp-pass" className="block text-xs font-bold text-slate-300">{t("auth.newPassword")}</label>
+              <label htmlFor="rp-pass" className="cg-label">{t("auth.newPassword")}</label>
               <div className="relative mt-1">
                 <input
                   id="rp-pass"
@@ -106,20 +106,22 @@ export default function ResetPasswordPage() {
                   autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 pe-14 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+                  onFocus={() => setAtPassword(true)}
+                  onBlur={() => setAtPassword(false)}
+                  className="cg-input pe-20"
                   placeholder={t("auth.newPassword")}
                 />
                 <button
                   type="button"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setShowPw((s) => !s)}
                   aria-label={showPw ? t("auth.hidePassword") : t("auth.showPassword")}
-                  className="absolute end-3 top-1/2 -translate-y-1/2 text-[10px] font-bold tracking-widest text-slate-400 hover:text-white"
-                  style={MONO}
+                  className="absolute end-1 top-1/2 min-h-10 -translate-y-1/2 px-3 font-bold text-[#67e8f9] hover:text-white"
                 >
-                  {showPw ? t("auth.hidePassword") : t("auth.showPassword")}
+                  {showPw ? (locale === "ar" ? "إخفاء" : "Hide") : locale === "ar" ? "إظهار" : "Show"}
                 </button>
               </div>
-              <p className="mt-1.5 text-xs text-slate-400">{t("auth.passwordTip")}</p>
+              <p className="mt-1.5 text-base text-[#d9cdf5]">{t("auth.passwordTip")}</p>
               <div className="mt-1.5 flex gap-1" aria-hidden="true">
                 {PASSWORD_RULES.map((_, i) => (
                   <span
@@ -132,7 +134,7 @@ export default function ResetPasswordPage() {
             </div>
 
             {error && (
-              <p className="rounded-lg border border-red-500/50 bg-red-500/10 px-3 py-2 text-xs text-red-300" role="alert">
+              <p className="auth-note bad" role="alert">
                 {"✕ "}{error}
               </p>
             )}
@@ -140,20 +142,19 @@ export default function ResetPasswordPage() {
             <button
               type="submit"
               disabled={busy}
-              className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold uppercase tracking-wider text-white transition hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-60"
+              className="cg-btn"
             >
               {busy ? t("auth.resetting") : t("auth.resetPassword")}
             </button>
           </form>
 
-          <p className="mt-4 text-center text-xs text-slate-400">
+          <p className="text-center text-base text-[#d9cdf5]">
             {t("auth.rememberedIt")}{" "}
-            <Link href="/login" className="font-semibold text-emerald-400 hover:underline">
+            <Link href="/login" className="auth-link">
               {t("auth.login")}
             </Link>
           </p>
-        </div>
-      </main>
+      </div>
     </CyberShell>
   );
 }

@@ -37,10 +37,25 @@ const STYLE = `
 @keyframes bn-talk { from { transform: translateY(1px); } to { transform: translateY(9px); } }
 `;
 
+/* The little skull: on the hoodie, in the page headers, on the profile. */
+const SKULL = (
+  <>
+    <path d="M110 148C100 148 94 154 94 161.5C94 166 97 168.5 101 169.5V173Q101 175.5 103.5 175.5H116.5Q119 175.5 119 173V169.5C123 168.5 126 166 126 161.5C126 154 120 148 110 148Z" fill="#fdf4ff" stroke="#4c1d95" strokeWidth="1.6" />
+    <ellipse cx="103.5" cy="162" rx="3.7" ry="4.3" fill="#4c1d95" /><ellipse cx="116.5" cy="162" rx="3.7" ry="4.3" fill="#4c1d95" />
+    <circle cx="104.7" cy="160.5" r="1.2" fill="#fff" /><circle cx="117.7" cy="160.5" r="1.2" fill="#fff" />
+    <path d="M110 166l-1.6 2.6h3.2z" fill="#4c1d95" /><path d="M107 171.5v3.5M110 171.5v3.5M113 171.5v3.5" stroke="#4c1d95" strokeWidth="1.3" strokeLinecap="round" />
+    <ellipse cx="98.5" cy="166.5" rx="2" ry="1.2" fill="#f9a8d4" /><ellipse cx="121.5" cy="166.5" rx="2" ry="1.2" fill="#f9a8d4" />
+  </>
+);
+
+export function SkullMark(props: SVGProps<SVGSVGElement>) {
+  return <svg viewBox="92 146 36 32" aria-hidden="true" {...props}>{SKULL}</svg>;
+}
+
 /** An open hand, or a pointing one. */
-function Hand({ x, y, turn, point = false }: { x: number; y: number; turn: number; point?: boolean }) {
+function Hand({ x, y, turn, point = false, size = 1 }: { x: number; y: number; turn: number; point?: boolean; size?: number }) {
   return (
-    <g transform={`translate(${x} ${y}) rotate(${turn})`} stroke={LINE} strokeWidth="1.4" fill="#fbf8ff">
+    <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`} stroke={LINE} strokeWidth="1.4" fill="#fbf8ff">
       {point ? <><rect x="-3" y="-25" width="6" height="22" rx="3" /><rect x="3" y="-10" width="6" height="9" rx="3" /></>
         : [-24, -4, 16].map((a) => <rect key={a} x="-2.7" y="-20" width="5.4" height="16" rx="2.7" transform={`rotate(${a})`} />)}
       <rect x="-2.7" y="-14" width="5.4" height="12" rx="2.7" transform="rotate(-72)" />
@@ -49,17 +64,26 @@ function Hand({ x, y, turn, point = false }: { x: number; y: number; turn: numbe
   );
 }
 
-const POSES: Record<Mood, { left: string; right: string; hands: [Parameters<typeof Hand>[0], Parameters<typeof Hand>[0]] }> = {
+type Pose = { left: string; right: string; hands: [Parameters<typeof Hand>[0], Parameters<typeof Hand>[0]] };
+const POSES: Record<Mood, Pose> = {
   calm: { left: "M84 144Q60 156 70 178", right: "M136 144Q168 146 174 118", hands: [{ x: 73, y: 183, turn: 150 }, { x: 175, y: 110, turn: 10 }] },
   alert: { left: "M84 144Q60 156 70 178", right: "M136 144Q170 150 173 122", hands: [{ x: 73, y: 183, turn: 150 }, { x: 174, y: 114, turn: 4, point: true }] },
   safe: { left: "M84 144Q50 142 40 112", right: "M136 144Q170 142 180 112", hands: [{ x: 37, y: 104, turn: -14 }, { x: 183, y: 104, turn: 14 }] },
   breach: { left: "M84 146Q46 150 53 118", right: "M136 146Q174 150 167 118", hands: [{ x: 56, y: 110, turn: 32 }, { x: 164, y: 110, turn: -32 }] },
 };
 
-export function Bones({ mood, className = "", ...svg }: { mood: Mood } & SVGProps<SVGSVGElement>) {
+/** Hands over the eyes while a password is typed. "peek" = one hand slips, because the password is showing. */
+export type Hide = "hide" | "peek";
+const hidePose = (peek: boolean): Pose => ({
+  left: "M84 146Q34 142 62 100", right: peek ? "M136 146Q186 150 158 118" : "M136 146Q186 142 158 100",
+  hands: [{ x: 86, y: 84, turn: 14, size: 1.55 }, { x: 134, y: peek ? 108 : 84, turn: -14, size: 1.55 }],
+});
+
+export function Bones({ mood, hide, className = "", ...svg }: { mood: Mood; hide?: Hide } & SVGProps<SVGSVGElement>) {
   const ref = useRef<SVGSVGElement>(null);
   const talking = useSyncExternalStore(watchTalking, isTalking, () => false);
-  const pose = POSES[mood], happy = mood === "safe", panic = mood === "breach";
+  const pose = hide ? hidePose(hide === "peek") : POSES[mood], happy = mood === "safe", panic = mood === "breach";
+  const handsInFront = panic || Boolean(hide);
 
   // The eyes follow the mouse. Written straight to the drawing, so nothing re-renders.
   useEffect(() => {
@@ -75,7 +99,7 @@ export function Bones({ mood, className = "", ...svg }: { mood: Mood } & SVGProp
   }, []);
 
   return (
-    <svg ref={ref} viewBox="0 0 220 220" aria-hidden="true" {...svg} className={`bn-${mood} ${className}`} style={{ direction: "ltr", overflow: "visible", ...svg.style }}>
+    <svg ref={ref} viewBox="0 0 220 220" aria-hidden="true" {...svg} className={`${hide ? "bn-hide" : `bn-${mood}`} ${className}`} style={{ direction: "ltr", overflow: "visible", ...svg.style }}>
       <style>{STYLE}</style>
       <defs>
         <radialGradient id="bnBone" cx="38%" cy="25%" r="85%"><stop offset="0" stopColor="#fff" /><stop offset=".65" stopColor="#efe7fb" /><stop offset="1" stopColor="#bba6e0" /></radialGradient>
@@ -95,14 +119,10 @@ export function Bones({ mood, className = "", ...svg }: { mood: Mood } & SVGProp
         <path d="M78 180Q110 189 142 180L143 187Q110 197 77 187Z" fill="#4c1d95" />
         <path d="M101 134v13M119 134v13" stroke="#fdf4ff" strokeWidth="2.5" strokeLinecap="round" />
         <g transform="rotate(-6 110 162)">
-          <path d="M110 148C100 148 94 154 94 161.5C94 166 97 168.5 101 169.5V173Q101 175.5 103.5 175.5H116.5Q119 175.5 119 173V169.5C123 168.5 126 166 126 161.5C126 154 120 148 110 148Z" fill="#fdf4ff" stroke="#4c1d95" strokeWidth="1.6" />
-          <ellipse cx="103.5" cy="162" rx="3.7" ry="4.3" fill="#4c1d95" /><ellipse cx="116.5" cy="162" rx="3.7" ry="4.3" fill="#4c1d95" />
-          <circle cx="104.7" cy="160.5" r="1.2" fill="#fff" /><circle cx="117.7" cy="160.5" r="1.2" fill="#fff" />
-          <path d="M110 166l-1.6 2.6h3.2z" fill="#4c1d95" /><path d="M107 171.5v3.5M110 171.5v3.5M113 171.5v3.5" stroke="#4c1d95" strokeWidth="1.3" strokeLinecap="round" />
-          <ellipse cx="98.5" cy="166.5" rx="2" ry="1.2" fill="#f9a8d4" /><ellipse cx="121.5" cy="166.5" rx="2" ry="1.2" fill="#f9a8d4" />
+          {SKULL}
         </g>
-        <g className="bn-arm-l"><path d={pose.left} stroke="#7c3aed" strokeWidth="15" fill="none" strokeLinecap="round" />{!panic && <Hand {...pose.hands[0]} />}</g>
-        <g className="bn-arm-r"><path d={pose.right} stroke="#a21caf" strokeWidth="15" fill="none" strokeLinecap="round" />{!panic && <Hand {...pose.hands[1]} />}</g>
+        <g className="bn-arm-l"><path d={pose.left} stroke="#7c3aed" strokeWidth="15" fill="none" strokeLinecap="round" />{!handsInFront && <Hand {...pose.hands[0]} />}</g>
+        <g className="bn-arm-r"><path d={pose.right} stroke="#a21caf" strokeWidth="15" fill="none" strokeLinecap="round" />{!handsInFront && <Hand {...pose.hands[1]} />}</g>
 
         <g className="bn-head">
           {/* jaw, behind the skull so it can drop open */}
@@ -130,7 +150,7 @@ export function Bones({ mood, className = "", ...svg }: { mood: Mood } & SVGProp
           {[46, 157].map((x) => <g key={x}><rect x={x} y="60" width="17" height="33" rx="8" fill="#2e1065" /><rect className="bn-glow" x={x + 5} y="67" width="7" height="19" rx="3.5" fill="#67e8f9" /></g>)}
           <path d="M54 92Q58 116 80 117" stroke="#2e1065" strokeWidth="4" fill="none" strokeLinecap="round" /><circle cx="82" cy="117" r="4.5" fill="#67e8f9" />
         </g>
-        {panic && pose.hands.map((hand) => <Hand key={hand.x} {...hand} />)}
+        {handsInFront && pose.hands.map((hand) => <Hand key={hand.x} {...hand} />)}
       </g>
     </svg>
   );

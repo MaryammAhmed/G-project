@@ -192,7 +192,7 @@ test.describe('CyberGuard – Full Website E2E Tests', () => {
     await page.goto(`${BASE_URL}/register`);
     await expect(page.getByRole('heading', { name: 'إنشاء حساب' })).toBeVisible();
     await expect(page.locator('ul[aria-live="polite"]')).toContainText(/15|١٥/);
-    await expect(page.locator('body')).toContainText('مكتب التجنيد');
+    await expect(page.locator('body')).toContainText('انضم إلى الفريق');
 
     await page.goto(`${BASE_URL}/forgot-password`);
     await expect(page.getByRole('heading', { name: 'هل نسيت كلمة المرور؟' })).toBeVisible();
@@ -232,7 +232,7 @@ test.describe('CyberGuard – Full Website E2E Tests', () => {
     await page.goto(`${BASE_URL}/map`);
     await expect(page).toHaveTitle(/CyberGuard/);
     // Terminal header title
-    await expect(page.locator('text=cyberguard/mission-map')).toBeVisible();
+    await expect(page.getByText('World map')).toBeVisible();
     // At least one mission button (Locked Out)
     await expect(page.locator('button[aria-label*="Locked Out"]')).toBeVisible();
     // ASK CIPHER link in header

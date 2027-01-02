@@ -1,5 +1,6 @@
 /* The Shift. A night office in the CyberGuard world: neon monitor, city window, mascot. .alarm turns the room red. */
 .sh { --win: #12132b; --side: #0d0e22; --ink: #f5f3ff; --dim: #bdb8d4; --line: rgba(192,132,252,.28); --acc: #f0abfc; --pick: rgba(192,38,211,.2); --glow: 192,38,211;
+  --font-hud: var(--font-bones); font-family: var(--font-bones), system-ui, sans-serif;
   position: fixed; inset: 0; display: flex; flex-direction: column; background: #0d0618; color: var(--ink); font-size: 1rem; line-height: 1.5; isolation: isolate; }
 .sh.alarm { --win: #1d0b1c; --side: #16081a; --line: rgba(251,75,91,.5); --acc: #ff8d99; --pick: rgba(251,75,91,.22); --glow: 251,75,91; }
 .sh::after { content: ""; position: absolute; inset: 0; z-index: -1; transition: background .5s; background: linear-gradient(rgba(13,6,24,.25), rgba(13,6,24,.1)); }

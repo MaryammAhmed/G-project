@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Baloo_Bhaijaan_2, Geist, Geist_Mono } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
@@ -24,6 +24,9 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Round and chunky like Bones, and one font draws both English and Arabic.
+const bonesFont = Baloo_Bhaijaan_2({ variable: "--font-bones", subsets: ["latin", "arabic"] });
+
 export const metadata: Metadata = {
   title: "CyberGuard",
   description: "Cybersecurity awareness and AI risk training",
@@ -42,7 +45,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       dir={direction}
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${bonesFont.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {/* AuthProvider wraps the whole app here so that EVERY page,

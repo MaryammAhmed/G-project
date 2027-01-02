@@ -18,9 +18,9 @@ import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { serverText } from "@/lib/serverText";
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
-const CARD = "rounded-2xl border border-white/10 bg-[#0c0e22]/90 p-5 sm:p-6";
-const INPUT = "mt-1 w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none";
-const BUTTON = "rounded-lg border border-cyan-300/50 bg-cyan-300/10 px-4 py-2 text-sm font-bold text-cyan-100 transition hover:bg-cyan-300/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:opacity-50";
+const CARD = "cg-glass p-5 sm:p-6";
+const INPUT = "cg-input mt-1";
+const BUTTON = "cg-btn";
 
 const REALM_KEYS: Record<number, TranslationKey> = {
   1: "profile.module.vault", 2: "profile.module.phish", 3: "profile.module.social", 4: "profile.module.ai", 6: "profile.module.work",
@@ -43,7 +43,7 @@ function Bar({ label, value, detail }: { label: string; value: number; detail?: 
   return (
     <li>
       <div className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="text-slate-200">{label}{detail && <span className="ms-2 text-xs text-slate-400">{detail}</span>}</span>
+        <span className="text-[#efe7fb]">{label}{detail && <span className="ms-2 text-xs text-[#c3b4e6]">{detail}</span>}</span>
         <span className="font-bold tabular-nums text-white">{value}%</span>
       </div>
       <div className="mt-1 h-2 rounded bg-white/10" aria-hidden="true">
@@ -123,11 +123,10 @@ export default function CompanyPage() {
   return (
     <CyberShell variant="app" accent="cyan">
       <TerminalHeader
-        title={tx("company", "الشركة")} status="ONLINE" statusLabel={t("profile.online")} statusPrefix={t("terminal.statusPrefix")}
-        clearance={t("profile.agentClearance")} clearancePrefix={t("terminal.clearancePrefix")}
-        right={<Link href="/map" className="me-24 rounded-full border border-cyan-300/40 px-3 py-1 text-[11px] font-bold text-cyan-100 hover:border-cyan-200" style={MONO}>{t("nav.map")}</Link>}
+        title={tx("Company", "الشركة")}
+        right={<Link href="/map" className="rounded-full border border-cyan-300/40 px-3 py-1 text-[11px] font-bold text-cyan-100 hover:border-cyan-200" style={MONO}>{t("nav.map")}</Link>}
       />
-      <div className="mt-6 space-y-5 text-slate-200">
+      <div className="mt-6 space-y-5 text-[#efe7fb]">
         {notice && (
           <p role={notice.good ? "status" : "alert"} className={`rounded-lg border px-4 py-3 text-sm ${notice.good ? "border-emerald-400/50 bg-emerald-400/10 text-emerald-200" : "border-red-400/50 bg-red-400/10 text-red-200"}`}>
             {notice.good ? "✔ " : "✖ "}{notice.text}
@@ -140,14 +139,14 @@ export default function CompanyPage() {
           <div className="grid gap-5 md:grid-cols-2">
             <form className={CARD} onSubmit={(e) => { e.preventDefault(); act(() => call("/org/join", "POST", { code, department }), tx("Welcome to the team!", "أهلًا بك في الفريق!")); }}>
               <h1 className="text-lg font-bold text-white">{tx("Join your company", "انضم إلى شركتك")}</h1>
-              <p className="mt-1 text-sm text-slate-400">{tx("Your manager has a 10-letter code.", "لدى مديرك رمز من 10 خانات.")}</p>
+              <p className="mt-1 text-sm text-[#c3b4e6]">{tx("Your manager has a 10-letter code.", "لدى مديرك رمز من 10 خانات.")}</p>
               <label className="mt-4 block text-sm">{tx("Code", "الرمز")}
                 <input required value={code} onChange={(e) => setCode(e.target.value)} maxLength={20} autoComplete="off" dir="ltr" className={INPUT + " uppercase tracking-[0.2em]"} />
               </label>
               <label className="mt-3 block text-sm">{tx("Department (optional)", "القسم (اختياري)")}
                 <input value={department} onChange={(e) => setDepartment(e.target.value)} maxLength={60} className={INPUT} />
               </label>
-              <p className="mt-3 rounded-lg bg-white/5 p-3 text-xs text-slate-300">
+              <p className="mt-3 rounded-lg bg-white/5 p-3 text-xs text-[#d9cdf5]">
                 {tx("Managers will see your username, email, department and which levels you finished. They never see your chats or your answers.", "سيرى المديرون اسم المستخدم وبريدك وقسمك والمستويات التي أنهيتها، ولن يروا محادثاتك أو إجاباتك أبدًا.")}
               </p>
               <button type="submit" disabled={busy} className={BUTTON + " mt-4"}>{tx("Join", "انضم")}</button>
@@ -155,7 +154,7 @@ export default function CompanyPage() {
 
             <form className={CARD} onSubmit={(e) => { e.preventDefault(); act(() => call("/org", "POST", { name }), tx("Your company is ready. Share the code with your team.", "شركتك جاهزة. شارك الرمز مع فريقك.")); }}>
               <h2 className="text-lg font-bold text-white">{tx("Train your team", "درّب فريقك")}</h2>
-              <p className="mt-1 text-sm text-slate-400">{tx("Create a company, share one code, and follow everyone's progress.", "أنشئ شركة، وشارك رمزًا واحدًا، وتابع تقدّم الجميع.")}</p>
+              <p className="mt-1 text-sm text-[#c3b4e6]">{tx("Create a company, share one code, and follow everyone's progress.", "أنشئ شركة، وشارك رمزًا واحدًا، وتابع تقدّم الجميع.")}</p>
               <label className="mt-4 block text-sm">{tx("Company name", "اسم الشركة")}
                 <input required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
               </label>
@@ -168,13 +167,13 @@ export default function CompanyPage() {
           <section className={CARD + " flex flex-wrap items-center justify-between gap-4"}>
             <div>
               <h1 className="text-2xl font-bold text-white">{org.name}</h1>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-[#c3b4e6]">
                 {org.role === "manager" ? tx("You are a manager", "أنت مدير") : tx("You are a member", "أنت عضو")}{org.department && ` · ${org.department}`}
               </p>
             </div>
             {org.join_code && (
               <div className="rounded-xl border border-cyan-300/30 bg-cyan-300/5 px-4 py-2 text-center">
-                <p className="text-xs text-slate-400">{tx("Join code", "رمز الانضمام")}</p>
+                <p className="text-xs text-[#c3b4e6]">{tx("Join code", "رمز الانضمام")}</p>
                 <p className="select-all text-xl font-bold tracking-[0.2em] text-cyan-200" dir="ltr" style={MONO}>{org.join_code}</p>
               </div>
             )}
@@ -193,7 +192,7 @@ export default function CompanyPage() {
                 [tx("Training completed", "نسبة إنجاز التدريب"), `${report.completion}%`],
                 [tx("Finished everything", "أنهوا كل المستويات"), `${finished} / ${report.members.length}`],
               ].map(([label, value]) => (
-                <div key={label} className={CARD}><dt className="text-sm text-slate-400">{label}</dt><dd className="mt-1 text-3xl font-bold text-white"><span dir="ltr">{value}</span></dd></div>
+                <div key={label} className={CARD}><dt className="text-sm text-[#c3b4e6]">{label}</dt><dd className="mt-1 text-3xl font-bold text-white"><span dir="ltr">{value}</span></dd></div>
               ))}
             </dl>
 
@@ -222,13 +221,13 @@ export default function CompanyPage() {
               </div>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[640px] text-start text-sm">
-                  <thead className="text-slate-400">
+                  <thead className="text-[#c3b4e6]">
                     <tr>{[tx("Name", "الاسم"), tx("Department", "القسم"), tx("Levels", "المستويات"), tx("Last finished", "آخر إنجاز"), ""].map((h, i) => <th key={i} scope="col" className="px-2 py-2 text-start font-normal">{h}</th>)}</tr>
                   </thead>
                   <tbody>
                     {report.members.map((m) => (
                       <tr key={m.id} className="border-t border-white/10">
-                        <td className="px-2 py-2"><bdi className="font-bold text-white">{m.username}</bdi>{m.role === "manager" && <span className="ms-2 text-xs text-cyan-200">{tx("manager", "مدير")}</span>}<br /><bdi className="break-all text-xs text-slate-400">{m.email}</bdi></td>
+                        <td className="px-2 py-2"><bdi className="font-bold text-white">{m.username}</bdi>{m.role === "manager" && <span className="ms-2 text-xs text-cyan-200">{tx("manager", "مدير")}</span>}<br /><bdi className="break-all text-xs text-[#c3b4e6]">{m.email}</bdi></td>
                         <td className="px-2 py-2">
                           <input defaultValue={m.department ?? ""} maxLength={60} placeholder={noDepartment} aria-label={`${tx("Department of", "قسم")} ${m.username}`}
                             className="w-36 rounded border border-transparent bg-transparent px-2 py-1 hover:border-white/20 focus:border-cyan-400 focus:outline-none"

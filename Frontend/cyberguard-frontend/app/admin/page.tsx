@@ -175,12 +175,12 @@ export default function AdminPage() {
   if (denied) {
     return (
       <CyberShell variant="app" accent="brick">
-        <div className="mx-auto mt-10 max-w-md rounded-2xl border border-red-500/40 bg-[#0c0e22] p-6 text-center">
+        <div className="mx-auto mt-10 max-w-md rounded-2xl border border-red-500/40 bg-[#1b0f38] p-6 text-center">
           <p className="text-[10px] font-bold tracking-[0.3em] text-red-300" style={MONO}>
             {t("admin.restricted")}
           </p>
           <h1 className="mt-2 text-lg font-bold text-white">{t("admin.only")}</h1>
-          <p className="mt-1 text-xs text-slate-400">{t("admin.noClearance")}</p>
+          <p className="mt-1 text-xs text-[#c3b4e6]">{t("admin.noClearance")}</p>
           <Link
             href="/map"
             className="mt-4 inline-block rounded-lg bg-cyan-600 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-cyan-500"
@@ -199,11 +199,6 @@ export default function AdminPage() {
       {/* Terminal-style title bar with a MAP button on the right */}
       <TerminalHeader
         title={t("admin.controlRoom").toUpperCase()}
-        status="ONLINE"
-        statusLabel={t("profile.online")}
-        statusPrefix={t("terminal.statusPrefix")}
-        clearance={t("profile.agentClearance")}
-        clearancePrefix={t("terminal.clearancePrefix")}
         right={
           <Link
             href="/map"
@@ -218,12 +213,12 @@ export default function AdminPage() {
       {/* The big dark card that holds everything */}
       {/* max-w-5xl = the card can grow up to ~64rem wide (was max-w-3xl = ~48rem).
        This is what removes the sideways scrollbar on desktop. */}
-        <div className="mx-auto mt-6 max-w-5xl rounded-2xl border border-white/10 bg-[#0c0e22]/90 p-4 sm:p-6">
+        <div className="mx-auto mt-6 max-w-5xl cg-glass p-4 sm:p-6">
         <p className="text-[10px] font-bold tracking-[0.3em] text-amber-300" style={MONO}>
           {t("admin.administrator")}
         </p>
         <h1 className="mt-1 text-xl font-bold text-white">{t("admin.controlRoom")}</h1>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-1 text-xs text-[#c3b4e6]">
           {t("admin.description")}
         </p>
 
@@ -239,7 +234,7 @@ export default function AdminPage() {
 
         {/* While loading show text, otherwise show the table */}
         {loading ? (
-          <p className="mt-6 text-xs text-slate-400" style={MONO}>
+          <p className="mt-6 text-xs text-[#c3b4e6]" style={MONO}>
             {t("admin.loadingRoster")}
           </p>
         ) : (
@@ -249,7 +244,7 @@ export default function AdminPage() {
             <table className="w-full text-start text-xs">
               {/* ----- Table header ----- */}
               <thead>
-                <tr className="bg-white/5 text-[10px] uppercase tracking-[0.2em] text-slate-400" style={MONO}>
+                <tr className="bg-white/5 text-[10px] uppercase tracking-[0.2em] text-[#c3b4e6]" style={MONO}>
                   {/* whitespace-nowrap = FIX #4: headers stay on ONE line (no more "REALMS / DONE") */}
                   <th className="whitespace-nowrap px-3 py-2">{t("admin.agent")}</th>
                   <th className="whitespace-nowrap px-3 py-2">{t("admin.email")}</th>
@@ -280,9 +275,9 @@ export default function AdminPage() {
                       {/* break-all on small screens lets a long email wrap onto a second line instead of
                       stretching the table; sm:break-normal turns that off on bigger screens
                       where there is enough room to show the email on one line. */}
-                      <td className="break-all px-3 py-2 text-slate-400 sm:break-normal">{u.email || "—"}</td>
+                      <td className="break-all px-3 py-2 text-[#c3b4e6] sm:break-normal">{u.email || "—"}</td>
                       {/* How many realms (modules) the user completed, out of 4 */}
-                      <td className="whitespace-nowrap px-3 py-2 text-slate-300">{u.modules_completed} / 5</td>
+                      <td className="whitespace-nowrap px-3 py-2 text-[#d9cdf5]">{u.modules_completed} / 5</td>
 
                       {/* ACTIONS CELL
                           whitespace-nowrap = text inside can never wrap to a new line.
@@ -326,20 +321,20 @@ export default function AdminPage() {
 
         {/* ----- PROGRESS DETAIL PANEL: only shown after clicking PROGRESS on a user ----- */}
         {openId !== null && (
-          <div className="mt-4 rounded-xl border border-white/10 bg-black/30 p-3">
-            <p className="text-[10px] font-bold tracking-[0.25em] text-slate-400" style={MONO}>
+          <div className="mt-4 rounded-xl border border-white/10 bg-[#120726]/70 p-3">
+            <p className="text-[10px] font-bold tracking-[0.25em] text-[#c3b4e6]" style={MONO}>
               {t("admin.progressDetail")}
             </p>
 
             {/* No data yet -> still fetching */}
-            {!snap && <p className="mt-2 text-xs text-slate-400">{t("admin.loading")}</p>}
+            {!snap && <p className="mt-2 text-xs text-[#c3b4e6]">{t("admin.loading")}</p>}
 
             {/* Data arrived -> list each realm and the total score */}
             {snap && (
               <div className="mt-2 space-y-1">
                 {snap.modules.map(function (mod) {
                   return (
-                    <p key={mod.module} className="text-xs text-slate-300" style={MONO}>
+                    <p key={mod.module} className="text-xs text-[#d9cdf5]" style={MONO}>
                       {t("admin.realmProgress").replace("{module}", String(mod.module)).replace(
                         "{status}",
                         mod.completed

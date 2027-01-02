@@ -20,68 +20,17 @@
 */
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import CyberShell from "@/components/layout/CyberShell";
-import PageCompanion from "@/components/layout/PageCompanion";
-import { AUTH_CSS, AuthRain } from "@/components/ui/moduleMarks";
+import BonesSays from "@/components/layout/BonesSays";
+import { AUTH_CSS } from "@/components/ui/moduleMarks";
 import { API_BASE_URL } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 
 const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
 const CODE_LEN = 6;
-const R = 48;                       // dial radius
-const CIRC = 2 * Math.PI * R;       // dial circumference
 
-/*
-  FIT_CSS: everything that makes the page fit the screen.
-  It is scoped under .fit-root so it cannot leak into other pages.
-  (!important is used on the card only to beat the older .auth-fill-narrow rule inside AUTH_CSS.)
-*/
-const FIT_CSS = `
-/* hide the scrollbar on the whole page (Chrome/Safari/Edge + Firefox) */
-html, body { scrollbar-width: none; -ms-overflow-style: none; }
-html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
-
-/* the card never grows taller than the screen; if it ever must scroll, the bar stays invisible */
-.fit-root .auth-fill-narrow {
-  width: min(100%, 30rem) !important;
-  height: auto !important;
-  max-height: calc(100dvh - 1.5rem) !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.fit-root .auth-fill-narrow::-webkit-scrollbar { display: none; }
-
-/* padding and vertical rhythm shrink with the screen height */
-.fit-root .fit-pad   { padding: clamp(.9rem, 2.6dvh, 2.25rem) clamp(1rem, 4vw, 2.25rem); }
-.fit-root .fit-stack > * + * { margin-top: clamp(.5rem, 1.9dvh, 1.5rem); }
-
-/* the big title scales with height too */
-.fit-root .fit-title { font-size: clamp(1.25rem, 2.2dvh + .8rem, 2.1rem); line-height: 1.15; }
-
-/* the symmetrical column: digit boxes, error, and button all share this exact width */
-.fit-root .otp-col { width: 100%; max-width: 22rem; margin-inline: auto; }
-
-/* the Verify button: full column width, centred label, a bit taller than before */
-.fit-root .ax-verify {
-  display: flex; align-items: center; justify-content: center; gap: .5rem;
-  width: 100%;
-  height: clamp(3rem, 7.5dvh, 3.75rem);
-  padding: 0 1.25rem;
-  border-radius: .9rem;
-  font-size: clamp(.95rem, 1.2dvh + .5rem, 1.1rem);
-  line-height: 1;
-  text-align: center;
-}
-
-/* hide the less important bits when the screen is short */
-@media (max-height: 700px) { .fit-root .fit-hide-short { display: none !important; } }
-@media (max-height: 520px) { .fit-root .fit-hide-tiny  { display: none !important; } }
-`;
 
 function VerifyOtpInner() {
   const { t, locale } = useI18n();
@@ -192,70 +141,40 @@ function VerifyOtpInner() {
 
   return (
     <CyberShell variant="center" accent="cyan">
-      {/* fit-root = the scope for all the layout rules in FIT_CSS */}
-      <div className="ax-root fit-root contents">
+      <div className="ax-root contents">
         <style>{AUTH_CSS}</style>
-        <style>{FIT_CSS}</style>
-        <AuthRain words={["123456", "CODE?", "VERIFY", "2FA", "ENTER", "KEY", "SECRET", "5:00"]} />
-        <PageCompanion
-          mood={ok ? "safe" : error ? "breach" : "calm"}
-          message={
-            ok ? (locale === "ar" ? "تم السماح بالدخول. جارٍ الانتقال..." : "Access granted. Setting sail...")
+        <div className="auth-card auth-stack cg-glass text-center">
+          <BonesSays mood={ok ? "safe" : error ? "breach" : "calm"}>
+            {ok ? (locale === "ar" ? "تم السماح بالدخول. جارٍ الانتقال..." : "Access granted. Setting sail...")
             : error ? (locale === "ar" ? "لم يعمل الرمز. تحقق من بريدك الإلكتروني وحاول مجددًا." : "That code didn't work. Check your email and try again.")
             : left === 0 ? (locale === "ar" ? "انتهت صلاحية الرمز. اطلب رمزًا جديدًا." : "This code has expired. Request a new one.")
-            : (locale === "ar" ? "تحقق من بريدك الإلكتروني. لا تشارك هذا الرمز مع أحد." : "Check your email, agent. Never share this code with anyone.")
-          }
-        />
-
-        {/* the card: fit-pad / fit-stack replace the old fixed p-10 and space-y-7 */}
-        <div className="auth-fill-narrow cg-glass ax-card ax-scan ax-in fit-pad fit-stack relative z-10 flex w-full flex-col justify-center text-center" style={{ "--c": color } as CSSProperties}>
-          <div className="fit-hide-tiny flex items-center gap-1.5" aria-hidden="true">
-            <span className="h-2.5 w-2.5 rounded-full bg-brick" />
-            <span className="h-2.5 w-2.5 rounded-full bg-warning" />
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-            <span className="ms-auto text-[10px] tracking-[0.2em]" style={{ ...MONO, color }}>{t("auth.twoStepCheck")}</span>
-          </div>
-
-          {/* the dial: six tumblers light up as digits are typed.
-              Its size follows the screen height (smaller on short screens, hidden on tiny ones). */}
-          <div key={error} className={`fit-hide-tiny mx-auto aspect-square ${error ? "ax-shake" : ""}`} style={{ height: "clamp(6rem, 22dvh, 12rem)" }}>
-            <svg viewBox="0 0 120 120" className="h-full w-full" role="img" aria-label={`${code.length} of ${CODE_LEN} digits entered`}>
-              <circle cx="60" cy="60" r="56" fill="none" stroke={color} strokeOpacity=".2" strokeDasharray="2 6" />
-              {Array.from({ length: CODE_LEN }).map((_, i) => (
-                <circle key={i} cx="60" cy="60" r={R} fill="none" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${CIRC / CODE_LEN - 8} ${CIRC}`} transform={`rotate(${i * 60 - 87} 60 60)`} style={{ stroke: i < code.length || ok ? color : "rgba(255,255,255,.12)", transition: "stroke .25s" }} />
-              ))}
-              <g style={{ filter: `drop-shadow(0 0 8px ${color})` }}>
-                <path d="M46 56 V46 a14 14 0 0 1 28 0 V56" fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" style={{ transform: `translateY(${ok ? -9 : 0}px)`, transition: "transform .4s" }} />
-                <rect x="40" y="55" width="40" height="32" rx="7" fill="#0b1018" stroke={color} strokeWidth="4" />
-                <circle cx="60" cy="68" r="4.5" fill={color} /><rect x="58.5" y="70" width="3" height="9" fill={color} />
-              </g>
-            </svg>
-          </div>
+            : (locale === "ar" ? "تحقق من بريدك الإلكتروني. لا تشارك هذا الرمز مع أحد." : "Check your email, agent. Never share this code with anyone.")}
+          </BonesSays>
 
           <div>
-            <p className="cg-kicker fit-hide-short mb-1">{t("auth.verifyIdentity")}</p>
-            <h1 className="cg-title fit-title font-bold" style={{ color }}>{t("auth.codeTitle")}</h1>
-            <p className="mt-1 text-xs text-text-secondary font-hud">
+            <p className="cg-kicker">{t("auth.verifyIdentity")}</p>
+            <h1 className="cg-title">{t("auth.codeTitle")}</h1>
+            <p className="mt-1 text-base text-[#d9cdf5]">
               {left > 0 ? <>{t("auth.codeExpiresIn")} <span style={{ color }}>{mm}:{ss}</span></> : <span className="text-brick">{t("auth.codeExpired")}</span>}
             </p>
           </div>
 
           {/* six digit boxes; one invisible real input sits on top, so typing, pasting and mobile keyboards all work.
               otp-col gives the row the SAME width as the button below, so everything lines up. */}
-          <div className="otp-col relative flex" style={{ gap: "clamp(.25rem, 1.8vw, .5rem)" }} onClick={() => inputRef.current?.focus()}>
+          <div className="relative flex" style={{ gap: "clamp(.25rem, 1.8vw, .5rem)" }} onClick={() => inputRef.current?.focus()}>
             {Array.from({ length: CODE_LEN }).map((_, i) => {
               const filled = i < code.length;
               const active = i === code.length && !ok;
               return (
                 <div
                   key={i}
-                  className="grid min-w-0 flex-1 place-items-center rounded-xl border-2 font-bold transition"
+                  className="grid min-w-0 flex-1 place-items-center rounded-2xl border-2 font-bold transition"
                   style={{
                     ...MONO,
                     height: "clamp(2.9rem, 9dvh, 4.5rem)",          /* box height follows screen height */
                     fontSize: "clamp(1.4rem, 3.6dvh + .3rem, 2.25rem)",
-                    borderColor: active ? color : filled ? `${color}99` : "rgba(255,255,255,.15)",
-                    background: filled ? `${color}12` : "rgba(7,7,17,.6)",
+                    borderColor: active ? color : filled ? `${color}99` : "#7c5cc4",
+                    background: filled ? `${color}12` : "#120726",
                     boxShadow: active ? `0 0 14px ${color}55` : "none",
                   }}
                 >
@@ -277,17 +196,17 @@ function VerifyOtpInner() {
             />
           </div>
 
-          {error && <p className="otp-col ax-in rounded-lg border border-brick/50 bg-brick/10 px-3 py-2 text-xs text-brick" style={MONO} role="alert">&#10005; {error}</p>}
-          {info && !error && <p className="otp-col ax-in text-xs text-emerald-300" style={MONO} role="status">&#10003; {info}</p>}
+          {error && <p className="auth-note bad ax-in" role="alert">&#10005; {error}</p>}
+          {info && !error && <p className="auth-note good ax-in" role="status">&#10003; {info}</p>}
 
           {/* the Verify button: same width as the digit row (otp-col), centred label, a bit taller (ax-verify) */}
-          <div className="otp-col">
-            <button onClick={submit} disabled={busy || ok} className="cg-btn ax-verify font-hud uppercase font-bold tracking-wider disabled:cursor-wait disabled:opacity-60">
+          <div>
+            <button onClick={submit} disabled={busy || ok} className="cg-btn">
               {ok ? t("auth.accessGranted") : busy ? t("auth.signingIn") : t("auth.verify")}
             </button>
           </div>
 
-          <button onClick={resend} disabled={cool > 0} className="text-xs text-text-secondary underline disabled:no-underline disabled:opacity-60" style={MONO}>
+          <button onClick={resend} disabled={cool > 0} className="auth-link min-h-11 disabled:opacity-70">
             {cool > 0 ? t("auth.resendIn").replace("{seconds}", String(cool)) : t("auth.resendCode")}
           </button>
         </div>
@@ -300,7 +219,7 @@ export default function VerifyOtpPage() {
   const { t } = useI18n();
   return (
     <Suspense fallback={
-      <main className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400">
+      <main className="min-h-screen bg-[#0d0618] flex items-center justify-center text-slate-400">
         {t("auth.loading")}
       </main>
     }>

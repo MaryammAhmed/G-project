@@ -12,11 +12,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import BonesSays from "@/components/layout/BonesSays";
 import CyberShell from "@/components/layout/CyberShell";
 import { API_BASE_URL } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 
-const MONO = { fontFamily: "var(--font-mono), ui-monospace, monospace" };
 
 export default function ForgotPasswordPage() {
   const { t, locale } = useI18n();
@@ -49,20 +49,17 @@ export default function ForgotPasswordPage() {
 
   return (
     <CyberShell>
-      <main className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0c0e22] p-6 shadow-2xl">
-          <p className="text-[10px] font-bold tracking-[0.3em] text-emerald-400" style={MONO}>
+      <div className="auth-card auth-stack cg-glass">
+        <BonesSays mood={error ? "breach" : sent ? "safe" : "calm"}>{t("auth.recoveryDescription")}</BonesSays>
+          <p className="cg-kicker">
             {t("auth.recoveryHeading")}
           </p>
-          <h1 className="mt-2 text-xl font-bold text-white">{t("auth.recoveryTitle")}</h1>
-          <p className="mt-1 text-xs text-slate-400">
-            {t("auth.recoveryDescription")}
-          </p>
+          <h1 className="cg-title">{t("auth.recoveryTitle")}</h1>
 
           {!sent ? (
-            <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+            <form onSubmit={handleSubmit} className="auth-stack">
               <div>
-                <label htmlFor="fp-email" className="block text-xs font-bold text-slate-300">{t("auth.email")}</label>
+                <label htmlFor="fp-email" className="cg-label">{t("auth.email")}</label>
                 <input
                   id="fp-email"
                   type="email"
@@ -70,13 +67,13 @@ export default function ForgotPasswordPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+                  className="cg-input"
                   placeholder="you@example.com"
                 />
               </div>
 
               {error && (
-                <p className="rounded-lg border border-red-500/50 bg-red-500/10 px-3 py-2 text-xs text-red-300" role="alert">
+                <p className="auth-note bad" role="alert">
                   {"✕ "}{error}
                 </p>
               )}
@@ -84,13 +81,13 @@ export default function ForgotPasswordPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold uppercase tracking-wider text-white transition hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-60"
+                className="cg-btn"
               >
                 {busy ? t("auth.sending") : t("auth.sendResetCode")}
               </button>
             </form>
           ) : (
-            <div className="mt-4 rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-3 py-3 text-xs text-emerald-200">
+            <div className="auth-note good">
               <p className="font-bold">{t("auth.recoverySuccess")}</p>
               <p className="mt-1">{t("auth.checkInbox")}</p>
               <Link href="/reset-password" className="mt-2 inline-block font-bold underline">
@@ -99,14 +96,13 @@ export default function ForgotPasswordPage() {
             </div>
           )}
 
-          <p className="mt-4 text-center text-xs text-slate-400">
+          <p className="text-center text-base text-[#d9cdf5]">
             {t("auth.rememberedIt")}{" "}
-            <Link href="/login" className="font-semibold text-emerald-400 hover:underline">
+            <Link href="/login" className="auth-link">
               {t("auth.login")}
             </Link>
           </p>
-        </div>
-      </main>
+      </div>
     </CyberShell>
   );
 }

@@ -47,3 +47,16 @@ test("a broken server is not blamed on what the player typed", async ({ page }) 
     await expect(page.getByText("This is not about what you typed").first(), path).toBeVisible();
   }
 });
+
+test("Bones looks away while a password is typed and warns when it is showing", async ({ page }) => {
+  for (const [path, box] of [["/login", "#lg-pass"], ["/register", "#rg-pass"]]) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    await page.locator(box).fill("tiger");
+    await expect(page.locator(".auth-card .bn-hide"), path).toBeVisible();
+    await expect(page.getByText("I'm not looking!"), path).toBeVisible();
+    await page.getByRole("button", { name: "Show password" }).click();
+    await expect(page.getByText("your password is showing"), path).toBeVisible();
+    await page.locator("form input").first().click();
+    await expect(page.locator(".auth-card .bn-hide"), path).toHaveCount(0);
+  }
+});

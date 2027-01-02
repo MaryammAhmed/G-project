@@ -23,6 +23,7 @@ import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CyberShell from "@/components/layout/CyberShell";
+import { SkullMoon } from "@/components/layout/BonesWorld";
 import CompanionSkeleton from "@/components/mission/CompanionSkeleton";
 import { TerminalHeader } from "@/components/ui/CyberInteractive";
 import { ensureAudio, sfx } from "@/lib/mission/audio";
@@ -129,8 +130,8 @@ const CSS = `
 function Islet({ color }: { color: string }) {
   return (
     <g>
-      <path d="M-96 34 Q0 62 96 34 L72 66 Q0 92 -72 66 Z" fill="#0b1411" stroke={color} strokeOpacity=".7" strokeWidth="2" />
-      <ellipse cx="0" cy="34" rx="96" ry="15" fill="#10201a" stroke={color} strokeOpacity=".8" strokeWidth="2" />
+      <path d="M-96 34 Q0 62 96 34 L72 66 Q0 92 -72 66 Z" fill="#1d0b3b" stroke={color} strokeOpacity=".7" strokeWidth="2" />
+      <ellipse cx="0" cy="34" rx="96" ry="15" fill="#3a1470" stroke={color} strokeOpacity=".8" strokeWidth="2" />
     </g>
   );
 }
@@ -482,27 +483,24 @@ export default function MissionMapPage() {
     <>
       <svg viewBox={`0 0 ${W} ${H}`} className={`absolute inset-0 h-full w-full ${clipSvg ? "overflow-hidden" : "overflow-visible"}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
-          <linearGradient id="mpSky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="160"><stop offset="0" stopColor="#040613" /><stop offset="1" stopColor="#0c2347" /></linearGradient>
-          <linearGradient id="mpSea" gradientUnits="userSpaceOnUse" x1="0" y1="160" x2="0" y2={H}><stop offset="0" stopColor="#0b3550" /><stop offset="1" stopColor="#030d17" /></linearGradient>
-          <linearGradient id="mpWaveFill" gradientUnits="userSpaceOnUse" x1="0" y1="180" x2="0" y2={H}><stop offset="0" stopColor="#0d4a68" /><stop offset="1" stopColor="#031018" /></linearGradient>
+          <linearGradient id="mpSky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="160"><stop offset="0" stopColor="#0d0618" /><stop offset="1" stopColor="#43166e" /></linearGradient>
+          <linearGradient id="mpSea" gradientUnits="userSpaceOnUse" x1="0" y1="160" x2="0" y2={H}><stop offset="0" stopColor="#4c1d95" /><stop offset="1" stopColor="#12062a" /></linearGradient>
+          <linearGradient id="mpWaveFill" gradientUnits="userSpaceOnUse" x1="0" y1="180" x2="0" y2={H}><stop offset="0" stopColor="#6d28d9" /><stop offset="1" stopColor="#1d0b3b" /></linearGradient>
           <linearGradient id="mpSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#33433e" /><stop offset="1" stopColor="#0f1a17" /></linearGradient>
-          <radialGradient id="mpMoon" cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#e8f6ff" stopOpacity=".5" /><stop offset="1" stopColor="#e8f6ff" stopOpacity="0" /></radialGradient>
           <filter id="mpGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
         </defs>
 
         <rect x="-3000" y="-3000" width="7260" height="3160" fill="url(#mpSky)" />
         <rect x="-3000" y="160" width="7260" height="3200" fill="url(#mpSea)" />
-        <line x1="-3000" y1="160" x2="4260" y2="160" stroke="#4cc9ff" strokeOpacity=".35" />
+        <line x1="-3000" y1="160" x2="4260" y2="160" stroke="#f0abfc" strokeOpacity=".4" />
 
-        {STARS.map(([x, y, r], i) => <circle key={i} className="mp-twinkle" cx={x} cy={y} r={r} fill="#e0fbff" style={{ animationDelay: `${i * 0.3}s` }} />)}
+        {STARS.map(([x, y, r], i) => <circle key={i} className="mp-twinkle" cx={x} cy={y} r={r} fill="#fff" style={{ animationDelay: `${i * 0.3}s` }} />)}
 
         {/* MOON: one group, so everything moves together.
-            translate(-810 0) moves it from x=1090 to x=280, the middle between Mission 1 (x=140) and Mission 2 (x=420).
-            Change -810 to nudge it: a bigger negative number goes further left. */}
-        <g transform="translate(-810 0)">
-          <circle cx="1090" cy="82" r="72" fill="url(#mpMoon)" />
-          <circle cx="1090" cy="82" r="29" fill="#eaf6ff" />
-          <circle cx="1080" cy="76" r="5" fill="#cfe3f2" /><circle cx="1100" cy="92" r="3.5" fill="#cfe3f2" />
+            translate(-620 0) moves it from x=1090 to x=470, clear of the shift button.
+            Change -620 to nudge it: a bigger negative number goes further left. */}
+        <g transform="translate(-620 0)">
+          <g transform="translate(1090 82) scale(.92)"><SkullMoon /></g>
           {[0, 1, 2, 3, 4, 5].map((i) => <rect key={i} className="mp-twinkle" x={1076 - i * 3} y={180 + i * 26} width={28 + i * 7} height="2.5" rx="1" fill="#eaf6ff" opacity=".5" style={{ animationDelay: `${i * 0.4}s` }} />)}
         </g>
 
@@ -515,15 +513,15 @@ export default function MissionMapPage() {
           const k = (ex - sx) * 0.4;
           const d = `M${sx} ${sy} C ${sx + k} ${sy + 50}, ${ex - k} ${ey + 50}, ${ex} ${ey}`;
           const lit = hovered === a.id || hovered === b.id;
-          const col = lit ? (selected?.color ?? "#4cc9ff") : "#4cc9ff";
+          const col = lit ? (selected?.color ?? "#e5d8fa") : "#e5d8fa";
           return (
             <g key={a.id}>
               <path d={d} fill="none" stroke="#02040d" strokeWidth="12" strokeLinecap="round" opacity=".55" />
               <path id={`mpRoute-${i}`} d={d} fill="none" stroke={col} strokeWidth={lit ? 4 : 2.2} strokeOpacity={lit ? 1 : 0.7} strokeDasharray="4 9" strokeLinecap="round" className="mp-flow" filter={lit ? "url(#mpGlow)" : undefined} />
               {[0, 1.6].map((begin) => (
-                <circle key={begin} r="4.5" fill="#e6fbff" filter="url(#mpGlow)">
-                  <animateMotion dur="3.4s" begin={`${begin}s`} repeatCount="indefinite"><mpath href={`#mpRoute-${i}`} /></animateMotion>
-                </circle>
+                <path key={begin} d="M-6 0H6M-7 -2.5v.01M-7 2.5v.01M7 -2.5v.01M7 2.5v.01" stroke="#fbf8ff" strokeWidth="5" strokeLinecap="round" filter="url(#mpGlow)">
+                  <animateMotion dur="3.4s" begin={`${begin}s`} repeatCount="indefinite" rotate="auto"><mpath href={`#mpRoute-${i}`} /></animateMotion>
+                </path>
               ))}
             </g>
           );
@@ -556,15 +554,16 @@ export default function MissionMapPage() {
           className="group absolute z-30 -translate-x-1/2 -translate-y-1/2 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-white"
           style={{ left: `${(r.x / W) * 100}%`, top: `${((r.y - 45) / H) * 100}%`, width: `${(240 / W) * 100}%`, height: `${(290 / H) * 100}%` } as CSSProperties}
         >
-          <span className="pointer-events-none absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-0.5 whitespace-nowrap" style={{ bottom: "-1.75rem" }}>
-            <span className="rounded bg-[#050611]/95 px-1.5 py-0.5 font-bold tracking-widest" style={{ ...MONO, fontSize: "clamp(8px, .72cqw, 12px)", color: r.color }}>{t("map.realm")} 0{r.order}</span>
-            <span className="rounded bg-[#050611]/95 px-1.5 py-0.5 font-bold text-[#f5f3ff]" style={{ ...MONO, fontSize: "clamp(9px, .8cqw, 13px)" }}>{r.title}</span>
+          <span className="pointer-events-none absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-0.5 whitespace-nowrap leading-tight" style={{ bottom: "-2.2rem" }}>
+            <span className="rounded-lg bg-[#1b0f38]/95 px-2 py-0.5 font-bold tracking-widest" style={{ ...MONO, fontSize: "clamp(11px, .95cqw, 16px)", color: r.color }}>{t("map.realm")} {r.order}</span>
+            <span className="rounded-lg bg-[#1b0f38]/95 px-2 py-0.5 font-bold text-[#f5f3ff]" style={{ ...MONO, fontSize: "clamp(13px, 1.2cqw, 20px)" }}>{r.title}</span>
           </span>
         </button>
       ))}
 
       {/* Skeleton companion: placed in map coordinates (COMPANION_X / COMPANION_Y at the top of the file). */}
       <div
+        dir="ltr"
         className="absolute z-30"
         style={{
           left: `${(COMPANION_X / W) * 100}%`,
@@ -601,17 +600,12 @@ export default function MissionMapPage() {
       >
         <div className="mx-auto flex min-h-0 w-full max-w-[1700px] flex-1 flex-col">
           <TerminalHeader
-            title="cyberguard/mission-map"
-            status="ONLINE"
-            statusLabel={t("map.online")}
-            statusPrefix={t("terminal.statusPrefix")}
-            clearance={t("map.clearance")}
-            clearancePrefix={t("terminal.clearancePrefix")}
-            right={<ProfileButton xp={snap ? snap.total_score : null} isAdmin={Boolean(snap && snap.is_admin)} />}
+            title={<span className="max-sm:hidden">{t("map.title")}</span>}
+        right={<ProfileButton xp={snap ? snap.total_score : null} isAdmin={Boolean(snap && snap.is_admin)} />}
           />
 
           {/* seaRef = the box we measure to decide between contain mode and pan mode */}
-          <div ref={seaRef} className="mp-sea relative min-h-0 flex-1 overflow-hidden rounded-b-2xl border border-t-0 border-cyan-300/20 bg-[#0b3550]">
+          <div ref={seaRef} className="mp-sea relative min-h-0 flex-1 overflow-hidden mt-2 rounded-[1.75rem] border-[3px] border-[#8b5cf6] bg-[#4c1d95]">
 
             {panMode ? (
               /* ===== PAN MODE (portrait phones): map fills the height, swipe sideways ===== */
@@ -641,8 +635,8 @@ export default function MissionMapPage() {
 
             {/* mission counter: fades out on small screens while the intel card is open so they never overlap */}
             <div className={`pointer-events-none absolute start-3 top-3 z-20 flex flex-col gap-2 ${selected ? "opacity-0 sm:opacity-100" : ""}`} style={MONO}>
-              <span className="w-fit rounded border border-cyan-300/40 bg-[#050611]/90 px-2 py-1 text-[9px] font-bold tracking-widest text-cyan-200 sm:text-[10px]">{t("map.missionCount").replace("{done}", String(doneCount)).replace("{total}", String(MISSIONS.length))}</span>
-              <Link href="/shift" className="pointer-events-auto inline-flex min-h-11 w-fit items-center gap-2 rounded-lg bg-gradient-to-r from-fuchsia-700 to-violet-600 px-4 text-sm font-bold text-white shadow-lg shadow-fuchsia-500/40 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">
+              <span className="w-fit rounded-full border-2 border-[#8b5cf6] bg-[#1b0f38]/95 px-3 py-0.5 font-bold text-[#fbf8ff]">{t("map.missionCount").replace("{done}", String(doneCount)).replace("{total}", String(MISSIONS.length))}</span>
+              <Link href="/shift" className="pointer-events-auto cg-btn w-fit gap-2">
                 <span aria-hidden="true">💼</span> {t("map.shift")}
               </Link>
             </div>
@@ -650,7 +644,7 @@ export default function MissionMapPage() {
             {/* swipe hint: only in pan mode, disappears after the first swipe */}
             {panMode && !swiped && (
               <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center" style={MONO}>
-                <span className="mp-hint rounded-full border border-cyan-300/40 bg-[#050611]/90 px-3 py-1 text-[10px] font-bold tracking-[0.25em] text-cyan-200">
+                <span className="mp-hint rounded-full border border-cyan-300/40 bg-[#1b0f38]/95 px-3 py-1 text-[10px] font-bold tracking-[0.25em] text-cyan-200">
                   &#9664; {t("map.swipe")} &#9654;
                 </span>
               </div>
@@ -661,11 +655,11 @@ export default function MissionMapPage() {
                 <div
                   key={selected.id}
                   className="mp-pop overflow-hidden rounded-xl border backdrop-blur-xl text-center"
-                  style={{ borderColor: `${selected.color}99`, background: "rgba(5,7,20,.94)", boxShadow: `0 0 30px ${selected.color}33` }}
+                  style={{ borderColor: `${selected.color}99`, background: "rgba(27,15,56,.97)", boxShadow: `0 0 30px ${selected.color}33` }}
                   role="status"
                 >
                   <div className="flex items-center justify-between gap-2 border-b px-3 py-1.5" style={{ borderColor: `${selected.color}44`, background: `${selected.color}12` }}>
-                    <span className="text-[10px] tracking-widest" style={{ ...MONO, color: selected.color }}>INTEL_0{selected.order}.SYS</span>
+                    <span className="text-[10px] tracking-widest" style={{ ...MONO, color: selected.color }}>{t("map.realm")} {selected.order}</span>
                     <span className="text-[10px] font-bold tracking-widest" style={{ ...MONO, color: "#4ade80" }}>
                       {t("map.deployment")}
                     </span>

@@ -1,6 +1,7 @@
 "use client"; // Next.js: this component runs in the browser (needed for interactive/animated UI)
 
 import Link from "next/link"; // Next.js Link: navigates between pages without a full reload
+import BonesWorld from "@/components/layout/BonesWorld";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
 import { Bones } from "@/components/mission/CompanionSkeleton";
 import { useI18n } from "@/lib/i18n";
@@ -16,15 +17,8 @@ export default function Home() {
     // overflow-hidden  -> anything that sticks out is clipped instead of creating a scrollbar.
     // relative         -> lets the absolutely-positioned children (glow, waves) anchor to it.
     // flex flex-col    -> stacks children vertically: nav on top, main content below.
-    <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-[#0d0618] font-sans text-white">
-      {/* ===== BACKGROUND GLOW (purely decorative) ===== */}
-      {/* absolute inset-0 = covers the whole page; pointer-events-none = clicks pass through it */}
-      <div className="pointer-events-none absolute inset-0">
-        {/* Purple blob, top-left. blur makes it a soft glow instead of a hard circle */}
-        <div className="absolute start-[10%] top-[-10%] h-[60%] w-[60%] rounded-full bg-[#9333ea] opacity-30 blur-[120px]" />
-        {/* Pink blob, bottom-right */}
-        <div className="absolute bottom-[-15%] end-[5%] h-[55%] w-[55%] rounded-full bg-[#ec4899] opacity-25 blur-[130px]" />
-      </div>
+    <div className="cg-page flex h-dvh w-full flex-col overflow-hidden">
+      <BonesWorld clear />
 
       {/* ===== WAVES (pinned to the bottom of the screen) ===== */}
       {/* absolute bottom-0 inset-x-0 = glued to the bottom edge, full width.
@@ -32,7 +26,7 @@ export default function Home() {
           push the content down or cause scrolling.
           h-[16dvh]  = 16% of screen height, min-h-16 / max-h-40 keep it between 4rem and 10rem.
           z-0        = sits behind the main content (which is z-10). */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[16dvh] max-h-40 min-h-16 overflow-hidden leading-none" dir="ltr">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[9dvh] max-h-24 min-h-10 overflow-hidden leading-none" dir="ltr">
         {/* CSS for the scrolling wave animation.
             The track is 200% wide and holds two identical waves side by side.
             Sliding it left by 50% (exactly one wave) and looping = seamless endless movement. */}
@@ -87,18 +81,10 @@ export default function Home() {
             {t("nav.privacy")}
           </Link>
           {/* Sign In: outlined button, goes to /login */}
-          <Link
-            href="/login"
-            className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full border border-fuchsia-400/40 px-2.5 py-2 text-xs leading-none font-semibold text-fuchsia-200 transition-all hover:bg-fuchsia-500/10 sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-base lg:px-7"
-          >
+          <Link href="/login" className="cg-btn soft whitespace-nowrap max-sm:px-3 max-sm:text-sm">
             {t("nav.signIn")}
           </Link>
-          {/* Play Now: filled gradient button, goes to /register.
-              hover:scale-105 = grows slightly on hover, active:scale-95 = shrinks when pressed */}
-          <Link
-            href="/register"
-            className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full bg-gradient-to-r from-fuchsia-500 to-purple-500 px-2.5 py-2 text-xs leading-none font-bold text-white shadow-lg shadow-fuchsia-500/30 transition-all hover:scale-105 active:scale-95 sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-base lg:px-7"
-          >
+          <Link href="/register" className="cg-btn whitespace-nowrap max-sm:px-3 max-sm:text-sm">
             {t("nav.playNow")}
           </Link>
         </div>
@@ -108,39 +94,23 @@ export default function Home() {
       {/* flex-1  = takes ALL the space left under the nav.
           min-h-0 = lets it shrink instead of forcing the page taller (key for no-scroll).
           justify-center = vertically centers title + skeleton + quote.
-          pb-[8dvh] = leaves room at the bottom so content doesn't touch the waves.
+          pb-[7dvh] = leaves room at the bottom so content doesn't touch the waves.
           z-10 = above the waves. */}
-      <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-[1.5dvh] px-4 pb-[8dvh] text-center sm:px-6">
-        {/* Small tagline above the title */}
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-fuchsia-300/80 sm:text-base sm:tracking-[0.3em] md:text-lg">
-          {t("home.tagline")}
-        </p>
+      <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-[1.5dvh] px-4 pb-[7dvh] text-center sm:px-6">
+        <p className="text-lg font-bold text-[#67e8f9] sm:text-2xl">{t("home.tagline")}</p>
 
-        {/* Big title.
-            Font size = the SMALLER of 9% of screen width or 9% of screen height (min 1.5rem, max 6rem),
-            so on short screens the title shrinks instead of pushing everything down. */}
-        <h1 className="max-w-full whitespace-nowrap text-[clamp(1.5rem,min(9vw,9dvh),6rem)] font-black leading-[1.05] tracking-[-0.04em]">
-          <span className="bg-gradient-to-r from-fuchsia-400 via-pink-400 to-purple-400 bg-clip-text text-transparent">
-            CYBERGUARD
-          </span>
-        </h1>
+        {/* Bone-white letters with Bones's violet edge. The smaller of width and height decides the size, so it always fits. */}
+        <h1 className="cg-title whitespace-nowrap" style={{ fontSize: "clamp(2.2rem, min(13vw, 13dvh), 7.5rem)", lineHeight: 1 }}>CYBERGUARD</h1>
 
-        {/* ===== MASCOT ===== Sized by screen height, so it never pushes the page taller. */}
-        <Bones mood="calm" className="max-w-full shrink-0" style={{ width: "min(30dvh, 60vw, 24rem)", height: "min(30dvh, 60vw, 24rem)" }} />
+        <div className="flex max-w-full items-center justify-center gap-4 max-sm:flex-col-reverse max-sm:gap-1">
+          <Bones mood="calm" className="shrink-0" style={{ width: "clamp(6rem, 52dvh - 11rem, 21rem)", height: "clamp(6rem, 52dvh - 11rem, 21rem)" }} />
+          <p className="cg-say max-w-[17rem] text-lg sm:text-xl">{t("home.quote")}</p>
+        </div>
 
-        {/* Speech-bubble style quote under the mascot.
-            &quot; = a literal " character (JSX needs this escape) */}
-        <p className="max-w-[34rem] px-2 text-base font-medium leading-relaxed text-fuchsia-300/70 sm:text-lg md:text-xl">
-          &quot;{t("home.quote")}&quot;
-        </p>
-        <p className="max-w-[40rem] px-2 text-sm leading-relaxed text-white/80 sm:text-base">{t("home.what")}</p>
-        <div className="flex flex-wrap justify-center gap-3">
-        <Link href="/shift" className="inline-flex min-h-11 items-center rounded-full bg-gradient-to-r from-fuchsia-700 to-violet-600 px-5 text-sm font-bold text-white shadow-lg shadow-fuchsia-500/30 transition-transform hover:scale-105">
-          {t("home.shift")}
-        </Link>
-        <Link href="/company" className="inline-flex min-h-11 items-center rounded-full border border-fuchsia-400/40 px-5 text-sm font-semibold text-fuchsia-200 hover:bg-fuchsia-500/10">
-          {t("home.companies")}
-        </Link>
+        <p className="max-w-[40rem] px-2 text-base text-[#efe7fb] sm:text-lg">{t("home.what")}</p>
+        <div className="flex flex-wrap justify-center gap-4">
+          <Link href="/shift" className="cg-btn">{t("home.shift")}</Link>
+          <Link href="/company" className="cg-btn soft">{t("home.companies")}</Link>
         </div>
       </main>
     </div>
